@@ -108,16 +108,17 @@ Use `scripts/balance_sim.py` (in this skill folder) to simulate a run and print 
 
 ```bash
 python3 .claude/skills/idle-economy-math/scripts/balance_sim.py            # all play profiles
-python3 .claude/skills/idle-economy-math/scripts/balance_sim.py --checks   # 33 design targets + ±20 % sweep of 10 parameters, PASS/FAIL (~1 min)
-python3 .claude/skills/idle-economy-math/scripts/balance_sim.py --journey  # 16 weeks x 3 profiles + Cosmos II, 13 targets (~5 min)
+python3 .claude/skills/idle-economy-math/scripts/balance_sim.py --checks   # 34 design targets + ±20 % sweep of 10 parameters, PASS/FAIL (~1 min)
+python3 .claude/skills/idle-economy-math/scripts/balance_sim.py --journey  # 16 weeks x 3 profiles x 5 seeds + Cosmos II, 15 targets (~25 min; --seeds 1: ~7 min)
 ```
 
-It models Entropile's concept v0.7: a flow cascade (Order → Stars → Planets → Life → Minds →
+It models Entropile's concept v0.8: a flow cascade (Order → Stars → Planets → Life → Minds →
 Archives) whose tiers live on Epoch timescales, Forms that age, rising difficulty, Light earned per
 universe-second, Constants ∝ Meaning^1.5 × size, Temperature with a graded Fever penalty, Dusk /
 acceleration / skip / Knot heat and a fuse that idling cannot dodge, Heat Scars, Tension-limited
 Weaving with Resonance chains, Self-Organization and automation Invariants (Self-Weaving at half
-strength unless the universe is attuned; Attunement is a level that copies the player's own chain),
+strength unless the universe is attuned; basic automation seeds every tier to 8 Forms, Directed
+automation cools only while away; Attunement is a level that copies the player's own chain),
 Flares, Time Flow, α/G tuning on a non-saturating budget, the late Invariants (Dimensions, Arrow of
 Time, Conservation of Memory), Afterlight Cosmos II *Ember*, offline ×2 with idle screens counting as away.
 Profiles: `active`, `checkin`, `idle`, `sloppy`, `noweave`, `naive`, `stop20`, `knotter`,

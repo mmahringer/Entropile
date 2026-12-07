@@ -1,5 +1,10 @@
 # Entropile v0.7 — Recommended answers to the open questions
 
+> **Status:** applied in concept v0.8 *as changed by* `docs/Independent_Review_Open_Questions.md`
+> (Brief Universes open after the first Heat Death, not with *Knotwork*; unlock-offer floor; Directed
+> cools only while away; α/G fix; Clarity-based presence checks; multi-seed journey). Numbers below
+> are the v0.7-default probes; the concept carries the v0.8 results.
+
 Input: concept v0.7 §16 (seven open topics). Every recommendation that can be simulated was
 simulated with `balance_sim.py`. The probe hooks are in the simulator and off by default:
 `C["auto_seed"]`, `C["auto_cool_basic"]`, `BRIEF_UNLOCK`, `INSTALL_MIN`.

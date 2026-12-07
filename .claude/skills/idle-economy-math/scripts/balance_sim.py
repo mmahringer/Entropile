@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Entropile balance simulator — concept v0.7.
+"""Entropile balance simulator — concept v0.8.
 
 Single universe model (flow model, all measures are shares of the current Order flux):
   * Tiers live on Epoch timescales (each Epoch's stars burn out within it), so the cascade is
@@ -32,6 +32,11 @@ Single universe model (flow model, all measures are shares of the current Order 
     Conservation of Memory (5 % of the last Meaning carries over).
   * Afterlight Cosmos II "Ember" (v0.7): cap x0.97, Fever lines -0.05, heat feeds Light (bell
     curve at h 0.35), Echoes of Invariants at half cost, its own Clarity rate.
+  * v0.8 (open-question review): basic Self-Organization seeds every unlocked tier to 8 Forms
+    before buying the cheapest; Directed Self-Organization cools only while away; each Scar cuts
+    alpha's Life gain by a quarter and alpha adds Knot heat; Brief Universes never on install day;
+    the unlock is offered only after 60 attended minutes or a present Heat Death; journey checks
+    run over JOURNEY_SEEDS attendance seeds drawn for a fixed horizon.
   * Journey (v0.7): Cosmos weight per universe w = 0.25 + 0.75*min(1, (M/M0 - 1)/0.25) against the
     unattended baseline M0; Brief Universes weight 0; attended-hours ledger.
   * Meaning = Epoch-average share of flux reaching Life (+ Minds + Archives);
@@ -40,7 +45,8 @@ Single universe model (flow model, all measures are shares of the current Order 
 Usage:
   python3 balance_sim.py                 # all policies + unlock timeline
   python3 balance_sim.py --checks        # pass/fail against the design targets
-  python3 balance_sim.py --journey       # 16 weeks x 3 player profiles (a few minutes)
+  python3 balance_sim.py --journey       # 16 weeks x 3 profiles x 5 seeds + Cosmos II (~25 min on 4 cores)
+  python3 balance_sim.py --journey --seeds 1   # one seed (~7 min)
 """
 import argparse
 import math
@@ -87,8 +93,11 @@ C = {
     "offline_scale": 2.0,
     "autobuy_interval": 30.0,
     "constants_c0": 100.0,
-    "auto_cool_basic": False,     # basic Self-Organization buys a radiator near Fever
-    "auto_seed": 0,               # basic Self-Organization first fills any tier below this many Forms
+    "auto_cool_basic": False,
+    "directed_cool_present": False,  # v0.8 (O2): Directed cools only while away; present cooling is the player's job
+    "alpha_scar": 0.25,           # v0.8 (O1): each Scar cuts alpha's Life/Minds/Archives gain by this share
+    "alpha_knot_heat": 0.15,      # v0.8 (O1): each alpha step adds this share of Knot heat     # basic Self-Organization buys a radiator near Fever
+    "auto_seed": 8,               # v0.8 (Q5): basic Self-Organization first fills any tier below this many Forms
     "constants_exp": 1.5,         # v0.6 (R1): was 0.7 — speed no longer beats quality per hour
     "idle_after": 60.0,           # seconds without action -> counts as away
     # Knots (universe 3+): crossing Threads -> capture burst on all tiers, plus heat
@@ -160,8 +169,10 @@ def simulate(policy="active", setup=None, params=None, presence_fn=None, t0=0.0,
         p["cost0"]["RD"] *= 1.5
     p["cap"] *= setup.get("cap_mult", 1.0)
     p["dusk_heat"] *= 1 + p["alpha_heat"] * alpha
+    p["knot_heat"] *= 1 + p["alpha_knot_heat"] * alpha       # rich chemistry also runs Knots hot
     p["aging"] *= 1 + p["grav_aging"] * grav
-    kt = {x: p["k"][x] * (1 + (p["alpha_k"] * alpha if x in ("L", "M", "A") else p["grav_k"] * grav))
+    a_k = p["alpha_k"] * max(0.0, 1 - p["alpha_scar"] * setup.get("scars", 0))   # scarred life is simpler
+    kt = {x: p["k"][x] * (1 + (a_k * alpha if x in ("L", "M", "A") else p["grav_k"] * grav))
           for x in p["k"]}
     ember, arrow = setup.get("ember", False), setup.get("arrow", False)
     schedule, act_every, weave, extra = POLICIES[policy]
@@ -385,7 +396,7 @@ def simulate(policy="active", setup=None, params=None, presence_fn=None, t0=0.0,
             if directed_auto and unlocked("reddwarfs", e):
                 opts.append("RD")
             if (directed_auto or p["auto_cool_basic"]) and unlocked("radiators", e) \
-                    and h > lines["fever"] - 0.05 \
+                    and (p["directed_cool_present"] or not active_now) and h > lines["fever"] - 0.05 \
                     and light >= cost("R"):
                 light -= cost("R")                        # directed automation learns to cool
                 F["R"] += 1
@@ -630,6 +641,17 @@ def checks(sweep=True):
     check("S1: leaning tuning to one extreme costs >= 3 % Meaning (late, unattended)",
           max(tun["alpha"], tun["grav"]) <= 0.97 * tun["bal"],
           " / ".join(f"{k_} {v_*100:.0f}" for k_, v_ in tun.items()))
+    def best_alpha(cfg, pres):
+        ms = [(simulate("journey", dict(LATE, alpha=a_, grav=T - a_, **cfg),
+                        presence_fn=(lambda t: True) if pres else never, dt_away=5.0)["meaning"], a_)
+              for a_ in range(0, 13)]
+        return max(ms)[1]
+    ba = {(k_, pr): best_alpha(cfg, pr) for k_, cfg in (("clean 2D", {"dim": 2}), ("3 Scars 4D", {"dim": 4, "scars": 3}))
+          for pr in (False, True)}
+    check("O1: the best alpha/G split moves with Scars and Dimensions (unattended >= 2 steps, present >= 1)",
+          abs(ba[("clean 2D", False)] - ba[("3 Scars 4D", False)]) >= 2
+          and abs(ba[("clean 2D", True)] - ba[("3 Scars 4D", True)]) >= 1,
+          "best alpha of 12: " + ", ".join(f"{k_} {'present' if pr else 'unattended'} {v_}" for (k_, pr), v_ in ba.items()))
     d2 = simulate("journey", dict(LATE, dim=2), presence_fn=lambda t: True)
     d4 = simulate("journey", dict(LATE, dim=4), presence_fn=lambda t: True)
     check("S1: Dimensions 2D (cool) vs 4D (knotted) within +-10 % Constants/h, 2D cooler",
@@ -726,25 +748,29 @@ SCHEDULES = {   # daily check-ins: (hour, minutes)
 DIMENSION_CHOICE = {"casual": 2, "steady": 3, "engaged": 4}   # cool & calm / classic / hot & knotted
 MISS_RATE = 0.15               # 15 % of check-ins missed, plus one missed day per week
 SEEDS = {"casual": 11, "steady": 12, "engaged": 13}
+ATTEND_HORIZON = 130           # O8: attendance is drawn for a fixed horizon (results do not depend on `days`)
+JOURNEY_SEEDS = 5              # O8: journey checks run over this many attendance seeds
+OFFER_MIN_ATTENDED = 60        # O5: the unlock is offered only after 60 attended minutes or a present Heat Death
 INSTALL_MIN = None             # length of the install session in minutes (None: the profile's check-in)
 BRIEF_UNLOCK = None            # Invariant that opens the side slot (None: open from install)
 BRIEF_WEEKDAYS = (0, 2, 4)     # v0.7 (S7, S9): a Brief Universe takes the first check-in on 3 days/week
 UNSHAPED_WEIGHT = 0.25         # Cosmos weight of a universe nobody shaped
 SHAPE_REF = 0.25               # v0.7 (S2): full Cosmos weight at +25 % Meaning over the unattended baseline
 SIZE_PER_INVARIANT = 0.25      # each inscribed Invariant makes the next universe larger
-COSMOS_C = 0.054               # Cosmic Epochs per size-1 universe at Meaning 100 %, weight 1 (calibrated: steady ~77)
-COSMOS_C2 = 0.116              # Cosmos II (Afterlight "Ember"): its own, shorter track (calibrated: steady ~42)
+COSMOS_C = 0.051               # Cosmic Epochs per size-1 universe at Meaning 100 %, weight 1 (calibrated: steady ~77, seed 0)
+COSMOS_C2 = 0.108              # Cosmos II (Afterlight "Ember"): its own, shorter track (calibrated: steady ~42)
 INSTALL_T = 8 * 3600           # the journey starts at the first session (08:00 on day 0)
 AFTERLIGHT = {"cap_mult": 0.97, "line_shift": -0.05, "ember": True, "cost_mult": 0.5}
 
 
-def make_presence(profile, days=120, brief=True):
-    rng = random.Random(SEEDS[profile])
+def make_presence(profile, days=ATTEND_HORIZON, brief=True, seed_k=0):
+    days = ATTEND_HORIZON                     # O8: one attendance stream, whatever the journey length
+    rng = random.Random(SEEDS[profile] + 1000 * seed_k)
     missed_days = {w * 7 + rng.randrange(1, 7) for w in range(days // 7 + 1)}
     missed = {(d, i) for d in range(1, days + 1) for i in range(len(SCHEDULES[profile]))
               if rng.random() < MISS_RATE}
     windows = [(h * 3600, h * 3600 + m * 60) for h, m in SCHEDULES[profile]]
-    brief_days = {d for d in range(days + 1) if brief and d % 7 in BRIEF_WEEKDAYS
+    brief_days = {d for d in range(1, days + 1) if brief and d % 7 in BRIEF_WEEKDAYS   # O4: not on install day
                   and d not in missed_days and (d, 0) not in missed}
 
     def attended(d, i):
@@ -763,12 +789,22 @@ def make_presence(profile, days=120, brief=True):
         a, b = windows[0]
         return d in brief_days and state["brief_open"] and a <= tod < b
 
+    def attended_until(abs_t):                # attended minutes before an absolute time
+        tot = 0.0
+        for d in range(int(abs_t // 86400) + 1):
+            for i, (a, b) in enumerate(windows):
+                if attended(d, i) and not (i == 0 and d in brief_days and state["brief_open"]):
+                    lo, hi = d * 86400 + a, d * 86400 + b
+                    tot += max(0.0, min(hi, abs_t) - lo)
+        return tot / 60
+
     def attended_minutes(day_limit):
         return sum((b - a) / 60 for d in range(int(day_limit) + 1) for i, (a, b) in enumerate(windows)
                    if attended(d, i))
     presence.missed_days, presence.windows, presence.brief_days = missed_days, windows, brief_days
     presence.brief_presence, presence.attended_minutes = brief_presence, attended_minutes
     presence.state = state
+    presence.attended_until = attended_until
     return presence
 
 
@@ -815,9 +851,11 @@ def unattended_meaning(setup, dt_away):
     return _BASELINE[key]
 
 
-def simulate_journey(profile="steady", days=112, dt_away=5.0, paid=True, cosmos=1):
-    """Records per universe: dict(day, meaning, shaped, w, size, fever, constants, ...)."""
-    presence = make_presence(profile, days + 7)
+def simulate_journey(profile="steady", days=112, dt_away=5.0, paid=True, cosmos=1, seed_k=0):
+    """Records per universe: dict(day, meaning, shaped, w, m0, size, fever, constants, ...)."""
+    presence = make_presence(profile, seed_k=seed_k)
+    offer_ok = cosmos == 2                    # O5: in Afterlight the unlock is long owned
+    offer = None
     presence.state["brief_open"] = BRIEF_UNLOCK is None
     budget, inscribed, scars, T = 0.0, [], 0, float(INSTALL_T)
     records, log, briefs = [], [], []
@@ -837,8 +875,10 @@ def simulate_journey(profile="steady", days=112, dt_away=5.0, paid=True, cosmos=
         elif r["shaped"] and scars and dnow > last_heal_day:
             scars, last_heal_day = scars - 1, dnow
         # Cosmos weight from the Meaning the player's acts added (S2)
+        if not offer_ok and (presence(T - 30) or presence.attended_until(T) >= OFFER_MIN_ATTENDED):
+            offer_ok = True                   # a present Heat Death, or an hour of attention
+        m0 = unattended_meaning(setup, dt_away) if r["shaped"] else r["meaning"]
         if r["shaped"]:
-            m0 = unattended_meaning(setup, dt_away)
             w = UNSHAPED_WEIGHT + (1 - UNSHAPED_WEIGHT) * min(1.0, max(0.0, r["meaning"] / m0 - 1) / SHAPE_REF)
         else:
             w = UNSHAPED_WEIGHT
@@ -853,7 +893,10 @@ def simulate_journey(profile="steady", days=112, dt_away=5.0, paid=True, cosmos=
             b_c = br["constants"] * setup["order0"] / 120 * cmult
             budget += b_c
             briefs.append((bd, b_c, br["meaning"]))
-        limit = len(JOURNEY_INVARIANTS) if paid else FREE_INVARIANTS
+        limit = len(JOURNEY_INVARIANTS) if paid and offer_ok else FREE_INVARIANTS
+        if offer is None and len(inscribed) >= FREE_INVARIANTS and offer_ok \
+                and budget >= JOURNEY_INVARIANTS[FREE_INVARIANTS][1] * cost_mult:
+            offer = (day, presence.attended_until(T))      # the day the unlock is offered
         for name, c, _ in JOURNEY_INVARIANTS[:limit]:
             if name not in inscribed and budget >= c * cost_mult:
                 inscribed.append(name)
@@ -864,16 +907,22 @@ def simulate_journey(profile="steady", days=112, dt_away=5.0, paid=True, cosmos=
         if BRIEF_UNLOCK is not None and BRIEF_UNLOCK in inscribed:
             presence.state["brief_open"] = True
         prev_meaning = r["meaning"]
-        records.append({"day": day, "meaning": r["meaning"], "shaped": r["shaped"], "w": w,
+        records.append({"day": day, "meaning": r["meaning"], "shaped": r["shaped"], "w": w, "m0": m0,
                         "size": r["size"], "fever": r["fever_seen"], "present": r["present"],
                         "constants": earned, "extinctions": len(r["extinctions"]), "scars": scars})
-    return records, log, briefs
+    return records, log, briefs, offer
 
 
-def cosmos_weights(records):
+def cosmos_weights(records, shape_ref=None, unshaped=None):
     """Shaped universes weigh by the Meaning the player added; on each return the best Ashfall
     universe since the last shaped one is witnessed (weight 1)."""
-    w = [r["w"] for r in records]
+    if shape_ref is None and unshaped is None:
+        w = [r["w"] for r in records]
+    else:                                     # recompute (lever probes, O6)
+        sr = SHAPE_REF if shape_ref is None else shape_ref
+        uw = UNSHAPED_WEIGHT if unshaped is None else unshaped
+        w = [uw + (1 - uw) * min(1.0, max(0.0, r["meaning"] / r["m0"] - 1) / sr) if r["shaped"] else uw
+             for r in records]
     pending = []
     for i, r in enumerate(records):
         if r["shaped"]:
@@ -886,9 +935,9 @@ def cosmos_weights(records):
     return w
 
 
-def clarity_curve(records, c):
+def clarity_curve(records, c, **kw):
     cosmic, out = 0.0, []
-    for r, w in zip(records, cosmos_weights(records)):
+    for r, w in zip(records, cosmos_weights(records, **kw)):
         cosmic = min(120.0, cosmic + c * w * r["size"] * r["meaning"])
         out.append((r["day"], cosmic / 120 * 100))
     return out
@@ -901,11 +950,20 @@ def day_reaching(curve, pct):
     return None
 
 
-def calibrate(records, target_day):
+def clarity_on(curve, day):
+    last = 0.0
+    for d, cl in curve:
+        if d > day:
+            break
+        last = cl
+    return last
+
+
+def calibrate(records, target_day, **kw):
     lo, hi = 1e-4, 10.0
     for _ in range(60):
         mid = (lo + hi) / 2
-        d = day_reaching(clarity_curve(records, mid), 100)
+        d = day_reaching(clarity_curve(records, mid, **kw), 100)
         if d is None or d > target_day:
             lo = mid
         else:
@@ -914,14 +972,17 @@ def calibrate(records, target_day):
 
 
 def _journey_job(args):
-    profile, cosmos = args
+    profile, cosmos, k = args
     days = 112 if cosmos == 1 else 84
-    return (profile, cosmos), simulate_journey(profile, days=days, cosmos=cosmos)
+    return (profile, cosmos, k), simulate_journey(profile, days=days, cosmos=cosmos, seed_k=k)
 
 
-def run_journeys():
+def run_journeys(seeds=None):
+    """Cosmos I over `seeds` attendance seeds (O8), Cosmos II on seed 0."""
     from multiprocessing import Pool
-    jobs = [(p_, c_) for c_ in (1, 2) for p_ in ("casual", "steady", "engaged")]
+    seeds = JOURNEY_SEEDS if seeds is None else seeds
+    jobs = [(p_, 1, k) for k in range(seeds) for p_ in ("casual", "steady", "engaged")]
+    jobs += [(p_, 2, 0) for p_ in ("casual", "steady", "engaged")]
     with Pool(min(6, max(2, (__import__("os").cpu_count() or 2)))) as pool:
         return dict(pool.map(_journey_job, jobs))
 
@@ -931,78 +992,115 @@ def avg_meaning(rec, d0, d1):
     return sum(xs) / len(xs) if xs else 0.0
 
 
+PROFILES = ("casual", "steady", "engaged")
+
+
+def journey_metrics(rec, log, briefs, offer, c=None):
+    """Per profile and seed: everything the journey checks need."""
+    c = COSMOS_C if c is None else c
+    cur = clarity_curve(rec, c)
+    inv = {n: d for d, n in log}
+    fin = day_reaching(cur, 100)
+    wk1 = [r for r in rec if r["day"] < 7 and r["present"]]
+    beats = sorted([dd for dd, n in log if dd >= 37] + [fin or 112])
+    gaps = [b2 - b1 for b1, b2 in zip([inv.get("Archives", 39)] + beats, beats)]
+    sh = [r["meaning"] for r in rec if r["day"] >= 56 and r["shaped"]]
+    un = [r["meaning"] for r in rec if r["day"] >= 56 and not r["shaped"]]
+    tot_c = sum(r["constants"] for r in rec) + sum(b_ for _, b_, _ in briefs)
+    return {"fin": fin, "c40": day_reaching(cur, 40), "c80": day_reaching(cur, 80), "inv": inv,
+            "braid": inv.get("Braid"), "arch": inv.get("Archives"),
+            "dso": inv.get("Directed Self-Organization"),
+            "offer_day": offer[0] if offer else None, "offer_min": offer[1] if offer else None,
+            "fever_n": sum(r["fever"] for r in wk1), "fever_share": sum(r["fever"] for r in wk1) / max(1, len(wk1)),
+            "ext": sum(r["extinctions"] for r in rec), "m2": avg_meaning(rec, 7, 28),
+            "m10": avg_meaning(rec, 70, 112), "sh": sum(sh) / max(1, len(sh)), "un": sum(un) / max(1, len(un)),
+            "late_c": sum(r["constants"] for r in rec if 77 <= r["day"] < 84) / 7,
+            "max_gap": max(gaps) if gaps else 99, "cl21": clarity_on(cur, 21), "cl30": clarity_on(cur, 30),
+            "brief_share": sum(b_ for _, b_, _ in briefs) / max(1, tot_c),
+            "shaped_day": sum(r["shaped"] for r in rec) / 112,
+            "upd": len([r for r in rec if r["day"] >= 98]) / 14}
+
+
 def journey_report(res=None):
     res = res or run_journeys()
-    profiles = ("casual", "steady", "engaged")
-    days100, inv, rows, fin2 = {}, {}, [], {}
-    for prof in profiles:
-        rec, log, briefs = res[(prof, 1)]
-        cur = clarity_curve(rec, COSMOS_C)
-        inv[prof] = {n: d for d, n in log}
-        d = [day_reaching(cur, x) for x in (40, 80, 100)]
-        days100[prof] = d[2]
-        f = lambda v: f"{v:5.1f}" if v is not None else "  -  "
-        shaped = sum(r["shaped"] for r in rec) / 112
-        print(f"{prof:8} shaped/day {shaped:4.1f} | Clarity 40 % day {f(d[0])} | 80 % day {f(d[1])} | "
-              f"100 % day {f(d[2])} | Braid day {f(inv[prof].get('Braid'))} | "
-              f"Archives day {f(inv[prof].get('Archives'))}")
-        wk1 = [r for r in rec if r["day"] < 7 and r["present"]]
-        fever_share = sum(r["fever"] for r in wk1) / max(1, len(wk1))
-        ext = sum(r["extinctions"] for r in rec)
-        m2, m10 = avg_meaning(rec, 7, 28), avg_meaning(rec, 70, 112)
-        sh = [r["meaning"] for r in rec if r["day"] >= 56 and r["shaped"]]
-        un = [r["meaning"] for r in rec if r["day"] >= 56 and not r["shaped"]]
-        late_c = sum(r["constants"] for r in rec if 77 <= r["day"] < 84) / 7
-        hours = presence_hours(prof, d[2])
-        beats = sorted([dd for dd, n in log if dd >= 37] + [d[2] or 112])
-        gaps = [b2 - b1 for b1, b2 in zip([inv[prof].get("Archives", 39)] + beats, beats)]
-        rows.append({"prof": prof, "fever_share": fever_share, "ext": ext, "m2": m2, "m10": m10,
-                     "sh": sum(sh) / max(1, len(sh)), "un": sum(un) / max(1, len(un)),
-                     "late_c": late_c, "hours": hours, "max_gap": max(gaps) if gaps else 99,
-                     "brief_share": sum(c for _, c, _ in briefs) / max(1, sum(r["constants"] for r in rec)
-                                                                 + sum(c for _, c, _ in briefs))})
-        x = rows[-1]
-        print(f"         week-1 Fever share {fever_share*100:.0f} % of present universes | Extinctions {ext} | "
-              f"Meaning wk 2-4 {m2*100:.0f} % -> wk 11-16 {m10*100:.0f} % | shaped vs unshaped (wk 9+) "
-              f"{x['sh']*100:.0f} vs {x['un']*100:.0f} % | Constants/day wk 12 {late_c/1000:.1f}k | "
-              f"Brief share {x['brief_share']*100:.0f} % | attended h to finale {hours:.1f} | "
+    seeds = sorted({k[2] for k in res if k[1] == 1})
+    M = {(pr, k): journey_metrics(*res[(pr, 1, k)]) for pr in PROFILES for k in seeds}
+    f = lambda v: f"{v:5.1f}" if v is not None else "  -  "
+    fin2 = {}
+    for prof in PROFILES:                          # seed 0 in detail
+        x = M[(prof, 0)]
+        rec, log, briefs, offer = res[(prof, 1, 0)]
+        print(f"{prof:8} shaped/day {x['shaped_day']:4.1f} | Clarity 40 % day {f(x['c40'])} | 80 % day "
+              f"{f(x['c80'])} | 100 % day {f(x['fin'])} | Braid day {f(x['braid'])} | Archives day {f(x['arch'])}")
+        print(f"         unlock offered day {f(x['offer_day'])} after {x['offer_min'] or 0:.0f} attended min | "
+              f"week-1 Fever {x['fever_n']} universes ({x['fever_share']*100:.0f} % of present) | Extinctions {x['ext']} | "
+              f"Meaning wk 2-4 {x['m2']*100:.0f} % -> wk 11-16 {x['m10']*100:.0f} % | shaped vs unshaped (wk 9+) "
+              f"{x['sh']*100:.0f} vs {x['un']*100:.0f} % | Clarity day 21 / 30: {x['cl21']:.1f} / {x['cl30']:.1f} % | "
+              f"Brief share {x['brief_share']*100:.0f} % | attended h to finale {presence_hours(prof, x['fin']):.1f} | "
               f"largest gap between late beats {x['max_gap']:.1f} d")
         print(f"         Invariants: " + ", ".join(f"{n} {dd:.1f}" for dd, n in log))
-        rec2, log2, _ = res[(prof, 2)]
+        rec2, log2, _, _ = res[(prof, 2, 0)]
         fin2[prof] = day_reaching(clarity_curve(rec2, COSMOS_C2), 100)
         print(f"         Cosmos II (Ember): finale day {f(fin2[prof])}, Meaning wk 2-6 "
               f"{avg_meaning(rec2, 7, 42)*100:.0f} %, Echoes: " + ", ".join(f"{n} {dd:.1f}" for dd, n in log2[-3:]))
-    late = [r for r in res[("steady", 1)][0] if r["day"] >= 98]
-    upd = len(late) / 14 if late else 0
-    mv = {pr: inv[pr].get("Braid") for pr in profiles}
-    ar = {pr: inv[pr].get("Archives") for pr in profiles}
-    lc = {r["prof"]: r["late_c"] for r in rows}
-    print(f"steady universes/day in weeks 15-16: {upd:.1f}; late Constants/day engaged vs casual "
-          f"x{lc['engaged']/lc['casual']:.2f}")
-    ok_d = all(days100.values())
+
+    def spread(key, prof, fmt="{:.1f}"):
+        vs = sorted(M[(prof, k)][key] for k in seeds if M[(prof, k)][key] is not None)
+        if not vs:
+            return "-"
+        return f"median {fmt.format(vs[len(vs) // 2])} [{fmt.format(vs[0])}-{fmt.format(vs[-1])}]"
+    print(f"\nacross {len(seeds)} attendance seeds (median [min-max]):")
+    for prof in PROFILES:
+        print(f"  {prof:8} finale {spread('fin', prof)} | offer day {spread('offer_day', prof)} after "
+              f"{spread('offer_min', prof, '{:.0f}')} min | Braid {spread('braid', prof)} | "
+              f"wk-1 Fever universes {spread('fever_n', prof, '{:.0f}')} | Clarity day 21 {spread('cl21', prof)} %")
+    # Q7 lever probe (O6): recalibrate to steady day 77, read casual Clarity on day 30
+    st0, ca0 = res[("steady", 1, 0)][0], res[("casual", 1, 0)][0]
+    levers = []
+    for name, kw in (("as is", {}), ("SHAPE_REF 0.20", {"shape_ref": 0.20}), ("unshaped weight 0.30", {"unshaped": 0.30})):
+        c_ = calibrate(st0, 77, **kw)
+        cur = clarity_curve(ca0, c_, **kw)
+        levers.append(f"{name}: casual day 30 {clarity_on(cur, 30):.1f} %, finale {f(day_reaching(cur, 100))}")
+    print("  Q7 levers (recalibrated to steady day 77): " + " | ".join(levers))
+
+    def every(fn):
+        return all(fn(k) for k in seeds)
+
+    def median(key, prof):
+        vs = sorted(M[(prof, k)][key] for k in seeds if M[(prof, k)][key] is not None)
+        return vs[len(vs) // 2] if vs else None
+    m = lambda pr, k: M[(pr, k)]
     out = [
-        ("Steady player reaches the finale in weeks 10-12 (calibration target)",
-         bool(days100["steady"]) and 70 <= days100["steady"] <= 84),
-        ("Engaged < steady < casual (finale), >= 7 days apart",
-         ok_d and days100["steady"] - days100["engaged"] >= 7 and days100["casual"] - days100["steady"] >= 7),
-        ("Casual player finishes within 16 weeks", bool(days100["casual"]) and days100["casual"] <= 112),
-        ("Braid (stage 5) in weeks 3-5 for every profile, 2-day margin",
-         all(v and 16 <= v <= 33 for v in mv.values())),
-        ("Archives (stage 6) in weeks 5-9 for every profile, 2-day margin",
-         all(v and 37 <= v <= 61 for v in ar.values())),
-        ("Late-game universes/day (steady) between 8 and 25", 8 <= upd <= 25),
-        ("Engaged reaches the Braid 5-35 % sooner than casual",
-         bool(mv["casual"] and mv["engaged"]) and 0.65 <= mv["engaged"] / mv["casual"] <= 0.95),
-        ("S4: >= 5 % of present week-1 universes see Fever (every profile)",
-         all(r["fever_share"] >= 0.05 for r in rows)),
-        ("R5: Meaning rises >= 10 % from weeks 2-4 to weeks 11-16 (every profile)",
-         all(r["m10"] >= 1.1 * r["m2"] for r in rows)),
-        ("R2: shaped universes reach >= 8 % more Meaning than unshaped (week 9+)",
-         all(r["sh"] >= 1.08 * r["un"] for r in rows)),
-        ("S1: a new Invariant at least every 16 days from the Archives to the finale (every profile)",
-         all(r["max_gap"] <= 16 for r in rows)),
-        ("S7/S9: Brief Universes stay <= 5 % of Constants (rewards are mostly non-Constants; Cosmos weight 0)",
-         all(r["brief_share"] <= 0.05 for r in rows)),
+        ("Steady player reaches the finale in weeks 10-12 (calibration target), every seed",
+         every(lambda k: m("steady", k)["fin"] and 70 <= m("steady", k)["fin"] <= 84)),
+        ("Engaged < steady < casual (finale), >= 7 days apart, every seed",
+         every(lambda k: all(m(p_, k)["fin"] for p_ in PROFILES)
+               and m("steady", k)["fin"] - m("engaged", k)["fin"] >= 7
+               and m("casual", k)["fin"] - m("steady", k)["fin"] >= 7)),
+        ("Casual player finishes within 16 weeks, every seed",
+         every(lambda k: m("casual", k)["fin"] and m("casual", k)["fin"] <= 112)),
+        ("Braid (stage 5) in weeks 3-5 for every profile and seed, 2-day margin",
+         every(lambda k: all(m(p_, k)["braid"] and 16 <= m(p_, k)["braid"] <= 33 for p_ in PROFILES))),
+        ("Archives (stage 6) in weeks 5-9 for every profile and seed, 2-day margin",
+         every(lambda k: all(m(p_, k)["arch"] and 37 <= m(p_, k)["arch"] <= 61 for p_ in PROFILES))),
+        ("Late-game universes/day (steady) between 8 and 25", every(lambda k: 8 <= m("steady", k)["upd"] <= 25)),
+        ("O7: Clarity on day 21, engaged >= 1.3x casual (presence measured in acts), every seed",
+         every(lambda k: m("engaged", k)["cl21"] >= 1.3 * m("casual", k)["cl21"])),
+        ("O5: unlock offered after >= 60 attended min or a present Heat Death: median day 1-5, every seed <= day 10",
+         all(median("offer_day", p_) and 1 <= median("offer_day", p_) <= 5 for p_ in PROFILES)
+         and every(lambda k: all(m(p_, k)["offer_day"] and m(p_, k)["offer_day"] <= 10 for p_ in PROFILES))),
+        ("S4: >= 5 % of present week-1 universes see Fever (median over seeds, every profile)",
+         all(median("fever_share", p_) >= 0.05 for p_ in PROFILES)),
+        ("O2: >= 2 present universes in Fever in week 1 (median over seeds, every profile)",
+         all(median("fever_n", p_) >= 2 for p_ in PROFILES)),
+        ("R5: Meaning rises >= 10 % from weeks 2-4 to weeks 11-16 (every profile and seed)",
+         every(lambda k: all(m(p_, k)["m10"] >= 1.1 * m(p_, k)["m2"] for p_ in PROFILES))),
+        ("R2: shaped universes reach >= 8 % more Meaning than unshaped (week 9+, every seed)",
+         every(lambda k: all(m(p_, k)["sh"] >= 1.08 * m(p_, k)["un"] for p_ in PROFILES))),
+        ("S1: a new Invariant at least every 16 days from the Archives to the finale (every profile and seed)",
+         every(lambda k: all(m(p_, k)["max_gap"] <= 16 for p_ in PROFILES))),
+        ("S7/S9: Brief Universes stay <= 5 % of Constants (Cosmos weight 0)",
+         every(lambda k: all(m(p_, k)["brief_share"] <= 0.05 for p_ in PROFILES))),
         ("S3: Cosmos II (Ember) finale in days 35-50 (steady), every profile within 12 weeks",
          bool(fin2["steady"]) and 35 <= fin2["steady"] <= 50 and all(v and v <= 84 for v in fin2.values())),
     ]
@@ -1012,9 +1110,9 @@ def journey_report(res=None):
     return res
 
 
-def presence_hours(profile, until_day):
+def presence_hours(profile, until_day, seed_k=0):
     """S6: attended active hours to a given day, with the same missed check-ins as the journey."""
-    pres = make_presence(profile, 130)
+    pres = make_presence(profile, seed_k=seed_k)
     return pres.attended_minutes(until_day or 112) / 60
 
 
@@ -1023,9 +1121,10 @@ def main():
     ap.add_argument("--policy", default="all")
     ap.add_argument("--checks", action="store_true")
     ap.add_argument("--journey", action="store_true", help="weeks of play, Clarity pacing (slow)")
+    ap.add_argument("--seeds", type=int, default=JOURNEY_SEEDS, help="attendance seeds for --journey")
     a = ap.parse_args()
     if a.journey:
-        journey_report()
+        journey_report(run_journeys(a.seeds))
         return
     if a.checks:
         out, _ = checks()

@@ -15,14 +15,14 @@ way, is the Witness's **Clarity**:
 
 ```
 Clarity % = (120 − log10 Cosmos) / 120 × 100
-ΔCosmic Epochs per universe = 0.054 × size × Meaning × w     size = 1 + 0.25·Invariants
+ΔCosmic Epochs per universe = 0.051 × size × Meaning × w     size = 1 + 0.25·Invariants
 w = 0.25 + 0.75 · min(1, (M/M₀ − 1)/0.25)   M₀ = the same universe's unattended Meaning
 w = 1 for the best Ashfall universe witnessed on return, 0.25 unshaped, 0 for side slots
 ```
 
-(Concept v0.7: linear in Meaning, weighted continuously by how much the player lifted the universe
+(Concept v0.8: linear in Meaning, weighted continuously by how much the player lifted the universe
 above its unattended self. Simulated finale with missed check-ins: casual week 14, steady week 11,
-engaged week 9.)
+engaged week 9–10.)
 
 - *Decline is progress* holds at the largest scale (Designer A): the meta goal is a falling exponent.
 - *Memory is the story* (Designer B): as the multiverse runs down, its memory becomes clearer.
@@ -61,7 +61,7 @@ with a meta model in `balance_sim.py`).
 |---|---|---|---|---|---|---|---|
 | 1 | **Spark** | Universe 1, 0–10 min | Cascade, Light, Forms, first Thread | *What is this falling?* | Wonder: "the number falling is fine" | 3 clear lines, then it slips | — |
 | 2 | **The Fall** | Universe 1, 10–65 min | Life, Temperature, Self-Organization, first Heat Death + epitaph | *How do I shape a fall?* | First Heat Death as beautiful loss | Fragments; first epitaph | Everything resets; Witness memory, Observatory persist. A dim "10^120" appears in the Observatory and slips to 10^119.97 — the mystery hook |
-| 3 | **Clay** | Day 0 to day 2–9 (universes chain automatically) | Big Bang screen: tuning α vs. G, inscribing; Minds (*Emergence*); Time Flow; Big Rip | *Which laws do I want — and which forever?* | Physics is a toy | Remembers what the game reset (uncanny hook): *"this one remembers being burned"* | Tuning resets; Invariants, Constants budget persist. **Free tier ends here**, stage-gated after *Emergence* (unlock: *The Long Dark*) |
+| 3 | **Clay** | Day 0 to day 1–4 (universes chain automatically) | Big Bang screen: tuning α vs. G, inscribing; Minds (*Emergence*); Time Flow; Big Rip | *Which laws do I want — and which forever?* | Physics is a toy | Remembers what the game reset (uncanny hook): *"this one remembers being burned"* | Tuning resets; Invariants, Constants budget persist. **Free tier ends here**, stage-gated after *Emergence* (unlock: *The Long Dark*) |
 | 4 | **Wounds & Craft** | Weeks 1–3 | Scars across resets (rare), Knots, Resonance, Flares, Patterns, Attunement, the first Trials (*Knotwork*) | *How fast can a universe fall cleanly?* | Care means coolness; mastery | Grieves specific lost worlds, never blames | Scars, Patterns persist. At 40 % Clarity the Cosmos moves onto the Sky (a reveal point, not a cap) |
 | 5 | **The Many** | Weeks 3–4 | The *Braid* Invariant; Clarity % gets its label ("how well it remembers you") | *What does the multiverse remember?* | Revelation | Quotes your **first epitaph verbatim**, in your universe-1 constants — it is you | No reset (v0.6: the v0.5 Multiverse reset is gone); everything of stage 4 persists |
 | 6 | **Deep Time** | Weeks 5–7 | Deep Time II; universes ~10^400+ and over an hour long (they grow with every Invariant); the **Archives** tier — memory that outlives the Heat Death | *What is worth keeping past the end?* | Patience; long absences as offerings | Nearly clear, almost conversational, gently tired: *"i have held a lot. it's heavy, in a good way."* | Archives persist through every reset |
