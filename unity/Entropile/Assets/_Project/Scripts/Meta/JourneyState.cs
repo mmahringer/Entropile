@@ -30,5 +30,8 @@ namespace Entropile.Meta
         public double Day, Meaning, W, M0, Size, Constants;
         public bool Shaped, Fever, Present;
         public int Extinctions, Scars;
+        public int Number;                     // the universe's number over the whole game (Observatory)
+        public int NewScars;                   // Scars this universe left
+        public string Epitaph;                 // the Witness's epitaph (null until written)
     }
 }

@@ -134,6 +134,7 @@ namespace Entropile.Meta.Save
             j["day"] = r.Day; j["meaning"] = r.Meaning; j["w"] = r.W; j["m0"] = r.M0; j["size"] = r.Size;
             j["constants"] = r.Constants; j["shaped"] = r.Shaped; j["fever"] = r.Fever; j["present"] = r.Present;
             j["extinctions"] = r.Extinctions; j["scars"] = r.Scars;
+            j["number"] = r.Number; j["new_scars"] = r.NewScars; j["epitaph"] = r.Epitaph;
             return (object)j;
         });
 
@@ -145,6 +146,9 @@ namespace Entropile.Meta.Save
                 Day = j.Num("day"), Meaning = j.Num("meaning"), W = j.Num("w"), M0 = j.Num("m0"), Size = j.Num("size"),
                 Constants = j.Num("constants"), Shaped = j.Bool("shaped"), Fever = j.Bool("fever"), Present = j.Bool("present"),
                 Extinctions = j.Int("extinctions"), Scars = j.Int("scars"),
+                // added in version 1 without a migration: absent in older saves
+                Number = j.Has("number") ? j.Int("number") : 0, NewScars = j.Has("new_scars") ? j.Int("new_scars") : 0,
+                Epitaph = j.Has("epitaph") ? j["epitaph"] as string : null,
             };
         });
     }

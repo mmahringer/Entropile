@@ -148,5 +148,99 @@ namespace Entropile.Core.Tests
             back.ResetForHeatDeath();
             Assert.Single(back.Archive.Patterns);
         }
+            // ---- Observatory ---------------------------------------------------------------------------
+
+        static UniverseRecord U(int n, double day, bool shaped, double meaning, int newScars = 0) =>
+            new UniverseRecord { Number = n, Day = day, Shaped = shaped, Meaning = meaning, NewScars = newScars, Epitaph = "e" + n };
+
+        [Fact]
+        public void Observatory_groups_Ashfall_by_absence_and_shows_the_best_as_witnessed()
+        {
+            double installT = Rules().Config.InstallT;         // 08:00
+            var all = new List<UniverseRecord>
+            {
+                U(1, 0.1, true, 0.9),
+                U(2, 0.6, false, 0.3), U(3, 0.7, false, 0.5), U(4, 0.8, false, 0.4),   // that night (20:24 – 03:12)
+                U(5, 1.2, true, 1.1, newScars: 1),
+            };
+            var install = new System.DateTime(2026, 12, 5);
+            var secs = ObservatoryModel.Build(all, ObservatoryFilter.All, install, 1, installT);
+            Assert.Equal("today", secs[0].Heading);
+            Assert.Equal(5, secs[0].Items[0].Universe.Number);                     // newest first
+            var group = secs.SelectMany(s => s.Items).Single(i => i.IsGroup);
+            Assert.Equal(new[] { 2, 3, 4 }, group.Ashfall.Select(r => r.Number));
+            Assert.Equal(3, group.Witnessed.Number);
+            Assert.Equal(0.4, group.AverageMeaning, 9);
+            Assert.Equal(new[] { "today", "last night · ashfall", "yesterday" }, secs.Select(s => s.Heading));
+            var later = ObservatoryModel.Build(all, ObservatoryFilter.All, install, 3, installT);
+            Assert.Equal(new[] { "6 December", "night of 5 December · ashfall", "5 December" }, later.Select(s => s.Heading));
+
+            var scars = ObservatoryModel.Build(all, ObservatoryFilter.Scars, install, 1, installT);
+            Assert.Equal(5, scars.Single().Items.Single().Universe.Number);
+            var ash = ObservatoryModel.Build(all, ObservatoryFilter.Ashfall, install, 1, installT);
+            Assert.True(ash.SelectMany(s => s.Items).Single().IsGroup);
+        }
+
+        [Fact]
+        public void Every_Heat_Death_gets_a_number_and_records_survive_a_save()
+        {
+            var rules = Rules();
+            var s = GameSession.NewGame(Repo.Balance, rules, () => new Entropile.Core.Bots.BotPlayer(Repo.Balance.Policies["noweave"]));
+            s.HeatDeath += (r, _) => r.Epitaph = "here lay " + r.Number;
+            s.CatchUp(6 * 3600);
+            Assert.True(s.Observatory.Count >= 2);
+            Assert.Equal(Enumerable.Range(1, s.Observatory.Count), s.Observatory.Select(r => r.Number));
+            var back = GameSession.FromSave(Repo.Balance, rules, SaveSerializer.Read(SaveSerializer.Write(s.ToSave(0))), () => null);
+            Assert.Equal(s.Observatory.Select(r => r.Epitaph), back.Observatory.Select(r => r.Epitaph));
+        }
+
+        // ---- Settings ------------------------------------------------------------------------------
+
+        [Fact]
+        public void Settings_round_trip_and_default_when_missing()
+        {
+            var d = GameSettings.From(new Entropile.Core.Json.JsonObject());
+            Assert.Equal(Entropile.Services.Format.Notation.Exponent, d.Notation);
+            Assert.Equal(Entropile.Services.Witness.WitnessSetting.Faint, d.Witness);
+            Assert.False(d.Allows("heat_death_soon"));
+            var s = new GameSettings { Notation = Entropile.Services.Format.Notation.Named, Witness = Entropile.Services.Witness.WitnessSetting.Off,
+                                       NotifyFever = false, SequentialWeave = true, BatterySaver = true };
+            var g = new SaveGame();
+            s.WriteTo(g.Archive.Settings);
+            var back = GameSettings.From(SaveSerializer.Read(SaveSerializer.Write(g)).Archive.Settings);
+            Assert.Equal(s.Notation, back.Notation);
+            Assert.Equal(s.Witness, back.Witness);
+            Assert.False(back.Allows("fever_approaching"));
+            Assert.True(back.SequentialWeave);
+            Assert.True(back.TargetFrameRate < d.TargetFrameRate);
+        }
+
+        [Fact]
+        public void Sequential_taps_weave_the_same_Thread_as_drawing()
+        {
+            var layout = new NodeLayout(1);
+            var tiers = new[] { Form.S, Form.P, Form.L };
+            for (int i = 0; i < 31; i++) layout.Update(tiers, t => 1.0, 0.1);
+            var s = layout.Nodes.First(n => n.Tier == Form.S);
+            var p = layout.Nodes.First(n => n.Tier == Form.P);
+            var l = layout.Nodes.First(n => n.Tier == Form.L);
+            var g = new WeaveGesture(layout) { Sequential = true };
+            var none = new List<IReadOnlyList<(double x, double y)>>();
+            GestureResult Tap(SkyNode n) { g.Down(n.X, n.Y, 0); return g.Up(n.X, n.Y, 0.1, none, false); }
+            Assert.Equal(GestureKind.None, Tap(s).Kind);
+            Assert.Equal(GestureKind.None, Tap(p).Kind);
+            Assert.Equal(GestureKind.None, Tap(l).Kind);
+            Assert.Equal(3, g.Sequence.Count);
+            var r = Tap(l);                                     // the last node again: weave
+            Assert.Equal(GestureKind.Weave, r.Kind);
+            Assert.Equal(tiers, r.Tiers);
+            Assert.Empty(g.Sequence);
+
+            Tap(l); Tap(s);
+            var back = Tap(s);
+            Assert.Equal(GestureKind.None, back.Kind);
+            Assert.Equal("the light only falls one way", back.Reason);
+            g.Down(0.999, 0.999, 0); g.Up(0.999, 0.999, 0.1, none, false);   // empty sky lets go (if nothing is there)
+        }
     }
 }
