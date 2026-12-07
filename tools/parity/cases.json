@@ -1,37 +1,312 @@
 {
   "_comment": "Parity cases: each runs one universe in Python (balance_sim.simulate) and in C# (Entropile.Core) and compares per-Epoch traces. setup: optional 'preset' (from balance.json presets) plus overrides. presence: null = the policy's own schedule, 'never', 'always', or {'checkin_once': [minutes, start_minute]}. These are the runs balance_sim.py --checks relies on.",
   "cases": [
-    {"name": "active",            "policy": "active"},
-    {"name": "checkin",           "policy": "checkin"},
-    {"name": "idle",              "policy": "idle"},
-    {"name": "sloppy",            "policy": "sloppy"},
-    {"name": "noweave",           "policy": "noweave"},
-    {"name": "naive",             "policy": "naive"},
-    {"name": "stop20",            "policy": "stop20"},
-    {"name": "shortcut",          "policy": "shortcut"},
-    {"name": "knotter",           "policy": "knotter",  "setup": {"minds": true, "knots": true}},
-    {"name": "reckless",          "policy": "reckless", "setup": {"minds": true, "knots": true}},
-    {"name": "dodger",            "policy": "dodger",   "setup": {"minds": true, "knots": true}},
-    {"name": "active_timeflow",   "policy": "active",   "setup": {"time_flow": true}},
-    {"name": "naive_timeflow",    "policy": "naive",    "setup": {"time_flow": true}},
-    {"name": "sloppy_timeflow",   "policy": "sloppy",   "setup": {"time_flow": true}},
-    {"name": "checkin_timeflow",  "policy": "checkin",  "setup": {"time_flow": true}},
-    {"name": "active_scars3",     "policy": "active",   "setup": {"scars": 3}},
-    {"name": "active_lambda1.5",  "policy": "active",   "setup": {"lam_mult": 1.5}},
-    {"name": "idle_k0.8",         "policy": "idle",     "setup": {"k_mult": 0.8}},
-    {"name": "active_minds",      "policy": "active",   "setup": {"minds": true}},
-    {"name": "idle_automation",   "policy": "idle",     "setup": {"directed_auto": true, "self_weave": true}},
-    {"name": "late_unattended",   "policy": "journey",  "setup": {"preset": "LATE"}, "presence": "never", "dt_away": 5.0},
-    {"name": "late_checkin8",     "policy": "journey",  "setup": {"preset": "LATE"}, "presence": {"checkin_once": [8, 30]}, "dt_away": 5.0},
-    {"name": "late_present",      "policy": "journey",  "setup": {"preset": "LATE"}, "presence": "always"},
-    {"name": "late_alpha_only",   "policy": "journey",  "setup": {"preset": "LATE", "alpha": 12.6, "grav": 0}, "presence": "never", "dt_away": 5.0},
-    {"name": "late_2d_present",   "policy": "journey",  "setup": {"preset": "LATE", "dim": 2}, "presence": "always"},
-    {"name": "late_4d_scars3",    "policy": "journey",  "setup": {"preset": "LATE", "dim": 4, "scars": 3}, "presence": "never", "dt_away": 5.0},
-    {"name": "late_ember_checkin","policy": "journey",  "setup": {"preset": "LATE", "ember": true, "cap_mult": 0.97, "line_shift": 0.0}, "presence": {"checkin_once": [8, 30]}, "dt_away": 5.0},
-    {"name": "late_glass",        "policy": "journey",  "setup": {"preset": "LATE", "self_weave": false, "cap_mult": 0.97}, "presence": "never", "dt_away": 5.0},
-    {"name": "late_no_archives",  "policy": "journey",  "setup": {"preset": "LATE", "archives": false}, "presence": "never", "dt_away": 5.0},
-    {"name": "brief_universe",    "policy": "journey",  "setup": {"preset": "LATE", "order0": 120.0, "lam_mult": 1.5}, "presence": {"checkin_once": [10, 0]}, "dt_away": 5.0},
-    {"name": "late_arrow_memory", "policy": "journey",  "setup": {"preset": "LATE", "arrow": true, "memory_carry": 0.07}, "presence": {"checkin_once": [12, 20]}, "dt_away": 5.0},
-    {"name": "cold_dusk",         "policy": "active",   "setup": {"cold_dusk": true}}
+    {
+      "name": "active",
+      "policy": "active"
+    },
+    {
+      "name": "checkin",
+      "policy": "checkin"
+    },
+    {
+      "name": "idle",
+      "policy": "idle"
+    },
+    {
+      "name": "sloppy",
+      "policy": "sloppy"
+    },
+    {
+      "name": "noweave",
+      "policy": "noweave"
+    },
+    {
+      "name": "naive",
+      "policy": "naive"
+    },
+    {
+      "name": "stop20",
+      "policy": "stop20"
+    },
+    {
+      "name": "shortcut",
+      "policy": "shortcut"
+    },
+    {
+      "name": "knotter",
+      "policy": "knotter",
+      "setup": {
+        "minds": true,
+        "knots": true
+      }
+    },
+    {
+      "name": "reckless",
+      "policy": "reckless",
+      "setup": {
+        "minds": true,
+        "knots": true
+      }
+    },
+    {
+      "name": "dodger",
+      "policy": "dodger",
+      "setup": {
+        "minds": true,
+        "knots": true
+      }
+    },
+    {
+      "name": "active_timeflow",
+      "policy": "active",
+      "setup": {
+        "time_flow": true
+      }
+    },
+    {
+      "name": "naive_timeflow",
+      "policy": "naive",
+      "setup": {
+        "time_flow": true
+      }
+    },
+    {
+      "name": "sloppy_timeflow",
+      "policy": "sloppy",
+      "setup": {
+        "time_flow": true
+      }
+    },
+    {
+      "name": "checkin_timeflow",
+      "policy": "checkin",
+      "setup": {
+        "time_flow": true
+      }
+    },
+    {
+      "name": "active_scars3",
+      "policy": "active",
+      "setup": {
+        "scars": 3
+      }
+    },
+    {
+      "name": "active_lambda1.5",
+      "policy": "active",
+      "setup": {
+        "lam_mult": 1.5
+      }
+    },
+    {
+      "name": "idle_k0.8",
+      "policy": "idle",
+      "setup": {
+        "k_mult": 0.8
+      }
+    },
+    {
+      "name": "active_minds",
+      "policy": "active",
+      "setup": {
+        "minds": true
+      }
+    },
+    {
+      "name": "idle_automation",
+      "policy": "idle",
+      "setup": {
+        "directed_auto": true,
+        "self_weave": true
+      }
+    },
+    {
+      "name": "late_unattended",
+      "policy": "journey",
+      "setup": {
+        "preset": "LATE"
+      },
+      "presence": "never",
+      "dt_away": 5.0
+    },
+    {
+      "name": "late_checkin8",
+      "policy": "journey",
+      "setup": {
+        "preset": "LATE"
+      },
+      "presence": {
+        "checkin_once": [
+          8,
+          30
+        ]
+      },
+      "dt_away": 5.0
+    },
+    {
+      "name": "late_present",
+      "policy": "journey",
+      "setup": {
+        "preset": "LATE"
+      },
+      "presence": "always"
+    },
+    {
+      "name": "late_alpha_only",
+      "policy": "journey",
+      "setup": {
+        "preset": "LATE",
+        "alpha": 12.6,
+        "grav": 0
+      },
+      "presence": "never",
+      "dt_away": 5.0
+    },
+    {
+      "name": "late_2d_present",
+      "policy": "journey",
+      "setup": {
+        "preset": "LATE",
+        "dim": 2
+      },
+      "presence": "always"
+    },
+    {
+      "name": "late_4d_scars3",
+      "policy": "journey",
+      "setup": {
+        "preset": "LATE",
+        "dim": 4,
+        "scars": 3
+      },
+      "presence": "never",
+      "dt_away": 5.0
+    },
+    {
+      "name": "late_ember_checkin",
+      "policy": "journey",
+      "setup": {
+        "preset": "LATE",
+        "ember": true,
+        "cap_mult": 0.97,
+        "line_shift": 0.0
+      },
+      "presence": {
+        "checkin_once": [
+          8,
+          30
+        ]
+      },
+      "dt_away": 5.0
+    },
+    {
+      "name": "late_glass",
+      "policy": "journey",
+      "setup": {
+        "preset": "LATE",
+        "self_weave": false,
+        "cap_mult": 0.97
+      },
+      "presence": "never",
+      "dt_away": 5.0
+    },
+    {
+      "name": "late_no_archives",
+      "policy": "journey",
+      "setup": {
+        "preset": "LATE",
+        "archives": false
+      },
+      "presence": "never",
+      "dt_away": 5.0
+    },
+    {
+      "name": "brief_universe",
+      "policy": "journey",
+      "setup": {
+        "preset": "LATE",
+        "order0": 120.0,
+        "lam_mult": 1.5
+      },
+      "presence": {
+        "checkin_once": [
+          10,
+          0
+        ]
+      },
+      "dt_away": 5.0
+    },
+    {
+      "name": "late_arrow_memory",
+      "policy": "journey",
+      "setup": {
+        "preset": "LATE",
+        "arrow": true,
+        "memory_carry": 0.07
+      },
+      "presence": {
+        "checkin_once": [
+          12,
+          20
+        ]
+      },
+      "dt_away": 5.0
+    },
+    {
+      "name": "cold_dusk",
+      "policy": "active",
+      "setup": {
+        "cold_dusk": true
+      }
+    }
+  ],
+  "_comment_journeys": "Journey cases: simulate_journey(profile, days, cosmos, seed_k) with the Q1/Q2 options, compared universe by universe with Entropile.Meta.JourneySim.",
+  "journeys": [
+    {
+      "name": "journey_steady_v08",
+      "profile": "steady",
+      "days": 6,
+      "tuning_steps": "tenths",
+      "inscribe": "auto"
+    },
+    {
+      "name": "journey_casual_v08",
+      "profile": "casual",
+      "days": 6,
+      "tuning_steps": "tenths",
+      "inscribe": "auto",
+      "seed_k": 1
+    },
+    {
+      "name": "journey_engaged_q",
+      "profile": "engaged",
+      "days": 6,
+      "tuning_steps": "whole",
+      "inscribe": "next_checkin"
+    },
+    {
+      "name": "journey_steady_q",
+      "profile": "steady",
+      "days": 6,
+      "tuning_steps": "whole",
+      "inscribe": "next_checkin",
+      "seed_k": 2
+    },
+    {
+      "name": "journey_casual_pbb",
+      "profile": "casual",
+      "days": 4,
+      "tuning_steps": "whole",
+      "inscribe": "present_big_bang"
+    },
+    {
+      "name": "journey_steady_cosmos2",
+      "profile": "steady",
+      "days": 4,
+      "tuning_steps": "tenths",
+      "inscribe": "auto",
+      "cosmos": 2
+    }
   ]
 }

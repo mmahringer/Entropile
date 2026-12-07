@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Entropile.Core.Balance;
+using Entropile.Core.Json;
 using Entropile.Core.Util;
 
 namespace Entropile.Core.Universe
@@ -591,6 +592,81 @@ namespace Entropile.Core.Universe
             foreach (var tr in _tiers) r.Eta[tr] = _lastEta[(int)tr];
             return r;
         }
+
+        // ---- snapshot (RunState in the save) -----------------------------------------------------
+        /// <summary>
+        /// Everything needed to continue this universe later, exactly: setup, clock and state.
+        /// The player is not part of it; pass whoever acts next to <see cref="Restore"/>.
+        /// </summary>
+        public JsonObject Snapshot()
+        {
+            var o = new JsonObject();
+            o["setup"] = _setup.ToJson();
+            o["t0"] = _t0; o["dt_away"] = _dtAway;
+            var f = new JsonObject();
+            for (int i = 0; i < Forms.Count; i++) f[Forms.Keys[i]] = _f[i];
+            o["forms"] = f;
+            var th = new List<object>();
+            foreach (var x in _threads)
+            {
+                var j = new JsonObject();
+                var tiers = new List<object>();
+                foreach (var tier in x.Tiers) tiers.Add(tier.Key());
+                j["tiers"] = tiers; j["strength"] = x.Strength; j["accel"] = x.Accel; j["res"] = x.Res; j["leak"] = x.Leak;
+                th.Add(j);
+            }
+            o["threads"] = th;
+            o["knots"] = new List<object>(_knots.ConvertAll(k => (object)k));
+            o["unlocks_seen"] = new List<object>(new List<string>(_unlockSeen).ConvertAll(n => (object)n));
+            var g = new List<object>();
+            for (int i = 0; i < Forms.Count; i++) if (_granted[i]) g.Add(Forms.Keys[i]);
+            o["granted"] = g;
+            o["logO"] = _logO; o["light"] = _light; o["h"] = _h; o["tension"] = _tension; o["meaning_acc"] = _meaningAcc;
+            o["t"] = _t; o["last_act"] = _lastAct; o["last_auto"] = _lastAuto; o["hot_timer"] = _hotTimer; o["max_h"] = _maxH;
+            o["shaped"] = _shaped; o["was_present"] = _wasPresent; o["fever_seen"] = _feverSeen; o["knotted"] = _knotted;
+            o["prev_present"] = _prevPresent; o["in_fever"] = _inFever; o["attune"] = _attune; o["max_chain"] = _maxChain;
+            o["hand_acts"] = _handActs; o["scar_new"] = _scarNew; o["last_epoch"] = _lastEpoch;
+            o["extinctions"] = new List<object>(_extinctions.ConvertAll(x => (object)x));
+            var ut = new JsonObject();
+            foreach (var kv in _unlockTimes) ut[kv.Key] = kv.Value;
+            o["unlock_times"] = ut;
+            return o;
+        }
+
+        /// <summary>Continues a universe from <see cref="Snapshot"/> with the given player.</summary>
+        public static UniverseSim Restore(UniverseParams balance, JsonObject snap, IUniversePlayer player, double? dtAway = null)
+        {
+            var setup = UniverseSetup.FromJson(snap.Obj("setup"));
+            var sim = new UniverseSim(balance, setup, player, snap.Num("t0"), dtAway ?? snap.Num("dt_away"));
+            var f = snap.Obj("forms");
+            for (int i = 0; i < Forms.Count; i++) sim._f[i] = f.Num(Forms.Keys[i]);
+            foreach (JsonObject j in snap.Arr("threads"))
+            {
+                var tiers = new List<Form>();
+                foreach (string k in j.Arr("tiers")) tiers.Add(Forms.Parse(k));
+                sim._threads.Add(new WovenThread
+                {
+                    Tiers = tiers.ToArray(), Strength = j.Num("strength"), Accel = j.Bool("accel"), Res = j.Num("res"), Leak = j.Num("leak"),
+                });
+            }
+            foreach (var k in snap.Arr("knots")) sim._knots.Add(Convert.ToDouble(k));
+            foreach (string n in snap.Arr("unlocks_seen")) sim._unlockSeen.Add(n);
+            foreach (string k in snap.Arr("granted")) sim._granted[(int)Forms.Parse(k)] = true;
+            sim._logO = snap.Num("logO"); sim._light = snap.Num("light"); sim._h = snap.Num("h");
+            sim._tension = snap.Num("tension"); sim._meaningAcc = snap.Num("meaning_acc"); sim._t = snap.Num("t");
+            sim._lastAct = snap.Num("last_act"); sim._lastAuto = snap.Num("last_auto"); sim._hotTimer = snap.Num("hot_timer");
+            sim._maxH = snap.Num("max_h"); sim._shaped = snap.Bool("shaped"); sim._wasPresent = snap.Bool("was_present");
+            sim._feverSeen = snap.Bool("fever_seen"); sim._knotted = snap.Bool("knotted"); sim._prevPresent = snap.Bool("prev_present");
+            sim._inFever = snap.Bool("in_fever"); sim._attune = snap.Num("attune"); sim._maxChain = snap.Int("max_chain");
+            sim._handActs = snap.Int("hand_acts"); sim._scarNew = snap.Int("scar_new"); sim._lastEpoch = snap.Int("last_epoch");
+            foreach (var x in snap.Arr("extinctions")) sim._extinctions.Add(Convert.ToDouble(x));
+            var ut = snap.Obj("unlock_times");
+            foreach (var k in ut.Keys) sim._unlockTimes[k] = ut.Num(k);
+            return sim;
+        }
+
+        public UniverseSetup Setup => _setup;
+        public double StartTime => _t0;
 
         public UniverseResult Result()
         {

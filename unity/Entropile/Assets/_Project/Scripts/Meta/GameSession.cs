@@ -1,0 +1,201 @@
+using System;
+using System.Collections.Generic;
+using Entropile.Core.Balance;
+using Entropile.Core.Bots;
+using Entropile.Core.Universe;
+using Entropile.Meta.Save;
+
+namespace Entropile.Meta
+{
+    /// <summary>What the return screen shows after an absence (implementation concept 3.5 step 3).</summary>
+    public sealed class ReturnSummary
+    {
+        public double AwaySeconds;
+        public int UniversesEnded;            // Heat Deaths during the absence (incl. the one that was running)
+        public double ConstantsBanked;
+        public double BestMeaning;            // the best Ashfall universe: witnessed on return (Cosmos weight 1)
+        public int CacheHits, FreshRuns;      // Ashfall lookups vs. headless runs
+        public bool UniverseRunning;          // a universe is mid-way when the player looks again
+    }
+
+    /// <summary>
+    /// The game between the Sky and the save file: the running universe, the journey state, the
+    /// game clock, Heat Death and Big Bang, inscribing, and catching up after an absence.
+    ///
+    /// Away rules (implementation concept 3.5): the running universe is finished by the same
+    /// simulation with nobody present; every following universe starts by Auto Big Bang with the
+    /// same tuning rule and is taken from the Ashfall cache when its whole length fits into the
+    /// absence. The game never inscribes on its own: Invariants are a player command (Q2).
+    /// </summary>
+    public sealed class GameSession
+    {
+        public readonly BalanceConfig Balance;
+        public readonly JourneyRules Rules;
+        public JourneyState State { get; private set; }
+        public UniverseSim Current { get; private set; }
+        public double ConstantsMult { get; private set; } = 1.0;
+        /// <summary>Game clock: seconds since 00:00 of the install day.</summary>
+        public double Clock { get; private set; }
+        public double DtAway = 5.0;           // away step (real seconds), as in the journey simulation
+        /// <summary>Off only in tests: every away universe is simulated instead of looked up.</summary>
+        public bool UseAshfall = true;
+        public readonly List<UniverseRecord> Observatory = new List<UniverseRecord>();
+        public Func<IUniversePlayer> PresentPlayer;
+
+        static readonly IUniversePlayer Nobody = new AwayPlayer();
+
+        public GameSession(BalanceConfig balance, JourneyRules rules, JourneyState state, double clock, Func<IUniversePlayer> presentPlayer)
+        {
+            Balance = balance;
+            Rules = rules;
+            State = state;
+            Clock = clock;
+            PresentPlayer = presentPlayer;
+        }
+
+        public static GameSession NewGame(BalanceConfig balance, JourneyRules rules, Func<IUniversePlayer> presentPlayer, bool paid = false)
+        {
+            var s = new GameSession(balance, rules, new JourneyState { Paid = paid }, rules.Config.InstallT, presentPlayer);
+            s.BigBang(present: true);
+            return s;
+        }
+
+        /// <summary>Starts the next universe at the current clock with the setup the journey state gives.</summary>
+        public void BigBang(bool present)
+        {
+            var setup = Rules.BuildSetup(State, out double cmult);
+            ConstantsMult = cmult;
+            Current = new UniverseSim(Balance.Universe, setup, present ? PresentPlayer() : Nobody, Clock, DtAway);
+        }
+
+        /// <summary>The player's command on the Big Bang screen or the Invariants view.</summary>
+        public bool Inscribe(string invariant) => Rules.Inscribe(State, invariant);
+
+        public bool WaitingForBigBang => Current == null;
+
+        /// <summary>Present play: advance the running universe by <paramref name="seconds"/> of real time.</summary>
+        public void Play(double seconds)
+        {
+            double target = Clock + seconds;
+            if (Current == null) { Clock = target; return; }
+            while (!Current.Ended && Current.StartTime + Current.T < target) Current.Step();
+            if (Current.Ended)
+            {
+                Clock = Current.StartTime + Current.T;
+                Book(Current.Result(), Current.Setup);
+                Current = null;                 // the Big Bang screen: inscribe, then BigBang(true)
+                return;
+            }
+            Clock = Current.StartTime + Current.T;
+        }
+
+        /// <summary>The player was away for <paramref name="seconds"/>: finish, chain, summarize.</summary>
+        public ReturnSummary CatchUp(double seconds)
+        {
+            var sum = new ReturnSummary { AwaySeconds = Math.Max(0, seconds) };
+            double target = Clock + sum.AwaySeconds;     // a clock that went backwards grants nothing
+            int hits0 = Rules.Ashfall.Hits, misses0 = Rules.Ashfall.Misses;
+            int guard = 0;
+
+            // 1. finish the running universe with nobody present
+            if (Current != null)
+            {
+                Current = UniverseSim.Restore(Balance.Universe, Current.Snapshot(), Nobody);
+                if (!RunUntil(target, sum)) { Finish(sum, hits0, misses0); return sum; }
+            }
+            // 2. Auto Big Bangs; whole universes come from the Ashfall cache
+            while (Clock < target && guard++ < 100000)
+            {
+                var setup = Rules.BuildSetup(State, out double cmult);
+                ConstantsMult = cmult;
+                var o = UseAshfall ? Rules.Ashfall.Get(setup, DtAway) : null;
+                if (o != null && Clock + o.RealMin * 60 <= target)
+                {
+                    var r = new UniverseResult
+                    {
+                        RealMin = o.RealMin, Meaning = o.Meaning, Constants = o.Constants, NewScars = o.NewScars,
+                        Size = setup.Order0 / 120.0, ConstantsPerH = o.Constants / o.RealMin * 60,
+                    };
+                    Clock += o.RealMin * 60;
+                    Book(r, setup, sum);
+                    continue;
+                }
+                Current = new UniverseSim(Balance.Universe, setup, Nobody, Clock, DtAway);
+                if (!RunUntil(target, sum)) break;      // still running when the player looks again
+            }
+            Finish(sum, hits0, misses0);
+            return sum;
+        }
+
+        /// <summary>The player looks again: the running universe continues with them present.</summary>
+        public void Resume()
+        {
+            if (Current != null && !Current.Ended)
+                Current = UniverseSim.Restore(Balance.Universe, Current.Snapshot(), PresentPlayer());
+        }
+
+        bool RunUntil(double target, ReturnSummary sum)
+        {
+            while (!Current.Ended && Current.StartTime + Current.T < target) Current.Step();
+            Clock = Current.StartTime + Current.T;
+            if (!Current.Ended) return false;
+            Book(Current.Result(), Current.Setup, sum);
+            Current = null;
+            return true;
+        }
+
+        void Finish(ReturnSummary sum, int hits0, int misses0)
+        {
+            sum.UniverseRunning = Current != null;
+            sum.CacheHits = Rules.Ashfall.Hits - hits0;
+            sum.FreshRuns = Rules.Ashfall.Misses - misses0;
+            if (Clock < 0) Clock = 0;
+        }
+
+        void Book(UniverseResult r, UniverseSetup setup, ReturnSummary sum = null)
+        {
+            var rec = Rules.HeatDeath(State, setup, ConstantsMult, r, Clock, DtAway);
+            State.PrevMeaning = r.Meaning;
+            State.Universes.Add(rec);
+            Observatory.Add(rec);
+            if (sum == null) return;
+            sum.UniversesEnded++;
+            sum.ConstantsBanked += rec.Constants;
+            sum.BestMeaning = Math.Max(sum.BestMeaning, rec.Meaning);
+        }
+
+        // ---- save --------------------------------------------------------------------------------
+
+        public SaveGame ToSave(double nowUnix)
+        {
+            var g = new SaveGame { BalanceVersion = Balance.Version, SavedAtUnix = nowUnix, JourneyClock = Clock };
+            g.Run.Universe = Current?.Snapshot();
+            g.Run.ConstantsMult = ConstantsMult;
+            g.CaptureJourney(State, Rules.Ashfall);
+            g.Archive.Observatory = new List<UniverseRecord>(Observatory);
+            return g;
+        }
+
+        /// <summary>Loads a save; the universe continues with nobody present until <see cref="Resume"/>.</summary>
+        public static GameSession FromSave(BalanceConfig balance, JourneyRules rules, SaveGame g, Func<IUniversePlayer> presentPlayer)
+        {
+            var s = new GameSession(balance, rules, g.RestoreJourney(rules.Ashfall), g.JourneyClock, presentPlayer)
+            {
+                ConstantsMult = g.Run.ConstantsMult,
+            };
+            s.Observatory.AddRange(g.Archive.Observatory);
+            if (g.Run.Universe != null) s.Current = UniverseSim.Restore(balance.Universe, g.Run.Universe, Nobody);
+            return s;
+        }
+
+        /// <summary>Nobody at the Sky: Self-Organization and Attunement do the work.</summary>
+        sealed class AwayPlayer : IUniversePlayer
+        {
+            public bool IsPresent(double absT) => false;
+            public double ActEvery => double.PositiveInfinity;
+            public bool LooksAwayWhenFuseLit => false;
+            public bool AllowsBuying(double t) => true;
+            public void Act(UniverseSim sim, bool buyingAllowed) { }
+        }
+    }
+}

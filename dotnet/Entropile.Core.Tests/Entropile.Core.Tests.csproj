@@ -13,5 +13,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Entropile.Core/Entropile.Core.csproj" />
+    <ProjectReference Include="../Entropile.Meta/Entropile.Meta.csproj" />
   </ItemGroup>
 </Project>

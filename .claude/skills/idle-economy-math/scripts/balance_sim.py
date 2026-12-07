@@ -704,7 +704,15 @@ SHAPE_REF = _J["shape_ref"]                   # v0.7 (S2): full Cosmos weight at
 SIZE_PER_INVARIANT = _J["size_per_invariant"]  # each inscribed Invariant makes the next universe larger
 COSMOS_C = _J["cosmos_c"]                     # Cosmic Epochs per size-1 universe at Meaning 100 %, weight 1
 COSMOS_C2 = _J["cosmos_c2"]                   # Cosmos II (Afterlight "Ember"): its own, shorter track
-INSTALL_T = _J["install_t"]                   # the journey starts at the first session (08:00 on day 0)
+INSTALL_T = _J["install_t"]
+# Implementation questions Q1/Q2 (docs/Implementation_Concept.md 13), switchable for comparison:
+#   tuning_steps "tenths": T rounded to 0.1 (v0.8); "whole": whole steps, a new step only at a budget
+#     doubling, so Auto Big Bang setups repeat and the Ashfall cache hits (Q1 proposal)
+#   inscribe "auto": inscribes at every Heat Death, also while away (v0.8 journey);
+#     "next_checkin": only if the player opened the game during that universe (Q2 proposal);
+#     "present_big_bang": only at a Heat Death the player watches
+TUNING_STEPS = _J.get("tuning_steps", "tenths")
+INSCRIBE = _J.get("inscribe", "auto")                   # the journey starts at the first session (08:00 on day 0)
 AFTERLIGHT = _J["afterlight"]
 
 
@@ -776,7 +784,8 @@ def journey_setup(inscribed, scars, budget, first, profile="steady", prev_meanin
                 else:
                     setup[key] = val
     T = tuning_strength(budget)
-    setup["alpha"] = setup["grav"] = round(T, 1) / 2     # balanced tuning (extremes lose 3-7 %)
+    T = math.floor(T) if TUNING_STEPS == "whole" else round(T, 1)
+    setup["alpha"] = setup["grav"] = T / 2               # balanced tuning (extremes lose 3-7 %)
     setup["order0"] = 120.0 * (1 + SIZE_PER_INVARIANT * len(inscribed))
     if cosmos == 2:
         setup["cap_mult"] = AFTERLIGHT["cap_mult"]
@@ -828,10 +837,12 @@ def simulate_journey(profile="steady", days=112, dt_away=5.0, paid=True, cosmos=
         else:
             w = UNSHAPED_WEIGHT
         # Brief Universe (side slot, on demand): its own check-in, Cosmos weight 0 (S7, S9)
+        saw_app = r["present"]                # Q2: the player opened the game during this universe
         for bd in sorted(d for d in presence.brief_days if d <= dnow and d not in done_brief):
             done_brief.add(bd)
             if not presence.state["brief_open"]:
                 continue
+            saw_app = True
             b_setup = dict(setup, order0=120.0, lam_mult=C["anomaly_lam"])
             b0 = bd * 86400 + presence.windows[0][0]
             br = simulate("journey", b_setup, presence_fn=presence.brief_presence, t0=b0, dt_away=dt_away)
@@ -842,7 +853,9 @@ def simulate_journey(profile="steady", days=112, dt_away=5.0, paid=True, cosmos=
         if offer is None and len(inscribed) >= FREE_INVARIANTS and offer_ok \
                 and budget >= JOURNEY_INVARIANTS[FREE_INVARIANTS][1] * cost_mult:
             offer = (day, presence.attended_until(T))      # the day the unlock is offered
-        for name, c, _ in JOURNEY_INVARIANTS[:limit]:
+        may_inscribe = (INSCRIBE == "auto" or (INSCRIBE == "next_checkin" and saw_app)
+                        or (INSCRIBE == "present_big_bang" and presence(T - 30)))
+        for name, c, _ in JOURNEY_INVARIANTS[:limit] if may_inscribe else ():
             if name not in inscribed and budget >= c * cost_mult:
                 inscribed.append(name)
                 budget -= c * cost_mult
@@ -1068,7 +1081,15 @@ def main():
     ap.add_argument("--checks", action="store_true")
     ap.add_argument("--journey", action="store_true", help="weeks of play, Clarity pacing (slow)")
     ap.add_argument("--seeds", type=int, default=JOURNEY_SEEDS, help="attendance seeds for --journey")
+    ap.add_argument("--tuning-steps", choices=("tenths", "whole"), help="Q1 option (default: balance.json)")
+    ap.add_argument("--inscribe", choices=("auto", "next_checkin", "present_big_bang"),
+                    help="Q2 option (default: balance.json)")
     a = ap.parse_args()
+    global TUNING_STEPS, INSCRIBE
+    TUNING_STEPS = a.tuning_steps or TUNING_STEPS
+    INSCRIBE = a.inscribe or INSCRIBE
+    if a.journey:
+        print(f"journey options: tuning_steps={TUNING_STEPS}, inscribe={INSCRIBE}")
     if a.journey:
         journey_report(run_journeys(a.seeds))
         sys.exit(1 if journey_report.failed else 0)

@@ -1,0 +1,33 @@
+using System.Collections.Generic;
+
+namespace Entropile.Meta
+{
+    /// <summary>
+    /// What persists across Heat Deaths (concept 5.12: MetaState + CosmosState): the uninscribed
+    /// Constants budget, inscribed Invariants, Scars and their healing, the Cosmos and its history.
+    /// Tuning is not stored: it is rebuilt from the budget at every Big Bang.
+    /// </summary>
+    public sealed class JourneyState
+    {
+        public int Cosmos = 1;                 // 1, or 2 after the Letting Go (Afterlight "Ember")
+        public bool Paid = true;               // the unlock purchase (free tier: FreeInvariants)
+        public bool OfferOk;                   // the unlock has been offered (O5)
+        public double Budget;                  // uninscribed Constants (the tuning budget)
+        public List<string> Inscribed = new List<string>();
+        public int Scars;
+        public int LastHealDay = -1;
+        public double PrevMeaning;
+        public int Dimension = 3;              // the player's pick once Dimensions is inscribed
+        public List<UniverseRecord> Universes = new List<UniverseRecord>();
+
+        public bool First => Universes.Count == 0;
+    }
+
+    /// <summary>One finished universe, as the Observatory and the Cosmos track see it.</summary>
+    public sealed class UniverseRecord
+    {
+        public double Day, Meaning, W, M0, Size, Constants;
+        public bool Shaped, Fever, Present;
+        public int Extinctions, Scars;
+    }
+}

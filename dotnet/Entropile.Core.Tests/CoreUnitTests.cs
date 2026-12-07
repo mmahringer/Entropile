@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Entropile.Core.Json;
 using Entropile.Core.Universe;
 using Entropile.Core.Util;
+using System.Linq;
 using Xunit;
 
 namespace Entropile.Core.Tests
@@ -69,6 +70,40 @@ namespace Entropile.Core.Tests
             sim.Run();
             foreach (var beat in new[] { "supernovae", "vents", "comet", "blackholes" })
                 Assert.Contains(sim.Events, e => e.Kind == "unlock:" + beat);
+        }
+    }
+}
+
+namespace Entropile.Core.Tests
+{
+    public class PythonCompatTests
+    {
+        [Fact]
+        public void PyRandom_draws_what_python_draws()
+        {
+            var r = new PyRandom(12);
+            Assert.Equal(0.4745706786885481, r.Random());
+            Assert.Equal(0.6574725026572553, r.Random());
+            Assert.Equal(0.6664104711248381, r.Random());
+            Assert.Equal(new[] { 2, 4, 1, 3, 4, 3, 6, 4 }, Enumerable.Range(0, 8).Select(_ => r.RandRange(1, 7)));
+            Assert.Equal(0.6905926530386846, r.Random());
+            Assert.Equal(0.7522422518991818, new PyRandom(4013).Random());
+        }
+
+        [Fact]
+        public void Round_matches_python_round()
+        {
+            Assert.Equal(0.12, PyMath.Round(0.125, 2));
+            Assert.Equal(0.07, PyMath.Round(1.4115098915078963 * 0.05, 2));
+            Assert.Equal(3.5, PyMath.Round(3.45, 1));
+            Assert.Equal(2.67, PyMath.Round(2.675, 2));
+            Assert.Equal(6.3, PyMath.Round(6.35, 1));
+        }
+
+        [Fact]
+        public void Log2_matches_python()
+        {
+            Assert.Equal(6.959491973822768, PyMath.Log2(1 + 12345.6 / 100));
         }
     }
 }

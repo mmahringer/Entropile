@@ -400,6 +400,9 @@
       "line_shift": -0.05,
       "ember": true,
       "cost_mult": 0.5
-    }
-  }
+    },
+    "tuning_steps": "tenths",
+    "inscribe": "auto"
+  },
+  "_comment_q1q2": "journey.tuning_steps (tenths|whole) and journey.inscribe (auto|next_checkin|present_big_bang) are implementation questions Q1/Q2; see docs/Implementation_Concept.md section 13. The game never inscribes on its own whatever 'inscribe' says; the option only changes the journey simulation."
 }
