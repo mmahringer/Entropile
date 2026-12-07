@@ -108,7 +108,7 @@ Use `scripts/balance_sim.py` (in this skill folder) to simulate a run and print 
 
 ```bash
 python3 .claude/skills/idle-economy-math/scripts/balance_sim.py            # all play profiles
-python3 .claude/skills/idle-economy-math/scripts/balance_sim.py --checks   # 17 design targets, PASS/FAIL (<1 s)
+python3 .claude/skills/idle-economy-math/scripts/balance_sim.py --checks   # 19 design targets, PASS/FAIL (<1 s)
 python3 .claude/skills/idle-economy-math/scripts/balance_sim.py --journey  # 16 weeks x 3 check-in schedules (~1.5 min)
 ```
 
@@ -119,7 +119,7 @@ Tension-limited Weaving with smart/naive targeting, Self-Organization, offline Ã
 screens counting as away, Meaning and Constants. Profiles: `active`, `checkin`, `idle`, `sloppy`,
 `noweave`, `naive`, `stop20`, `knotter`, `reckless`. v0.4 adds Minds, Knots, expansion dilution,
 automation Invariants and `--journey`: real daily check-in schedules over 16 weeks with Invariant
-purchases, auto Big Bangs, witnessed universes and the Cosmos/Clarity track (5 PASS/FAIL checks).
+purchases, auto Big Bangs, witnessed universes and the Cosmos/Clarity track with growing universes and the witnessing bonus (7 PASS/FAIL checks).
 **Run `--checks` before and after every balance change**; add a check when you add a target.
 
 Lessons from tuning it (keep in mind for decay economies):

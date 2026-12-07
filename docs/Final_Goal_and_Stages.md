@@ -15,7 +15,7 @@ way, is the Witness's **Clarity**:
 
 ```
 Clarity % = (120 − log10 Cosmos) / 120 × 100
-ΔCosmic Epochs per universe = 0.13 × Meaning × w     w = 1 witnessed, 0.1 unwitnessed
+ΔCosmic Epochs per universe = 0.0455 × size × Meaning × w     size = 1 + 0.25·Invariants, w = 1 witnessed, 0.25 unwitnessed (v0.5)
 ```
 
 (Updated in concept v0.4 after the journey simulation: linear in Meaning, weighted by whether the
