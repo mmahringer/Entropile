@@ -15,8 +15,11 @@ way, is the Witness's **Clarity**:
 
 ```
 Clarity % = (120 − log10 Cosmos) / 120 × 100
-ΔCosmic Epochs per universe ∝ Meaning^0.5   (Big Rips and fast high-Λ farming move it little)
+ΔCosmic Epochs per universe = 0.13 × Meaning × w     w = 1 witnessed, 0.1 unwitnessed
 ```
+
+(Updated in concept v0.4 after the journey simulation: linear in Meaning, weighted by whether the
+player looked in on the universe. Simulated finale: casual week 14, steady week 11, engaged week 8.)
 
 - *Decline is progress* holds at the largest scale (Designer A): the meta goal is a falling exponent.
 - *Memory is the story* (Designer B): as the multiverse runs down, its memory becomes clearer.
