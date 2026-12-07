@@ -1,0 +1,3 @@
+// node shot.js -> ../Entropile_Mockups_Overview.png and .pdf
+const {chromium}=require('playwright');const path=require('path');const root=path.join(__dirname,'..');
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1600,height:1000},deviceScaleFactor:1.5});await p.goto('file://'+path.join(root,'overview.html'));await p.waitForTimeout(500);await p.screenshot({path:path.join(root,'Entropile_Mockups_Overview.png'),fullPage:true});await p.pdf({path:path.join(root,'Entropile_Mockups_Overview.pdf'),width:'1600px',height:'2000px',printBackground:true});await b.close()})();
