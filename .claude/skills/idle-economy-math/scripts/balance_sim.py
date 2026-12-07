@@ -87,6 +87,8 @@ C = {
     "offline_scale": 2.0,
     "autobuy_interval": 30.0,
     "constants_c0": 100.0,
+    "auto_cool_basic": False,     # basic Self-Organization buys a radiator near Fever
+    "auto_seed": 0,               # basic Self-Organization first fills any tier below this many Forms
     "constants_exp": 1.5,         # v0.6 (R1): was 0.7 — speed no longer beats quality per hour
     "idle_after": 60.0,           # seconds without action -> counts as away
     # Knots (universe 3+): crossing Threads -> capture burst on all tiers, plus heat
@@ -382,7 +384,8 @@ def simulate(policy="active", setup=None, params=None, presence_fn=None, t0=0.0,
             opts = [tr for tr in tiers if tr == "S" or unlocked(tr, e)]
             if directed_auto and unlocked("reddwarfs", e):
                 opts.append("RD")
-            if directed_auto and unlocked("radiators", e) and h > lines["fever"] - 0.05 \
+            if (directed_auto or p["auto_cool_basic"]) and unlocked("radiators", e) \
+                    and h > lines["fever"] - 0.05 \
                     and light >= cost("R"):
                 light -= cost("R")                        # directed automation learns to cool
                 F["R"] += 1
@@ -390,7 +393,8 @@ def simulate(policy="active", setup=None, params=None, presence_fn=None, t0=0.0,
                 if directed_auto:
                     tr = max(opts, key=lambda x: product_gain(x, e) / cost(x))
                 else:
-                    tr = min(opts, key=cost)
+                    seed = [x for x in opts if F[x] < p["auto_seed"]]   # never leave a tier empty
+                    tr = min(seed or opts, key=cost)
                 if light < cost(tr):
                     break
                 light -= cost(tr)
@@ -722,6 +726,8 @@ SCHEDULES = {   # daily check-ins: (hour, minutes)
 DIMENSION_CHOICE = {"casual": 2, "steady": 3, "engaged": 4}   # cool & calm / classic / hot & knotted
 MISS_RATE = 0.15               # 15 % of check-ins missed, plus one missed day per week
 SEEDS = {"casual": 11, "steady": 12, "engaged": 13}
+INSTALL_MIN = None             # length of the install session in minutes (None: the profile's check-in)
+BRIEF_UNLOCK = None            # Invariant that opens the side slot (None: open from install)
 BRIEF_WEEKDAYS = (0, 2, 4)     # v0.7 (S7, S9): a Brief Universe takes the first check-in on 3 days/week
 UNSHAPED_WEIGHT = 0.25         # Cosmos weight of a universe nobody shaped
 SHAPE_REF = 0.25               # v0.7 (S2): full Cosmos weight at +25 % Meaning over the unattended baseline
@@ -744,21 +750,25 @@ def make_presence(profile, days=120, brief=True):
     def attended(d, i):
         return d not in missed_days and (d, i) not in missed
 
+    state = {"brief_open": True}              # the side slot may open later (BRIEF_UNLOCK)
+
     def presence(abs_t):                      # the main chain
         d, tod = int(abs_t // 86400), abs_t % 86400
-        return any(a <= tod < b and attended(d, i) and not (i == 0 and d in brief_days)
+        return any(a <= tod < (max(b, a + INSTALL_MIN * 60) if INSTALL_MIN and d == 0 and i == 0 else b)
+                   and attended(d, i) and not (i == 0 and d in brief_days and state["brief_open"])
                    for i, (a, b) in enumerate(windows))
 
     def brief_presence(abs_t):                # the Brief Universe slot: first check-in only
         d, tod = int(abs_t // 86400), abs_t % 86400
         a, b = windows[0]
-        return d in brief_days and a <= tod < b
+        return d in brief_days and state["brief_open"] and a <= tod < b
 
     def attended_minutes(day_limit):
         return sum((b - a) / 60 for d in range(int(day_limit) + 1) for i, (a, b) in enumerate(windows)
                    if attended(d, i))
     presence.missed_days, presence.windows, presence.brief_days = missed_days, windows, brief_days
     presence.brief_presence, presence.attended_minutes = brief_presence, attended_minutes
+    presence.state = state
     return presence
 
 
@@ -808,6 +818,7 @@ def unattended_meaning(setup, dt_away):
 def simulate_journey(profile="steady", days=112, dt_away=5.0, paid=True, cosmos=1):
     """Records per universe: dict(day, meaning, shaped, w, size, fever, constants, ...)."""
     presence = make_presence(profile, days + 7)
+    presence.state["brief_open"] = BRIEF_UNLOCK is None
     budget, inscribed, scars, T = 0.0, [], 0, float(INSTALL_T)
     records, log, briefs = [], [], []
     last_heal_day, prev_meaning, done_brief = -1, 0.0, set()
@@ -834,6 +845,8 @@ def simulate_journey(profile="steady", days=112, dt_away=5.0, paid=True, cosmos=
         # Brief Universe (side slot, on demand): its own check-in, Cosmos weight 0 (S7, S9)
         for bd in sorted(d for d in presence.brief_days if d <= dnow and d not in done_brief):
             done_brief.add(bd)
+            if not presence.state["brief_open"]:
+                continue
             b_setup = dict(setup, order0=120.0, lam_mult=C["anomaly_lam"])
             b0 = bd * 86400 + presence.windows[0][0]
             br = simulate("journey", b_setup, presence_fn=presence.brief_presence, t0=b0, dt_away=dt_away)
@@ -848,6 +861,8 @@ def simulate_journey(profile="steady", days=112, dt_away=5.0, paid=True, cosmos=
                 log.append((day, name))
             if name not in inscribed:
                 break
+        if BRIEF_UNLOCK is not None and BRIEF_UNLOCK in inscribed:
+            presence.state["brief_open"] = True
         prev_meaning = r["meaning"]
         records.append({"day": day, "meaning": r["meaning"], "shaped": r["shaped"], "w": w,
                         "size": r["size"], "fever": r["fever_seen"], "present": r["present"],
