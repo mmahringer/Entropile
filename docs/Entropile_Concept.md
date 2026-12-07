@@ -9,7 +9,7 @@
 | Session | 2–7 min check-ins; universes of ~45–75 min early, multi-hour *Deep Universes* late |
 | Audience | Idle/incremental fans (Antimatter Dimensions, Universal Paperclips, Cell to Singularity players), ambient/cozy game players, science-curious adults |
 | Business model | Free to start, one-time unlock of the full Multiverse, cosmetic packs, no ads |
-| Status | Concept v0.2 — fixes from `docs/Concept_Review.md` applied and checked in the balance simulator |
+| Status | Concept v0.2 + final goal. Reviewed in `docs/Independent_Review_v0.2.md` — open critical issues listed in §16 |
 
 ---
 
@@ -51,6 +51,7 @@ of watching embers or a sunset, with the satisfaction of a well-tuned machine.
 | Session | 2–7 min | Reach new Epochs and unlocks, fix leaks, **set the shape before leaving** |
 | Run (Universe) | ~45–75 min early | Ride the decline from 10^120 to 10^0 through the eras (5.6) |
 | Meta (Multiverse) | weeks | Convert **Meaning** into **Constants**; tune physics (resets) or inscribe **Invariants** (persist) |
+| Journey | ~10–12 weeks | Bring the **Cosmos** to rest / make the Witness clear, then **the Letting Go** (5.14) |
 
 ### 4.1 The objective
 
@@ -125,9 +126,10 @@ Every Form costs **Light** (the gate) **and a small sacrifice of its paying stoc
 
 - Light cost grows ×1.16 per Form owned in that tier — the classic idle "wait → buy" rhythm.
 - Sacrifice: 0.4 % of the paying stock — Star Forms burn Order, Planet Forms burn Stars, Life
-  Forms burn Planets. Buying is still literally spending the universe; the falling number
-  dips visibly with each Star Form.
-- **Self-Organization** (≈ Epoch 106, ~20 min into universe 1): the first automation —
+  Forms burn Planets. Buying is still literally spending the universe. (Numerically this is
+  only ~0.002 Epochs per Form, so the dip must be sold by VFX, or the sacrifice made larger —
+  see review N-items.)
+- **Self-Organization** (≈ Epoch 106, ~7 min into universe 1): the first automation —
   the cheapest affordable Form is bought automatically every 30 s. Manual buying stays
   better for targeted shaping.
 
@@ -205,7 +207,9 @@ weaving decisions, not hundreds of taps.
 - Threads **fray** (half-life ~10 min). Nothing is permanent.
 - Weaving never stops decay; it only speeds it up and directs it.
 
-Simulated value: Weaving raises Constants/hour by ~30 % over the same play without it.
+Simulated value: +30 % Constants/hour vs. always-online play without Weaving, but +76–158 % vs.
+no Weaving at all, and the simulator gives Threads for free (no Tension, no layout) — Weaving
+currently acts mostly as a fast-forward (review N5).
 Patterns (saved Weave layouts) re-apply a design in one gesture. Accessibility: an
 alternative input selects nodes one after another and confirms; the effect is identical.
 
@@ -297,6 +301,8 @@ universes** (e.g. no Planets, Λ fixed at maximum).
 | Era, Echo/Meaning of the run | resets (→ Constants) | resets |
 | Tuning of constants (G, α, Λ, τ …) | resets to neutral, budget refunded | resets |
 | Constants budget (uninscribed) | persists | resets (→ Multiverse currency) |
+| Cosmos / Clarity | persists | persists (resets only in Afterlight / New Cosmos+) |
+| Archives | persist | persist |
 | Heat Scars | **persist** (heal through clean universes) | cleared — *by design: a new multiverse forgets its wounds; the Witness does not* |
 | Echo carry-over (*Conservation of Memory*) | partly persists | resets |
 | **Inscribed Invariants** | **permanent** | **permanent** |
@@ -350,9 +356,39 @@ Meaning, extinctions, longest-lived world):
 
 Epitaphs are stored in the Observatory and can be shared as images with the universe's seed.
 
-**The mystery.** Who is the Witness? Hints accumulate across universes; the Multiverse layer
-reveals that the Witness is the accumulated Echo of every universe the player has shaped — the
-only thing that has ever survived a Heat Death. The faint voice was the player's own past.
+**The mystery.** Who is the Witness? Hints accumulate across universes; at the Multiverse layer
+the Witness quotes the player's first epitaph verbatim — it is the accumulated Echo of every
+universe the player has shaped, the only thing that has ever survived a Heat Death. Its Clarity
+is the long-term progress track, and letting it go is the ending (5.14).
+
+### 5.14 Final goal — bring the Cosmos to rest, let the Witness go
+
+Full design: `docs/Final_Goal_and_Stages.md` (result of a two-designer brainstorm).
+
+- **The Cosmos** is the multiverse's own Order, starting at 10^120. Each Heat Death lowers it by
+  an amount ∝ Meaning^0.5, so only well-shaped universes move it. Read the other way, the same
+  value is the Witness's **Clarity %** = (120 − log10 Cosmos) / 120. One number: as the
+  multiverse runs down, its memory becomes clearer. Soft caps: 40 % before the Multiverse layer,
+  80 % before Archives.
+- **The Letting Go** (opt-in, at 100 % Clarity): a final universe at 10^120 whose nodes are the
+  player's best past universes (≤ 24), labelled with their epitaphs; Scars return as hot nodes.
+  Offline runs it to Epoch 10, then it pauses — the Last Light plays only with the app open. The
+  Witness speaks one clear line per Epoch and fades; the player chooses 12 words from their own
+  epitaphs. The ending's score is the Meaning of this final universe.
+- **Afterlight** (endless): New Cosmos+ with harder constants and a fresh Clarity track; the 12
+  words name the player's first self-authored Invariant and become the first line of a new voice.
+
+| # | Stage | When | Introduces |
+|---|---|---|---|
+| 1 | Spark | Universe 1, 0–10 min | Cascade, Light, Forms, first Thread |
+| 2 | The Fall | Universe 1, 10–75 min | Life, Temperature, first Heat Death; the Cosmos appears dimly |
+| 3 | Clay | Universes 2–8, days 1–5 | Tuning vs. inscribing, Minds, Big Rip (free tier ends) |
+| 4 | Wounds & Craft | Weeks 1–3 | Cross-reset Scars, Knots, Patterns, Challenges |
+| 5 | The Many | Weeks 3–5 | Multiverse braid, the reveal, Clarity % labelled |
+| 6 | Deep Time | Weeks 5–9 | Deep Universes, Archives |
+| 7 | The Dimming | Weeks 9–11 | Dimmer Big Bangs, the Witness's goodbyes (no budget cuts) |
+| 8 | The Letting Go | ~Weeks 10–12, opt-in | Final universe of memory |
+| ∞ | Afterlight | Endless | New Cosmos+, the new voice |
 
 ## 6. Progression & pacing targets
 
@@ -363,7 +399,7 @@ Checked with `.claude/skills/idle-economy-math/scripts/balance_sim.py` (universe
 | First Form bought | < 10 s | ✔ (starlight + 3 free Forms) |
 | Planets unlocked | ~3 min | Epoch 115 ≈ 2.5–3 min |
 | Life unlocked / first living world | ~8–12 min | Epoch 105 ≈ 9 min |
-| First automation (Self-Organization) | ~20 min | Epoch 106 |
+| First automation (Self-Organization) | ~20 min | Epoch 106 ≈ 7 min — too early, retune |
 | First Heat Death | 60–90 min | Active 59 min · check-in 45 min · rare checks 77 min |
 | Universe 2 | 40–50 min | — (needs meta model) |
 | Minds / Invariants meaningful | universe 2–4 | — |
@@ -404,7 +440,9 @@ One-hand portrait layout; all buttons in the lower 40 % of the screen.
 
 An ad-free, contemplative game: ads would break the tone (review M6).
 
-- **Free to start**: the first universes up to the first Invariants are free.
+- **Free to start**: Spark, The Fall and Clay are free — the universe-1 epitaph and the "it
+  remembers" hook are the free player's landing (the review recommends unlocking after the
+  2nd–3rd Heat Death).
 - **One-time unlock — "The Multiverse"** (€5–8): the full meta game, Deep Universes, Observatory.
 - **Cosmetic packs**: palettes, node styles, soundscapes, Heat Death cinematics.
 - **Supporter pack**: optional, cosmetic only.
@@ -479,6 +517,7 @@ good / beautiful", ≥ 70 % of players weave at least one Thread per session.
 - **Waste Heat**: a real punishment — Fever Lines, Extinction Events and cross-reset Heat Scars (5.9).
 - **Reset vs. persist**: explicit split; tuning resets, inscribed Invariants and Scars persist (5.11, 5.12).
 - **Narrative**: a faint narrator, the Witness, growing clearer with memory (5.13).
+- **Final goal**: bring the Cosmos to rest (= Witness Clarity 100 %), then the opt-in Letting Go; Afterlight endless (5.14).
 - **v0.2 (review fixes)**:
   - Temperature is the smoothed waste share of current flux, not a heat stock (C1).
   - Light is the purchase gate; Forms cost Light plus a stock sacrifice (C2).
@@ -489,6 +528,22 @@ good / beautiful", ≥ 70 % of players weave at least one Thread per session.
 
 ## 16. Open questions
 
+From `docs/Independent_Review_v0.2.md` (critical, block the grey-box prototype):
+- **N1 — late decisions don't matter.** Stars/Planets decay slower than Order, so the cascade
+  runs on built-up stocks; an active player who stops buying after Epoch 90 gets the identical
+  result (confirmed). Rework tier decay rates / Meaning so purchases matter all run.
+- **M4 — Meaning saturates (77–85 % for everyone)**, so Constants/hour rewards only speed. With
+  *Deep Time* ×3, idle beats active.
+- **N2 — heat is binary**: weavers never get hot (Scars irrelevant), others fall off a cliff.
+  Add cooling that scales with heat so a sloppy run loses 10–25 %, not everything.
+- **N3 — being in the app is punished** (fraying/Extinctions only online, offline ×2); one
+  universe per night. Treat idle screen as away, apply Fever symmetrically, chain universes
+  automatically overnight.
+- Model Weaving properly (Tension, layout, Resonance) and universes 2–5 + the Cosmos in the simulator.
+- Move the paid unlock earlier (after the 2nd–3rd Heat Death); onboarding density (≈15 concepts
+  in 7 min, then nothing until ~min 39).
+
+Further:
 - Fever Line thresholds and Scar strength once Knots and tier-skipping are simulated.
 - Is the premium-unlock model viable on mobile, or is a light F2P variant needed?
 - Should epitaphs be fully template-driven or hand-written for special runs?
