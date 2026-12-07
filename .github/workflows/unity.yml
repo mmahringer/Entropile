@@ -41,6 +41,9 @@ jobs:
     if: needs.license.outputs.present == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: read
+      checks: write          # the test runner publishes a "Unity test results" check
     steps:
       - name: Free disk space (Unity editor images are several GB; the runner starts nearly full)
         run: |
