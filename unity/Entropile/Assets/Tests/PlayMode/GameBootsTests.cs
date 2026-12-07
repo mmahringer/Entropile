@@ -1,3 +1,7 @@
+// Compiled only inside its test assembly with the Unity Test Framework installed: the asmdef sets
+// ENTROPILE_TEST_FRAMEWORK (versionDefines). If the file ever ends up outside that assembly or the
+// package is missing, it compiles to nothing instead of putting the project in Safe Mode.
+#if ENTROPILE_TEST_FRAMEWORK
 using System.Collections;
 using Entropile.Presentation;
 using NUnit.Framework;
@@ -36,3 +40,4 @@ namespace Entropile.Tests
         }
     }
 }
+#endif
