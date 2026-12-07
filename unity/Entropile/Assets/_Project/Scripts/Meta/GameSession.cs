@@ -42,6 +42,8 @@ namespace Entropile.Meta
         /// <summary>Off only in tests: every away universe is simulated instead of looked up.</summary>
         public bool UseAshfall = true;
         public readonly List<UniverseRecord> Observatory = new List<UniverseRecord>();
+        /// <summary>Saved weaves (Archive): never reset.</summary>
+        public readonly List<WeavePattern> Patterns = new List<WeavePattern>();
         public Func<IUniversePlayer> PresentPlayer;
 
         static readonly IUniversePlayer Nobody = new AwayPlayer();
@@ -209,6 +211,7 @@ namespace Entropile.Meta
             g.Run.ConstantsMult = ConstantsMult;
             g.CaptureJourney(State, Rules.Ashfall);
             g.Archive.Observatory = new List<UniverseRecord>(Observatory);
+            g.Archive.Patterns = new List<WeavePattern>(Patterns);
             return g;
         }
 
@@ -220,6 +223,7 @@ namespace Entropile.Meta
                 ConstantsMult = g.Run.ConstantsMult,
             };
             s.Observatory.AddRange(g.Archive.Observatory);
+            s.Patterns.AddRange(g.Archive.Patterns);
             if (g.Run.Universe != null) s.Current = UniverseSim.Restore(balance.Universe, g.Run.Universe, Nobody);
             return s;
         }

@@ -40,6 +40,11 @@ namespace Entropile.Presentation.Ui
             Root.Add(_list);
         }
 
+        /// <summary>The dock sits under the sheet and stays when it is collapsed (mockup 06).</summary>
+        public void AddFooter(VisualElement footer) => Root.Add(footer);
+
+        public void Expand() { if (_collapsed) Toggle(); }
+
         public void Toggle()
         {
             _collapsed = !_collapsed;
