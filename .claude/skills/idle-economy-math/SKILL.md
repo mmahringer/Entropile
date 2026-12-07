@@ -117,7 +117,7 @@ live on Epoch timescales, Forms that age, rising difficulty, the Light currency 
 universe-second), Temperature with a graded Fever penalty and a fused Scorch, Heat Scars,
 Tension-limited Weaving with smart/naive targeting, Self-Organization, offline ×2 with idle
 screens counting as away, Meaning and Constants. Profiles: `active`, `checkin`, `idle`, `sloppy`,
-`noweave`, `naive`, `stop20`, `knotter`, `reckless`. v0.4 adds Minds, Knots, expansion dilution,
+`noweave`, `naive`, `stop20`, `knotter`, `reckless`, `shortcut` (tier-skip heat leak, v0.5). v0.4 adds Minds, Knots, expansion dilution,
 automation Invariants and `--journey`: real daily check-in schedules over 16 weeks with Invariant
 purchases, auto Big Bangs, witnessed universes and the Cosmos/Clarity track with growing universes and the witnessing bonus (7 PASS/FAIL checks).
 **Run `--checks` before and after every balance change**; add a check when you add a target.
