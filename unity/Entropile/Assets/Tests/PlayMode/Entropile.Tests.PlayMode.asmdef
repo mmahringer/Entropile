@@ -1,9 +1,27 @@
 {
     "name": "Entropile.Tests.PlayMode",
     "rootNamespace": "Entropile.Tests",
-    "references": ["Entropile.Core", "Entropile.Meta", "Entropile.Presentation", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "references": [
+        "Entropile.Core",
+        "Entropile.Meta",
+        "Entropile.Presentation",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
     "overrideReferences": true,
-    "precompiledReferences": ["nunit.framework.dll"],
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
     "autoReferenced": false,
-    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS",
+        "ENTROPILE_TEST_FRAMEWORK"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.test-framework",
+            "expression": "1.0.0",
+            "define": "ENTROPILE_TEST_FRAMEWORK"
+        }
+    ]
 }
