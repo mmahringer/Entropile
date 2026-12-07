@@ -75,6 +75,14 @@ license". The file is then at `C:\ProgramData\Unity\Unity_lic.ulf` (Windows),
 `~/.local/share/unity3d/Unity/Unity_lic.ulf` (Linux). Without the secrets the Unity jobs skip
 with a warning.
 
+### Play in the browser (GitHub Pages)
+
+On every push to the default branch that touches the game, the `pages` job publishes the WebGL
+build to GitHub Pages: `https://mmahringer.github.io/Entropile/` (works in Safari on iPhone; the
+build is uncompressed, so no server settings are needed). One-time setup: Settings > Pages >
+Build and deployment > Source: **GitHub Actions**. Pages for a private repository needs a paid
+GitHub plan (Pro/Team), and the published site is public to anyone with the link.
+
 ### iOS
 
 Unity on Linux writes the Xcode project (artifact `Entropile-iOS`, a `.tgz` so Unity's build

@@ -151,3 +151,33 @@ jobs:
           name: Entropile-iOS-unsigned-app
           path: Entropile-iOS-unsigned.app.zip
           retention-days: 14
+
+  # The WebGL build on GitHub Pages, playable in a phone browser (iOS Safari included). Only for
+  # pushes to the default branch. Needs Pages enabled with Source "GitHub Actions" (Settings > Pages).
+  pages:
+    needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Entropile-WebGL
+          path: webgl
+      - name: Site root
+        run: |
+          ls -R webgl | head -20
+          SITE=$(dirname "$(find webgl -name index.html | head -1)")
+          echo "site: $SITE"
+          echo "SITE=$SITE" >> "$GITHUB_ENV"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ env.SITE }}
+      - id: deploy
+        uses: actions/deploy-pages@v4
