@@ -1,0 +1,62 @@
+# balance.json
+
+The one file of game numbers. Read by the Python design simulator
+(`.claude/skills/idle-economy-math/scripts/balance_sim.py`) and by the game's C# core
+(`Entropile.Core`, via `BalanceConfig.FromJson`). Version 0.8.0 = concept v0.8.
+
+## How to change a number
+
+1. Edit `balance/balance.json`.
+2. `python3 .claude/skills/idle-economy-math/scripts/balance_sim.py --checks` must stay green
+   (and `--journey` for pacing changes; nightly in CI).
+3. Regenerate the parity traces: `python3 tools/parity/generate.py`.
+4. Copy the file into Unity: `cp balance/balance.json unity/Entropile/Assets/_Project/Definitions/`
+   (or Unity menu *Entropile > Sync balance.json from repo*).
+5. `dotnet test dotnet/Entropile.sln` must stay green. A rule change (not just a number) is made in
+   `balance_sim.py` first and then mirrored in `UniverseSim.cs`. A C#-only balance change is not allowed.
+
+Bump `version` when numbers change; parity fixtures carry the version they were made with.
+
+## Sections
+
+| Section | What | Python name |
+|---|---|---|
+| `universe` | One universe: decay, capture, Forms, Light, heat, Weaving, Knots, Flares, tuning, late Invariants | `C` |
+| `policies` | Scripted players for checks and bot runs (`schedule`, `act_every` s, `weave`, `knots`, `dodge`, `stop_buying_min`) | `POLICIES` |
+| `presets` | Named universe setups; `LATE` = all journey Invariants, week 8+ | `LATE` |
+| `journey` | Invariants and costs, check-in schedules, Cosmos/Clarity constants, Afterlight | `JOURNEY_INVARIANTS`, `SCHEDULES`, `COSMOS_C`, ... |
+
+## Notes on `universe` keys
+
+| Key | Meaning |
+|---|---|
+| `lamO` | Order decay per universe-second (~33 s per Epoch, ~66 min unshaped) |
+| `unlock` | Epoch at which each tier/beat unlocks. **`supernovae`, `vents`, `comet`, `blackholes` are beats only: no mechanics yet** (implementation concept Q3) |
+| `k`, `cap`, `scar_cap` | Capture rate per tier; capture ceiling; ceiling lost per Scar on Life and above |
+| `dilution` | Capture cap × Λ^-dilution: fast universes form less structure |
+| `slope` | Difficulty D = 1 + (120 − Epoch) × slope |
+| `aging`, `fever_aging_mult` | Forms lost per Epoch (fraction); ×2 in Fever |
+| `cost0`, `cost_r` | Base Form costs (incl. radiators `R`, Red Dwarfs `RD`); geometric growth per Form |
+| `light_base`, `light_w`, `light_per_form` | Light per universe-second |
+| `start_forms`, `unlock_forms` | Forms at the Big Bang; free Forms when a tier unlocks |
+| `lines` | Haze / Fever / Scorch heat lines |
+| `heat_penalty`, `tau_h` | Capture penalty above Fever; heat smoothing time (s) |
+| `radiator_k`, `scorch_fuse` | Cooling per radiator; fuse length (s), lit only while present |
+| `tension_cap`, `tension_regen_s` | Tension cap; seconds per Tension |
+| `thread_bonus`, `thread_half_life`, `thread_accel` | Capture per Thread, fraying half-life, decay acceleration of Nebula Threads |
+| `accel_heat`, `resonance`, `self_weave_strength` | Heat of Nebula Threads; +35 % per tier beyond 2; unattended Self-Weaving strength |
+| `dusk_heat`, `dusk_ramp`, `rd_cool` | Long Dusk heat, ramp (Epochs), share absorbed per Red Dwarf |
+| `offline_scale`, `autobuy_interval` | Away time speed; Self-Organization interval (÷ √offline away) |
+| `constants_c0`, `constants_exp` | Constants = c0 × Meaning^exp × size |
+| `auto_cool_basic`, `directed_cool_present` | Whether basic automation cools; Directed cools only while away (O2) |
+| `alpha_scar`, `alpha_knot_heat` | Each Scar cuts alpha's Life gain; alpha adds Knot heat (O1) |
+| `auto_seed` | Basic Self-Organization fills every tier to this many Forms first (Q5) |
+| `idle_after` | Seconds without action before the player counts as away |
+| `knot_*` | Knots: Tension cost, capture burst, heat, half-life, safe / cut heat for bots |
+| `skip_leak` | Heat per tier-skipping Thread |
+| `anomaly_lam`, `anomaly_reward` | Brief Universe: Λ ×1.5, Constants ×1.4 |
+| `attune_first`, `attune_step` | Attunement after the first hand act, and per further act |
+| `flare_every`, `flare_len`, `flare_strength` | Flares: present-only windows, Thread strength inside |
+| `alpha_k`, `alpha_heat`, `grav_k`, `grav_aging` | Tuning sliders |
+| `arrow_window` | Arrow of Time reversal window (Epochs) |
+| `ember_*` | Cosmos II "Ember": heat feeds Light (bell curve) |

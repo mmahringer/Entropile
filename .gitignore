@@ -1,1 +1,14 @@
 __pycache__/
+# .NET
+dotnet/**/bin/
+dotnet/**/obj/
+# Unity
+unity/Entropile/[Ll]ibrary/
+unity/Entropile/[Tt]emp/
+unity/Entropile/[Oo]bj/
+unity/Entropile/[Bb]uild/
+unity/Entropile/[Bb]uilds/
+unity/Entropile/[Ll]ogs/
+unity/Entropile/[Uu]ser[Ss]ettings/
+unity/Entropile/*.csproj
+unity/Entropile/*.sln

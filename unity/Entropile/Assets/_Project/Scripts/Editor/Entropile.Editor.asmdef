@@ -1,0 +1,7 @@
+{
+    "name": "Entropile.Editor",
+    "rootNamespace": "Entropile.EditorTools",
+    "references": [],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

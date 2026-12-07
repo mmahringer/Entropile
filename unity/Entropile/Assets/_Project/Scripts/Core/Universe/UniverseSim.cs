@@ -1,0 +1,613 @@
+using System;
+using System.Collections.Generic;
+using Entropile.Core.Balance;
+using Entropile.Core.Util;
+
+namespace Entropile.Core.Universe
+{
+    /// <summary>
+    /// One universe, from the Big Bang (10^Order0 Order) to Heat Death. A port of
+    /// <c>simulate()</c> in balance_sim.py (concept v0.8), kept step for step in the same order so
+    /// that tools/parity can compare the two per Epoch. Python leads: change the simulator first,
+    /// then this file, then regenerate the fixtures.
+    ///
+    /// Each <see cref="Step"/> runs the systems of the implementation concept (3.2) in order:
+    /// Unlocks → Presence/Time → player act (commands) → Self-Organization and Self-Weaving →
+    /// Dynamics (capture, heat, decay, Echo, Light, aging, fraying, Tension) → Scorch.
+    ///
+    /// Not modelled (design gap Q3 in docs/Implementation_Concept.md): the comet, Supernovae,
+    /// Vents and Black Holes are unlock beats only. Their events fire, but they change nothing
+    /// until the concept gives them rules and balance_sim.py models them.
+    /// </summary>
+    public sealed class UniverseSim
+    {
+        // ---- configuration (fixed for the universe) ------------------------------------------
+        readonly UniverseParams _p;
+        readonly UniverseSetup _setup;
+        readonly IUniversePlayer _player;
+        readonly double _t0, _dtAway;
+        readonly double[] _kt = new double[Forms.Count];
+        readonly double _lamMult, _lamOBase, _kMult, _offline, _presentScale;
+        readonly int _scars, _tensionCap;
+        readonly double _haze, _fever, _scorch;
+        readonly bool _hasMinds, _hasArchives, _hasKnots;
+        readonly Form[] _tiers;
+        readonly double _uThreads, _uRedDwarfs, _uLastLight, _uRadiators, _uSelfOrg, _uL, _uP;
+
+        // ---- state ------------------------------------------------------------------------------
+        readonly double[] _f = new double[Forms.Count];
+        readonly List<WovenThread> _threads = new List<WovenThread>();
+        readonly List<double> _knots = new List<double>();
+        readonly HashSet<string> _unlockSeen = new HashSet<string>();
+        readonly bool[] _granted = new bool[Forms.Count];
+        double _logO, _light, _h, _tension, _meaningAcc, _t;
+        double _lastAct = -1e9, _lastAuto = -1e9, _hotTimer, _maxH;
+        bool _shaped, _wasPresent, _feverSeen, _knotted, _prevPresent, _inFever;
+        double _attune;
+        int _maxChain = 2, _handActs, _scarNew, _lastEpoch;
+        readonly List<double> _extinctions = new List<double>();
+        readonly Dictionary<string, double> _unlockTimes = new Dictionary<string, double>();
+
+        // per-step values the player can read while acting
+        double _e;
+        bool _activeNow;
+
+        public readonly List<UniverseEvent> Events = new List<UniverseEvent>();
+        /// <summary>Per-Epoch rows; null unless tracing was requested.</summary>
+        public readonly List<EpochRow> Trace;
+
+        public UniverseSim(UniverseParams balance, UniverseSetup setup, IUniversePlayer player,
+                           double t0 = 0.0, double dtAway = 1.0, bool trace = false)
+        {
+            var p = balance.Clone();
+            _setup = setup ?? new UniverseSetup();
+            _player = player;
+            _t0 = t0;
+            _dtAway = dtAway;
+            var s = _setup;
+            double alpha = s.Alpha, grav = s.Grav;
+            if (s.Dim == 2)                 // Dimensions: Threads cannot cross (no Knots), cool, resonant
+            {
+                p.Resonance *= 2.0;
+                p.DuskHeat *= 0.7;
+            }
+            else if (s.Dim == 4)            // Threads pass through each other: cheap, short-lived Knots
+            {
+                p.KnotTension = 2;
+                p.KnotHalfLife *= 0.5;
+            }
+            if (s.ColdDusk)                 // variant law: a cooler Dusk, dearer Red Dwarfs
+            {
+                p.DuskHeat *= 0.6;
+                p.Cost0[(int)Form.RD] *= 1.5;
+            }
+            p.Cap *= s.CapMult;
+            p.DuskHeat *= 1 + p.AlphaHeat * alpha;
+            p.KnotHeat *= 1 + p.AlphaKnotHeat * alpha;       // rich chemistry also runs Knots hot
+            p.Aging *= 1 + p.GravAging * grav;
+            double aK = p.AlphaK * Math.Max(0.0, 1 - p.AlphaScar * s.Scars);   // scarred life is simpler
+            foreach (var x in Forms.Cascade)
+                _kt[(int)x] = p.K[(int)x] * (1 + (x.IsLifeOrAbove() ? aK * alpha : p.GravK * grav));
+            _p = p;
+
+            _lamMult = s.LamMult;
+            _lamOBase = p.LamO * _lamMult;
+            _kMult = s.KMult;
+            _scars = s.Scars;
+            _offline = s.OfflineScale ?? p.OfflineScale;
+            _presentScale = s.TimeFlow ? _offline : 1.0;
+            _tensionCap = p.TensionCap + s.ExtraTension;
+            _haze = p.Haze + s.LineShift;
+            _fever = p.Fever + s.LineShift;
+            _scorch = p.Scorch + s.LineShift;
+            _hasMinds = s.Minds;
+            _hasArchives = s.Archives && _hasMinds;
+            _hasKnots = s.Knots && s.Dim != 2;
+
+            var tiers = new List<Form> { Form.S, Form.P, Form.L };
+            if (_hasMinds) tiers.Add(Form.M);
+            if (_hasArchives) tiers.Add(Form.A);
+            _tiers = tiers.ToArray();
+
+            _uThreads = p.UnlockAt("threads");
+            _uRedDwarfs = p.UnlockAt("reddwarfs");
+            _uLastLight = p.UnlockAt("lastlight");
+            _uRadiators = p.UnlockAt("radiators");
+            _uSelfOrg = p.UnlockAt("selforg");
+            _uL = p.UnlockAt("L");
+            _uP = p.UnlockAt("P");
+
+            for (int i = 0; i < Forms.Count; i++) _f[i] += p.StartForms[i];
+            for (int i = 0; i < Forms.Count; i++) _f[i] += s.StartForms[i];
+            _logO = s.Order0;
+            _tension = _tensionCap;
+            _meaningAcc = s.MemoryCarry * s.Order0;           // Conservation of Memory
+            _lastEpoch = (int)Math.Floor(120.0);
+            if (trace) Trace = new List<EpochRow>();
+        }
+
+        // ---- read-only views ----------------------------------------------------------------------
+        public UniverseParams Params => _p;
+        public bool Ended => !(_logO > 0);
+        public double T => _t;
+        /// <summary>Epoch at the start of the current step: 120 at the Big Bang, 0 at Heat Death.</summary>
+        public double Epoch => _e;
+        public double LogOrder => _logO;
+        public double Light => _light;
+        public double Heat => _h;
+        public double Tension => _tension;
+        public int TensionCap => _tensionCap;
+        public double HazeLine => _haze;
+        public double FeverLine => _fever;
+        public double ScorchLine => _scorch;
+        public double FuseTimer => _hotTimer;
+        public bool HasKnots => _hasKnots;
+        public int KnotCount => _knots.Count;
+        public IReadOnlyList<WovenThread> Threads => _threads;
+        public IReadOnlyList<Form> Tiers => _tiers;
+        public double FormsOf(Form f) => _f[(int)f];
+        public bool FlareOpen => (_t % _p.FlareEvery) < _p.FlareLen;
+
+        // ---- unlocks ------------------------------------------------------------------------------
+        public bool Unlocked(string name, double e)
+        {
+            if (name == "selforg" && _setup.AutoFromStart) return true;
+            if (name == "M") return _hasMinds && e <= _p.UnlockAt("M");
+            if (name == "A") return _hasArchives && e <= _p.UnlockAt("A");
+            return e <= _p.UnlockAt(name);
+        }
+
+        bool TierUnlocked(Form tier, double e)
+        {
+            switch (tier)
+            {
+                case Form.S: return true;                  // Nebulae exist from the Big Bang
+                case Form.P: return e <= _uP;
+                case Form.L: return e <= _uL;
+                default: return Unlocked(tier.Key(), e);
+            }
+        }
+
+        bool IsTier(Form f)
+        {
+            foreach (var t in _tiers) if (t == f) return true;
+            return false;
+        }
+
+        // ---- capture model (concept 5.3) ----------------------------------------------------------
+        /// <summary>η per tier for given Forms, Threads and Knots, before the heat penalty.</summary>
+        double[] Etas(double e, double[] fx, IReadOnlyList<WovenThread> thr, List<double> kn)
+        {
+            double d = 1 + (120 - e) * _p.Slope;
+            var outp = new double[Forms.Count];
+            var kSum = new PyMath.Sum();
+            foreach (var k in kn) kSum.Add(k);
+            double knotB = kSum.Value * _p.KnotBonus;
+            var accSum = new PyMath.Sum();
+            foreach (var th in thr) if (th.Accel) accSum.Add(th.Strength * _p.ThreadAccel);
+            double acc = 1 + accSum.Value;
+            double cap0 = Math.Min(0.99, _p.Cap * Math.Pow(_lamMult * acc, -_p.Dilution));   // speed dilutes
+            foreach (var tier in _tiers)
+            {
+                double f = fx[(int)tier] / d;
+                if (tier == Form.S && e <= _uRedDwarfs) f += fx[(int)Form.RD];   // Red Dwarfs ignore difficulty
+                double cap = cap0 - (tier.IsLifeOrAbove() ? _p.ScarCap * _scars : 0.0);
+                double bse = cap * (1 - Math.Exp(-_kt[(int)tier] * _kMult * f));
+                var tg = new PyMath.Sum();
+                foreach (var th in thr) if (th.Links(tier)) tg.Add(ThreadGain(th));
+                bse += tg.Value;
+                outp[(int)tier] = Math.Min(0.995, Math.Min(cap, bse) + knotB);   // Knots break the ceiling
+            }
+            return outp;
+        }
+
+        double ThreadGain(WovenThread th) => th.Strength * _p.ThreadBonus * th.Res;
+
+        /// <summary>Share of the Order flux reaching each tier (the cascade).</summary>
+        double[] Shares(double[] eta, double e)
+        {
+            var s = new double[Forms.Count];
+            s[(int)Form.S] = eta[(int)Form.S];
+            double prev = s[(int)Form.S];
+            for (int i = 1; i < _tiers.Length; i++)
+            {
+                var tier = _tiers[i];
+                prev = TierUnlocked(tier, e) ? prev * eta[(int)tier] : 0.0;
+                s[(int)tier] = prev;
+            }
+            return s;
+        }
+
+        double Value(double[] fx, double e, IReadOnlyList<WovenThread> thr = null)
+        {
+            var s = Shares(Etas(e, fx, thr ?? _threads, _knots), e);
+            if (Unlocked("L", e)) return s[(int)Form.L] + s[(int)Form.M] + s[(int)Form.A];
+            return Unlocked("P", e) ? s[(int)Form.P] : s[(int)Form.S];
+        }
+
+        /// <summary>How much one more Form of this kind would raise the value (Life share).</summary>
+        public double ProductGain(Form tier)
+        {
+            var f2 = (double[])_f.Clone();
+            f2[(int)tier] += 1;
+            return Value(f2, _e) - Value(_f, _e);
+        }
+
+        public double Cost(Form tier) => _p.Cost0[(int)tier] * Math.Pow(_p.CostR, _f[(int)tier]);
+
+        /// <summary>Forms the player can buy now: live tiers, plus Red Dwarfs once unlocked.</summary>
+        public List<Form> BuyOptions()
+        {
+            var opts = LiveTiers();
+            if (Unlocked("reddwarfs", _e)) opts.Add(Form.RD);
+            return opts;
+        }
+
+        public List<Form> LiveTiers()
+        {
+            var l = new List<Form>();
+            foreach (var tr in _tiers) if (tr == Form.S || TierUnlocked(tr, _e)) l.Add(tr);
+            return l;
+        }
+
+        // ---- Threads (concept 5.8) ----------------------------------------------------------------
+        public WovenThread MakeThread(Form[] chain, double strength = 1.0)
+        {
+            double res = 1 + _p.Resonance * Math.Max(0, chain.Length - 2);
+            return new WovenThread { Tiers = chain, Strength = strength, Accel = chain[0] == Form.S, Res = res };
+        }
+
+        /// <summary>The simple automation heuristic: the weakest adjacent pair.</summary>
+        WovenThread PairThread(double strength)
+        {
+            var et = Etas(_e, _f, _threads, _knots);
+            var lt = LiveTiers();
+            Form[] best = null;
+            double bestKey = 0;
+            if (lt.Count < 2)
+                best = new[] { Form.S };
+            else
+                for (int i = 0; i < lt.Count - 1; i++)
+                {
+                    double key = et[(int)lt[i]] * et[(int)lt[i + 1]];
+                    if (best == null || key < bestKey) { best = new[] { lt[i], lt[i + 1] }; bestKey = key; }
+                }
+            return MakeThread(best, strength);
+        }
+
+        /// <summary>
+        /// Skilled weaving: every cascade-order chain, scored by gain per Tension. Avoids
+        /// accelerating (hot) Threads once in Haze. Used by the smart bot and by Attunement.
+        /// </summary>
+        public WovenThread BestThread(int maxLen = 99)
+        {
+            var lt = LiveTiers();
+            double bse = Value(_f, _e);
+            WovenThread best = null;
+            double bestScore = 0.0;
+            var with = new List<WovenThread>(_threads.Count + 1);
+            for (int i = 0; i < lt.Count; i++)
+                for (int j = i + 1; j < lt.Count; j++)
+                {
+                    int len = j - i + 1;
+                    if (lt[i] == Form.S && _h > _haze) continue;
+                    if (len > Math.Min(_tensionCap, maxLen)) continue;
+                    var chain = lt.GetRange(i, len).ToArray();
+                    var th = MakeThread(chain);
+                    with.Clear();
+                    with.AddRange(_threads);
+                    with.Add(th);
+                    double score = (Value(_f, _e, with) - bse) / len;
+                    if (score > bestScore) { best = th; bestScore = score; }
+                }
+            return best;
+        }
+
+        // ---- commands (the only way a player changes the universe) --------------------------------
+        /// <summary>Buys one Form if Light allows. Returns false if too expensive.</summary>
+        public bool Buy(Form f)
+        {
+            double c = Cost(f);
+            if (_light < c) return false;
+            _light -= c;
+            _f[(int)f] += 1;
+            return true;
+        }
+
+        /// <summary>Weaves a Thread by hand; costs one Tension per node.</summary>
+        public bool Weave(WovenThread th)
+        {
+            if (!Unlocked("threads", _e) || _tension < th.Length) return false;
+            _tension -= th.Length;
+            _threads.Add(th);
+            _shaped = true;
+            _maxChain = Math.Max(_maxChain, th.Length);
+            AttuneUp();
+            return true;
+        }
+
+        /// <summary>Ties a Knot (crossing Threads): capture burst on all tiers, plus heat.</summary>
+        public bool TieKnot()
+        {
+            if (!_hasKnots || _tension < _p.KnotTension) return false;
+            _tension -= _p.KnotTension;
+            _knots.Add(1.0);
+            _shaped = _knotted = true;
+            AttuneUp();
+            return true;
+        }
+
+        /// <summary>Cuts the oldest Knot (when it runs hot).</summary>
+        public bool CutOldestKnot()
+        {
+            if (_knots.Count == 0) return false;
+            _knots.RemoveAt(0);
+            return true;
+        }
+
+        void AttuneUp()
+        {
+            _handActs += 1;
+            _attune = _attune == 0 ? _p.AttuneFirst : Math.Min(1.0, _attune + _p.AttuneStep);
+        }
+
+        void Emit(string kind, double e) => Events.Add(new UniverseEvent(_t, e, kind));
+
+        // ---- the step -----------------------------------------------------------------------------
+        public UniverseResult Run()
+        {
+            while (!Ended) Step();
+            return Result();
+        }
+
+        public void Step()
+        {
+            if (Ended) return;
+            double e = _e = 120.0 * _logO / _setup.Order0;
+
+            // Unlocks (5.6): beats and the free Forms of a new tier
+            foreach (var kv in _p.Unlock)
+            {
+                string name = kv.Key;
+                if (_unlockSeen.Contains(name) || !Unlocked(name, e)) continue;
+                if ((name == "M" && !_hasMinds) || (name == "A" && !_hasArchives)) continue;
+                _unlockSeen.Add(name);
+                _unlockTimes[name] = _t;
+                Emit("unlock:" + name, e);
+            }
+            foreach (var tier in new[] { Form.P, Form.L, Form.M, Form.A })
+                if (IsTier(tier) && !_granted[(int)tier] && TierUnlocked(tier, e))
+                {
+                    _granted[(int)tier] = true;
+                    _f[(int)tier] += _p.UnlockForms;
+                }
+
+            // Presence and time (5.7)
+            bool isPresent = _player.IsPresent(_t0 + _t);
+            if (_player.LooksAwayWhenFuseLit && _hotTimer > 0) isPresent = false;
+            _wasPresent |= isPresent;
+            if (isPresent && !_prevPresent) _tension = _tensionCap;     // returning restores Tension
+            _prevPresent = isPresent;
+            bool acting = isPresent && _t - _lastAct >= _player.ActEvery;
+            if (acting) _lastAct = _t;
+            bool activeNow = _activeNow = isPresent && (_t - _lastAct) < _p.IdleAfter;
+            double dt = (activeNow || isPresent || _hotTimer > 0) ? 1.0 : _dtAway;
+            double scale = activeNow ? _presentScale : _offline;
+            bool buyingAllowed = _player.AllowsBuying(_t);
+
+            // The player's act: commands only
+            if (acting) _player.Act(this, buyingAllowed);
+            if (_setup.SelfWeave && _attune != 0 && !activeNow && _h > _p.KnotCutH && _knots.Count > 0)
+                _knots.RemoveAt(0);
+
+            SelfOrganization(e, activeNow, buyingAllowed);
+            Dynamics(e, dt, scale, activeNow, isPresent);
+            Scorch(e, dt, activeNow);
+            _t += dt;
+
+            if (Trace != null && _logO > 0 && Math.Floor(120.0 * _logO / _setup.Order0) < _lastEpoch)
+            {
+                _lastEpoch = (int)Math.Floor(120.0 * _logO / _setup.Order0);
+                Trace.Add(Row());
+            }
+            if (Ended) Emit("heat_death", 0.0);
+        }
+
+        /// <summary>Self-Organization (5.4) and Self-Weaving/Attunement; runs while away too.</summary>
+        void SelfOrganization(double e, bool activeNow, bool buyingAllowed)
+        {
+            double autoEvery = _p.AutobuyInterval / (activeNow ? 1.0 : Math.Pow(_offline, 0.5));
+            if (!(Unlocked("selforg", e) && buyingAllowed && _t - _lastAuto >= autoEvery)) return;
+            _lastAuto = _t;
+            bool directed = _setup.DirectedAuto;
+            var opts = LiveTiers();
+            if (directed && Unlocked("reddwarfs", e)) opts.Add(Form.RD);
+            if ((directed || _p.AutoCoolBasic) && Unlocked("radiators", e)
+                && (_p.DirectedCoolPresent || !activeNow) && _h > _fever - 0.05 && _light >= Cost(Form.R))
+            {
+                _light -= Cost(Form.R);                    // directed automation learns to cool
+                _f[(int)Form.R] += 1;
+            }
+            for (int n = 0; n < (directed ? 3 : 1); n++)
+            {
+                Form tr;
+                if (directed)
+                {
+                    tr = opts[0];
+                    double bestV = double.NegativeInfinity;
+                    foreach (var x in opts)
+                    {
+                        double v = ProductGain(x) / Cost(x);
+                        if (v > bestV) { bestV = v; tr = x; }
+                    }
+                }
+                else
+                {
+                    var seed = opts.FindAll(x => _f[(int)x] < _p.AutoSeed);   // never leave a tier empty
+                    var pool = seed.Count > 0 ? seed : opts;
+                    tr = pool[0];
+                    double bestC = Cost(tr);
+                    foreach (var x in pool)
+                        if (Cost(x) < bestC) { bestC = Cost(x); tr = x; }
+                }
+                if (_light < Cost(tr)) break;
+                _light -= Cost(tr);
+                _f[(int)tr] += 1;
+            }
+            if (_setup.SelfWeave && Unlocked("threads", e) && !activeNow)
+            {
+                var th = _attune != 0 ? BestThread(_maxChain) : null;
+                if (th != null) th.Strength = _attune;             // as good as the player's attention
+                if (_knotted && _hasKnots && Unlocked("L", e) && _h < _p.KnotSafeH && _tension >= _p.KnotTension)
+                {
+                    _tension -= _p.KnotTension;                    // ...and knots the way you knotted
+                    _knots.Add(1.0);
+                }
+                else if (th != null && _tension >= th.Length)
+                {
+                    _tension -= th.Length;                         // Attunement: weaves the way you wove
+                    _threads.Add(th);
+                }
+                else if (_attune == 0 && _tension >= 2)
+                {
+                    _tension -= 2;
+                    _threads.Add(PairThread(_p.SelfWeaveStrength));
+                }
+            }
+        }
+
+        double[] _lastEta = new double[Forms.Count];
+
+        /// <summary>Capture, heat (5.9), decay (5.1), Echo (5.5), Light, aging, fraying, Tension.</summary>
+        void Dynamics(double e, double dt, double scale, bool activeNow, bool isPresent)
+        {
+            double step = scale * dt;
+            var eta = Etas(e, _f, _threads, _knots);
+            double over = Math.Max(0.0, (_h - _fever) / (1 - _fever));
+            foreach (var tr in _tiers) eta[(int)tr] *= 1 - _p.HeatPenalty * over;
+            _lastEta = eta;
+            var s = Shares(eta, e);
+            double total = 1.0, waste = 1 - s[(int)Form.S], prev = s[(int)Form.S];
+            for (int i = 1; i < _tiers.Length; i++)
+            {
+                var tier = _tiers[i];
+                if (!TierUnlocked(tier, e)) continue;
+                total += prev;
+                waste += prev - s[(int)tier];
+                prev = s[(int)tier];
+            }
+            var kSum = new PyMath.Sum();
+            foreach (var k in _knots) kSum.Add(k);
+            double x = waste / total + _p.KnotHeat * kSum.Value;
+            var thHeat = new PyMath.Sum();
+            foreach (var th in _threads) thHeat.Add(th.Strength * (th.Leak + (th.Accel ? _p.AccelHeat : 0.0)));
+            x += thHeat.Value;
+            if (e < _uRedDwarfs)
+            {
+                double ramp = Math.Min(1.0, (_uRedDwarfs - e) / _p.DuskRamp);
+                x += _p.DuskHeat * ramp * Math.Exp(-_p.RdCool * _f[(int)Form.RD]);
+            }
+            x *= Math.Exp(-_p.RadiatorK * _f[(int)Form.R]);
+            _h += (x - _h) * Math.Min(1.0, step / _p.TauH);
+            if (!activeNow && _hotTimer <= 0) _h = Math.Min(_h, _scorch - 0.01);   // absence never lights the fuse
+            _h = Math.Min(_h, 1.0);
+            _maxH = Math.Max(_maxH, _h);
+            if (isPresent && _h >= _fever) _feverSeen = true;
+            if ((_h >= _fever) != _inFever)
+            {
+                _inFever = !_inFever;
+                Emit(_inFever ? "fever_enter" : "fever_exit", e);
+            }
+
+            var accSum = new PyMath.Sum();
+            foreach (var th in _threads) if (th.Accel) accSum.Add(th.Strength * _p.ThreadAccel);
+            double lam = _lamOBase * (1 + accSum.Value);
+            double dEpoch = lam * step / PyMath.Ln10;
+            _logO -= dEpoch;
+            var echoSum = new PyMath.Sum();
+            echoSum.Add(s[(int)Form.L]); echoSum.Add(s[(int)Form.M]); echoSum.Add(s[(int)Form.A]);
+            double echo = echoSum.Value * dEpoch;
+            _meaningAcc += echo;
+            if (_setup.Arrow && _p.ArrowFrom <= e && e <= _p.ArrowTo)
+                _meaningAcc += echo * (activeNow ? 1.0 : 0.5 * _attune);     // the rewound Epochs
+            var lw = new PyMath.Sum();
+            var fs = new PyMath.Sum();
+            foreach (var tr in _tiers) { lw.Add(_p.LightW[(int)tr] * s[(int)tr]); fs.Add(_f[(int)tr]); }
+            double gain = (_p.LightBase + lw.Value) * (1 + _p.LightPerForm * fs.Value) * step;
+            if (_setup.Ember)          // heat feeds Light, best near Haze, poor at the away clamp
+                gain *= 1 + _p.EmberGain * Math.Exp(-Math.Pow((_h - _p.EmberPeak) / _p.EmberWidth, 2));
+            _light += gain;
+            double aging = _p.Aging * (_h >= _fever ? _p.FeverAgingMult : 1.0);
+            for (int i = 0; i < Forms.Count; i++) _f[i] *= Math.Exp(-aging * dEpoch);
+            double fray = Math.Exp(-PyMath.Ln2 * step / _p.ThreadHalfLife);
+            foreach (var th in _threads) th.Strength *= fray;
+            _threads.RemoveAll(th => th.Strength <= 0.15);
+            double kfray = Math.Exp(-PyMath.Ln2 * step / _p.KnotHalfLife);
+            for (int i = _knots.Count - 1; i >= 0; i--)
+            {
+                double k = _knots[i] * kfray;
+                if (k > 0.15) _knots[i] = k; else _knots.RemoveAt(i);
+            }
+            _tension = Math.Min(_tensionCap, _tension + dt / _p.TensionRegenS);
+        }
+
+        /// <summary>Scorch: the fuse is lit only while present and active; once lit it burns on.</summary>
+        void Scorch(double e, double dt, bool activeNow)
+        {
+            if ((activeNow || _hotTimer > 0) && _h >= _scorch && Unlocked("L", e) && e > _uLastLight)
+            {
+                if (_hotTimer <= 0 && 0 < _hotTimer + dt) Emit("fuse_lit", e);
+                _hotTimer += dt;
+                if (_hotTimer >= _p.ScorchFuse)
+                {
+                    _hotTimer = -600;
+                    foreach (var tr in new[] { Form.L, Form.M, Form.A }) _f[(int)tr] *= 0.6;
+                    _threads.RemoveAll(th => th.Links(Form.L));
+                    _knots.Clear();
+                    _extinctions.Add(e);
+                    Emit("extinction", e);
+                    _scarNew += 1;
+                }
+            }
+            else if (_hotTimer > 0) _hotTimer = 0;
+            else if (_hotTimer < 0) _hotTimer += dt;
+        }
+
+        EpochRow Row()
+        {
+            var r = new EpochRow
+            {
+                Epoch = _lastEpoch, T = _t, LogO = _logO, Light = _light, H = _h, Tension = _tension,
+                MeaningAcc = _meaningAcc, HotTimer = _hotTimer, Attune = _attune, HandActs = _handActs,
+                Threads = _threads.Count, Knots = _knots.Count,
+            };
+            var ts = new PyMath.Sum();
+            foreach (var th in _threads) ts.Add(th.Strength);
+            r.ThreadStrength = ts.Value;
+            var ks = new PyMath.Sum();
+            foreach (var k in _knots) ks.Add(k);
+            r.KnotStrength = ks.Value;
+            Array.Copy(_f, r.Forms, Forms.Count);
+            foreach (var tr in _tiers) r.Eta[tr] = _lastEta[(int)tr];
+            return r;
+        }
+
+        public UniverseResult Result()
+        {
+            double meaning = _meaningAcc / _setup.Order0;
+            double size = _setup.Order0 / 120.0;
+            double constants = _p.ConstantsC0 * Math.Pow(meaning, _p.ConstantsExp) * size;
+            var r = new UniverseResult
+            {
+                RealMin = _t / 60, Meaning = meaning, Constants = constants,
+                ConstantsPerH = constants / (_t / 3600), MaxH = _maxH, NewScars = _scarNew,
+                Shaped = _shaped, Attune = _attune, HandActs = _handActs, Present = _wasPresent,
+                FeverSeen = _feverSeen, Size = size,
+            };
+            r.Extinctions.AddRange(_extinctions);
+            foreach (var kv in _unlockTimes) r.UnlockTimesSec[kv.Key] = kv.Value;
+            Array.Copy(_f, r.Forms, Forms.Count);
+            return r;
+        }
+    }
+}

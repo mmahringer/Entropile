@@ -112,6 +112,11 @@ python3 .claude/skills/idle-economy-math/scripts/balance_sim.py --checks   # 34 
 python3 .claude/skills/idle-economy-math/scripts/balance_sim.py --journey  # 16 weeks x 3 profiles x 5 seeds + Cosmos II, 15 targets (~25 min; --seeds 1: ~7 min)
 ```
 
+All numbers live in `balance/balance.json` at the repo root, shared with the game's C# core
+(`Entropile.Core`); edit them there. After a change, regenerate the C# parity traces with
+`python3 tools/parity/generate.py` (see `balance/README.md`). `simulate(..., trace={})` returns
+per-Epoch rows and events.
+
 It models Entropile's concept v0.8: a flow cascade (Order → Stars → Planets → Life → Minds →
 Archives) whose tiers live on Epoch timescales, Forms that age, rising difficulty, Light earned per
 universe-second, Constants ∝ Meaning^1.5 × size, Temperature with a graded Fever penalty, Dusk /
