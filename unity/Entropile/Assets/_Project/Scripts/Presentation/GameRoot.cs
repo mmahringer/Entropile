@@ -193,7 +193,7 @@ namespace Entropile.Presentation
 
         void ApplySettings()
         {
-            Display.Notation = _settings.Notation;
+            UiPrefs.Notation = _settings.Notation;
             _witness.Setting = _settings.Witness;
             Application.targetFrameRate = _settings.TargetFrameRate;
             _sky.Sequential = _settings.SequentialWeave;

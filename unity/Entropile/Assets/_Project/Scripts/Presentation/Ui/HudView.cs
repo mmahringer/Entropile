@@ -61,7 +61,7 @@ namespace Entropile.Presentation.Ui
         public void Refresh(UniverseSim sim, double now)
         {
             if (sim == null) return;
-            _exp.text = NumberFormatter.Order(sim.LogOrder, Display.Notation);
+            _exp.text = NumberFormatter.Order(sim.LogOrder, UiPrefs.Notation);
             _era.text = Eras.Name(sim.Epoch, sim.FormsOf(Form.M) > 0, sim.FormsOf(Form.A) > 0).ToUpperInvariant();
             _light.text = NumberFormatter.ShortNumber(sim.Light);
             _meaning.text = NumberFormatter.Percent(sim.MeaningSoFar);

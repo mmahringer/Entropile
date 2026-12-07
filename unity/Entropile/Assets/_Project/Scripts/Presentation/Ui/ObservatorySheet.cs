@@ -87,7 +87,7 @@ namespace Entropile.Presentation.Ui
             Body.Add(El.Label(string.IsNullOrEmpty(r.Epitaph) ? "the Witness was not there." : r.Epitaph, "epitaph"));
             Body.Add(El.KeyValue("Meaning", new Label(NumberFormatter.Percent(r.Meaning))));
             Body.Add(El.KeyValue("Constants", new Label(NumberFormatter.ShortNumber(r.Constants))));
-            Body.Add(El.KeyValue("Began at", new Label(NumberFormatter.Order(r.Size * 120, Display.Notation))));
+            Body.Add(El.KeyValue("Began at", new Label(NumberFormatter.Order(r.Size * 120, UiPrefs.Notation))));
             Body.Add(El.KeyValue("Scars", new Label(r.NewScars > 0 ? $"left {r.NewScars} · carried {r.Scars}" : $"carried {r.Scars}")));
             Body.Add(El.KeyValue("Extinctions", new Label(r.Extinctions.ToString())));
             Body.Add(El.KeyValue("Fever", new Label(r.Fever ? "reached" : "never")));
