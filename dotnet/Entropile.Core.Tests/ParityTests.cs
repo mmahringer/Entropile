@@ -41,7 +41,7 @@ namespace Entropile.Core.Tests
             var sim = Sim.Make(spec.Str("policy"),
                                Sim.FromSpec(spec.Has("setup") ? spec.Obj("setup") : null),
                                Sim.PresenceFromSpec(spec.Has("presence") ? spec["presence"] : null),
-                               spec.Num("dt_away", 1.0), trace: true);
+                               spec.Num("dt_away", 1.0), trace: true, p: ParamsFor(spec));
             var r = sim.Run();
             var worst = new Worst();
 
@@ -95,6 +95,17 @@ namespace Entropile.Core.Tests
             _out.WriteLine($"{name}: {rows.Count} Epoch rows, {cev.Count} events, {worst.Count} values; " +
                            $"bit-identical {worst.Identical}/{worst.Count}; largest deviation {worst.Rel:E2} at {worst.Where}");
             Assert.True(worst.Rel <= RelTol, $"{name}: {worst.Where} deviates {worst.Rel:P3} from Python (tolerance {RelTol:P1})");
+        }
+
+        static Entropile.Core.Balance.UniverseParams ParamsFor(JsonObject spec)
+        {
+            if (!spec.Has("params")) return null;
+            var p = Repo.Balance.Universe.Clone();
+            var o = spec.Obj("params");
+            foreach (var k in o.Keys)
+                if (k == "beats") p.Beats = o.Bool(k);
+                else p = p.With(k, o.Num(k));
+            return p;
         }
 
         sealed class Worst

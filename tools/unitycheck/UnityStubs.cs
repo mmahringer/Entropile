@@ -1,0 +1,68 @@
+// Minimal Unity API stubs (signatures as in Unity 6) for compile-checking outside the editor.
+using System;
+namespace UnityEngine {
+ public class Object{ public static T FindAnyObjectByType<T>() where T:Object=>null; public static void DontDestroyOnLoad(Object o){} }
+ public class Component:Object{ public GameObject gameObject=>null; }
+ public class Behaviour:Component{} public class MonoBehaviour:Behaviour{}
+ public sealed class GameObject:Object{ public GameObject(string n){} public T AddComponent<T>() where T:Component=>null; }
+ public class ScriptableObject:Object{ public static T CreateInstance<T>() where T:ScriptableObject=>null; }
+ public class TextAsset:Object{public string text=>"";}
+ public class Font:Object{}
+ public static class Resources{ public static T Load<T>(string p) where T:Object=>null; }
+ public static class Debug{public static void Log(object o){} public static void LogWarning(object o){} public static void LogException(Exception e){}}
+ public static class Time{public static float unscaledDeltaTime; public static double realtimeSinceStartupAsDouble;}
+ public static class Application{public static bool isFocused; public static string dataPath; public static string persistentDataPath; public static int targetFrameRate;}
+ public static class PlayerPrefs{ public static float GetFloat(string k,float d)=>d; public static void SetFloat(string k,float v){} }
+ public static class Screen{ public static Rect safeArea; public static int width,height; }
+ public struct Rect{ public float xMin,yMin,xMax,yMax,width,height; }
+ public struct Vector2{ public float x,y; public Vector2(float x,float y){this.x=x;this.y=y;} }
+ public struct Vector3{ public float x,y,z; public static implicit operator Vector2(Vector3 v)=>new Vector2(v.x,v.y); }
+ public struct Vector2Int{ public Vector2Int(int x,int y){} }
+ public struct Color{ public float r,g,b,a; public Color(float r,float g,float b,float a){this.r=r;this.g=g;this.b=b;this.a=a;} public static Color Lerp(Color a,Color b,float t)=>a; }
+ public static class Mathf{ public static float Clamp01(float v)=>v; public static int Min(int a,int b)=>a; public static float Min(float a,float b)=>a; }
+ public class SerializeField:Attribute{} public class MinAttribute:Attribute{public MinAttribute(float f){}}
+ public enum RuntimeInitializeLoadType{AfterSceneLoad,BeforeSceneLoad}
+ public class RuntimeInitializeOnLoadMethodAttribute:Attribute{public RuntimeInitializeOnLoadMethodAttribute(RuntimeInitializeLoadType t){}}
+}
+namespace UnityEngine.UIElements {
+ public enum PickingMode{Position,Ignore} public enum DisplayStyle{Flex,None}
+ public enum PanelScaleMode{ConstantPixelSize,ConstantPhysicalSize,ScaleWithScreenSize} public enum PanelScreenMatchMode{MatchWidthOrHeight,Shrink,Expand}
+ public enum ArcDirection{Clockwise,CounterClockwise}
+ public class StyleSheet:Object{} public class ThemeStyleSheet:StyleSheet{}
+ public class PanelSettings:ScriptableObject{ public ThemeStyleSheet themeStyleSheet; public PanelScaleMode scaleMode; public Vector2Int referenceResolution; public PanelScreenMatchMode screenMatchMode; public float match; }
+ public sealed class UIDocument:MonoBehaviour{ public PanelSettings panelSettings; public VisualElement rootVisualElement=>null; }
+ public struct Length{ public static Length Percent(float v)=>default; }
+ public struct Angle{ public static Angle Degrees(float v)=>default; }
+ public struct StyleLength{ public static implicit operator StyleLength(float v)=>default; public static implicit operator StyleLength(Length v)=>default; }
+ public struct StyleFloat{ public static implicit operator StyleFloat(float v)=>default; }
+ public struct StyleColor{ public static implicit operator StyleColor(Color v)=>default; }
+ public struct StyleEnum<T> where T:struct,IConvertible{ public static implicit operator StyleEnum<T>(T v)=>default; }
+ public interface IStyle{ StyleFloat opacity{get;set;} StyleLength width{get;set;} StyleEnum<DisplayStyle> display{get;set;} StyleColor backgroundColor{get;set;}
+   StyleLength paddingTop{get;set;} StyleLength paddingBottom{get;set;} StyleLength paddingLeft{get;set;} StyleLength paddingRight{get;set;} StyleFloat flexGrow{get;set;} }
+ public class VisualElementStyleSheetSet{ public void Add(StyleSheet s){} }
+ public delegate void EventCallback<in T>(T evt);
+ public interface IEventHandler{}
+ public class EventBase{} 
+ public class PointerEventBase<T>:EventBase{ public Vector3 localPosition=>default; public int pointerId=>0; }
+ public sealed class PointerDownEvent:PointerEventBase<PointerDownEvent>{} public sealed class PointerMoveEvent:PointerEventBase<PointerMoveEvent>{} public sealed class PointerUpEvent:PointerEventBase<PointerUpEvent>{}
+ public static class PointerCaptureHelper{ public static void CapturePointer(this IEventHandler h,int id){} public static void ReleasePointer(this IEventHandler h,int id){} }
+ public class Painter2D{ public Color strokeColor,fillColor; public float lineWidth; public void BeginPath(){} public void MoveTo(Vector2 p){} public void LineTo(Vector2 p){}
+   public void Arc(Vector2 c,float r,Angle a,Angle b,ArcDirection d=ArcDirection.Clockwise){} public void Stroke(){} public void Fill(){} }
+ public class MeshGenerationContext{ public Painter2D painter2D=>null; }
+ public class VisualElement:Focusable{
+   public IStyle style=>null; public PickingMode pickingMode{get;set;} public int childCount=>0; public VisualElement this[int i]=>null;
+   public Rect contentRect=>default; public Action<MeshGenerationContext> generateVisualContent{get;set;} public VisualElementStyleSheetSet styleSheets=>null;
+   public void Add(VisualElement c){} public void RemoveAt(int i){} public void Clear(){} public void AddToClassList(string c){} public void RemoveFromClassList(string c){}
+   public bool ClassListContains(string c)=>false; public void EnableInClassList(string c,bool e){} public void SetEnabled(bool e){} public void MarkDirtyRepaint(){}
+   public void RegisterCallback<T>(EventCallback<T> cb) where T:EventBase{} }
+ public class Focusable:CallbackEventHandler{ public bool focusable{get;set;} public void Focus(){} }
+ public class CallbackEventHandler:IEventHandler{}
+ public class TextElement:VisualElement{ public string text{get;set;} }
+ public class Label:TextElement{ public Label(){} public Label(string t){} }
+ public class Button:TextElement{ public event Action clicked; public Button(){} }
+ public class ScrollView:VisualElement{}
+}
+namespace UnityEditor {
+ public class MenuItem:System.Attribute{public MenuItem(string s){}} public class InitializeOnLoadMethodAttribute:System.Attribute{}
+ public static class AssetDatabase{public static void ImportAsset(string s){}}
+}

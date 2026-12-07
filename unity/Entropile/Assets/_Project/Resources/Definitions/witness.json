@@ -1,0 +1,52 @@
+{
+  "_comment": "The Witness (concept 5.13). Lines marked source=concept are the concept's own; source=starter are placeholders for the writer (MVP needs ~30 lines and 150+ epitaph fragments). Rules enforced in code and tests: <= 12 words, lowercase, no '!', no digits, never an instruction.",
+  "version": "starter-1",
+  "notifications": {
+    "notify.first_life": "something is alive on a world you left.",
+    "notify.fever_approaching": "the heat is gathering. it has been gathering for a while.",
+    "notify.heat_death_soon": "the last light is thinning."
+  },
+  "lines": [
+    {"id": "first_big_bang", "trigger": "first_big_bang", "text": "…light. everywhere. it won't last.", "source": "concept", "priority": 10},
+    {"id": "first_star_form", "trigger": "first_form", "text": "you didn't stop it. you gave it somewhere to go.", "source": "concept", "priority": 9},
+    {"id": "first_thread", "trigger": "first_thread", "text": "pull gently. everything wants to fall the same way.", "source": "concept", "priority": 9, "hint": true},
+    {"id": "first_life", "trigger": "unlock:L", "text": "something here is looking back.", "source": "concept", "priority": 8},
+    {"id": "haze", "trigger": "haze", "text": "it's getting warm. warmth forgets things.", "source": "concept", "priority": 7, "hint": true},
+    {"id": "extinction", "trigger": "extinction", "text": "they were small. they were trying.", "source": "concept", "priority": 10},
+    {"id": "scar_carried", "trigger": "scar_carried", "text": "this one remembers being burned.", "source": "concept", "priority": 7},
+    {"id": "long_absence", "trigger": "return_long", "text": "so much happened. let me show you.", "source": "concept", "priority": 8},
+    {"id": "scar_healed", "trigger": "scar_healed", "text": "cool, quiet, whole.", "source": "concept", "priority": 7},
+    {"id": "big_rip", "trigger": "big_rip", "text": "too soon. but you knew that.", "source": "concept", "priority": 8},
+    {"id": "brief_universe", "trigger": "brief_universe", "text": "brief, and bright. like a held breath.", "source": "concept", "priority": 6},
+    {"id": "last_light", "trigger": "unlock:lastlight", "text": "nearly everyone has gone home.", "source": "concept", "priority": 8},
+    {"id": "first_planets", "trigger": "unlock:P", "text": "the dust is learning to hold still.", "source": "starter", "priority": 5},
+    {"id": "threads_open", "trigger": "unlock:threads", "text": "the light leans toward itself now.", "source": "starter", "priority": 5},
+    {"id": "selforg", "trigger": "unlock:selforg", "text": "it has started to arrange itself without you.", "source": "starter", "priority": 6},
+    {"id": "first_mind", "trigger": "unlock:M", "text": "a thought, very far down. it noticed the dark.", "source": "starter", "priority": 7},
+    {"id": "dusk", "trigger": "unlock:reddwarfs", "text": "the small red stars will outlast all of this.", "source": "starter", "priority": 6},
+    {"id": "fever", "trigger": "fever_enter", "text": "too much, too fast. the edges are blurring.", "source": "starter", "priority": 8, "hint": true},
+    {"id": "fuse", "trigger": "fuse_lit", "text": "something is about to give.", "source": "starter", "priority": 9, "hint": true},
+    {"id": "heat_death", "trigger": "heat_death", "text": "and then it was quiet, and it was enough.", "source": "starter", "priority": 10}
+  ],
+  "epitaph": {
+    "open": ["here lay a universe of {constants}.", "this was a universe of {constants}.", "it was made of {constants}."],
+    "constants": {
+      "alpha": ["rich chemistry and warm, crowded dusks", "bright chemistry and restless life", "eager atoms and short evenings"],
+      "grav": ["heavy gravity and short, bright stars", "deep wells and patient planets", "strong pull and steady worlds"],
+      "balanced": ["even laws and gentle light", "patient laws and wide skies", "quiet constants, held in balance"]
+    },
+    "meaning": {
+      "low": ["little of it became life.", "life came late, and left early.", "most of it simply passed."],
+      "mid": ["a third of it became life.", "much of it learned to live.", "life found most of the light."],
+      "high": ["nearly all of it became life.", "it thought about itself for a long time.", "it was full of minds."],
+      "beyond": ["it remembered more than it was given.", "it became more than its light."]
+    },
+    "scars": {
+      "none": [""],
+      "some": ["it carried old burns.", "it remembered being burned."],
+      "extinction": ["once, it burned its children.", "a fire took its youngest worlds."]
+    },
+    "close": ["it was enough.", "it is quiet now.", "nobody saw it end. it ended well.", "it went out slowly."],
+    "close_witnessed": ["i watched it go.", "you were there. it mattered."]
+  }
+}

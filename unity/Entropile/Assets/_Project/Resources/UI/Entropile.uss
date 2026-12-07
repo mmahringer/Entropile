@@ -1,0 +1,58 @@
+/* Entropile grey box — colours and type from mockups/src/style.css. Sizes are in panel points (430 x 932 reference). */
+.root { flex-grow: 1; background-color: #06070c; color: #ece6d8; }
+.sky { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+
+.hud { position: absolute; top: 54px; left: 0; right: 0; align-items: center; }
+.exp { font-size: 72px; color: #ece6d8; -unity-text-align: middle-center; }
+.era { font-size: 12px; letter-spacing: 3px; color: #9a97a3; margin-top: 6px; }
+.stats { flex-direction: row; justify-content: center; margin-top: 12px; }
+.stat { align-items: center; margin-left: 17px; margin-right: 17px; }
+.stat-value { font-size: 24px; color: #ece6d8; }
+.stat-label { font-size: 12px; color: #9a97a3; }
+.tension { flex-direction: row; margin-top: 8px; }
+.pip { width: 10px; height: 10px; border-radius: 5px; border-width: 1.5px; border-color: #f2c46d; margin-left: 3px; margin-right: 3px; }
+.pip--full { background-color: #f2c46d; }
+.heat-bar { width: 200px; height: 4px; background-color: #1b1b24; border-radius: 2px; margin-top: 10px; }
+.heat-fill { height: 100%; border-radius: 2px; background-color: #e8893a; }
+.heat-fill--fever { background-color: #c4412f; }
+
+.witness { position: absolute; left: 30px; right: 30px; top: 300px; font-size: 17px; -unity-font-style: italic;
+           color: rgba(236, 230, 216, 0.42); -unity-text-align: middle-center; white-space: normal;
+           transition-property: opacity; transition-duration: 1.2s; }
+.witness--clear { color: rgba(236, 230, 216, 0.85); }
+.soft { position: absolute; left: 0; right: 0; top: 420px; font-size: 12px; letter-spacing: 2px; color: #5d5b66;
+        -unity-text-align: middle-center; transition-property: opacity; transition-duration: 0.8s; }
+
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background-color: rgba(10, 11, 18, 0.92);
+         border-top-width: 1px; border-color: rgba(255, 255, 255, 0.09); border-top-left-radius: 22px; border-top-right-radius: 22px;
+         padding: 12px 22px 30px 22px; }
+.grab { width: 40px; height: 5px; border-radius: 3px; background-color: #3a3a46; align-self: center; margin-bottom: 10px; }
+.lab { font-size: 11px; letter-spacing: 2px; color: #5d5b66; }
+.tier-row { flex-direction: row; align-items: center; padding-top: 9px; padding-bottom: 9px;
+            border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.09); }
+.tier-name { width: 86px; font-size: 18px; }
+.bar { flex-grow: 1; height: 8px; background-color: #1b1b24; border-radius: 4px; overflow: hidden; margin-left: 10px; margin-right: 10px; }
+.bar-fill { height: 100%; border-radius: 4px; }
+.pct { width: 52px; font-size: 13px; color: #9a97a3; -unity-text-align: middle-right; }
+.buy { width: 92px; margin-left: 10px; font-size: 12px; border-width: 1px; border-color: #3a3a46; border-radius: 16px;
+       background-color: rgba(0, 0, 0, 0); color: #ece6d8; padding: 6px 4px; white-space: normal; -unity-text-align: middle-center; }
+.buy:disabled { opacity: 0.45; }
+.sheet--collapsed .tier-row { display: none; }
+
+.screen { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(6, 7, 12, 0.96);
+          padding: 80px 30px 40px 30px; display: none; }
+.screen--shown { display: flex; }
+.title { font-size: 34px; -unity-text-align: middle-center; margin-bottom: 8px; }
+.epitaph { font-size: 18px; -unity-font-style: italic; color: rgba(236, 230, 216, 0.85); -unity-text-align: middle-center;
+           white-space: normal; margin-top: 18px; margin-bottom: 22px; }
+.sub { font-size: 13px; color: #9a97a3; white-space: normal; -unity-text-align: middle-center; margin-bottom: 4px; }
+.card { border-width: 1px; border-color: rgba(255, 255, 255, 0.09); border-radius: 14px; padding: 11px 14px;
+        background-color: rgba(255, 255, 255, 0.02); margin-top: 8px; }
+.invariant { flex-direction: row; justify-content: space-between; align-items: center; }
+.invariant-name { font-size: 16px; }
+.invariant--inscribed { border-color: #f2c46d; }
+.list { flex-grow: 1; margin-top: 10px; }
+.btn { border-radius: 26px; padding: 14px; font-size: 16px; margin-top: 12px; border-width: 0; -unity-text-align: middle-center; }
+.btn--pri { background-color: #ece6d8; color: #06070c; }
+.btn--gold { background-color: #f2c46d; color: #06070c; }
+.btn--ghost { background-color: rgba(0, 0, 0, 0); border-width: 1px; border-color: #3a3a46; color: #ece6d8; }

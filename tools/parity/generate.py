@@ -44,7 +44,8 @@ def build_presence(spec):
 
 def run_case(case):
     trace = {}
-    r = b.simulate(case["policy"], build_setup(case.get("setup")), presence_fn=build_presence(case.get("presence")),
+    r = b.simulate(case["policy"], build_setup(case.get("setup")), params=case.get("params"),
+                   presence_fn=build_presence(case.get("presence")),
                    dt_away=case.get("dt_away", 1.0), trace=trace)
     result = {k: r[k] for k in ("real_min", "meaning", "constants", "constants_per_h", "max_h", "new_scars",
                                 "shaped", "attune", "hand_acts", "present", "fever_seen", "size")}
@@ -52,15 +53,31 @@ def run_case(case):
             "rows": trace["rows"], "events": trace["events"]}
 
 
+def run_journey(case):
+    saved = b.TUNING_STEPS, b.INSCRIBE
+    b.TUNING_STEPS, b.INSCRIBE = case["tuning_steps"], case["inscribe"]
+    try:
+        cosmos = case.get("cosmos", 1)
+        rec, log, briefs, offer = b.simulate_journey(case["profile"], days=case["days"], cosmos=cosmos,
+                                                     seed_k=case.get("seed_k", 0))
+    finally:
+        b.TUNING_STEPS, b.INSCRIBE = saved
+    curve = b.clarity_curve(rec, b.COSMOS_C if cosmos == 1 else b.COSMOS_C2)
+    return {"case": case["name"], "balance_version": b.BALANCE["version"], "records": rec,
+            "log": [list(x) for x in log], "briefs": [list(x) for x in briefs],
+            "offer": list(offer) if offer else None, "clarity": [list(x) for x in curve]}
+
+
 def write_all(out_dir):
     with open(os.path.join(HERE, "cases.json"), encoding="utf-8") as f:
-        cases = json.load(f)["cases"]
+        doc = json.load(f)
     os.makedirs(out_dir, exist_ok=True)
-    for case in cases:
+    jobs = [(c, run_case) for c in doc["cases"]] + [(c, run_journey) for c in doc.get("journeys", [])]
+    for case, fn in jobs:
         with open(os.path.join(out_dir, case["name"] + ".json"), "w", encoding="utf-8") as f:
-            json.dump(run_case(case), f, indent=0, sort_keys=True)
+            json.dump(fn(case), f, indent=0, sort_keys=True)
             f.write("\n")
-    return [c["name"] for c in cases]
+    return [c["name"] for c, _ in jobs]
 
 
 def main():

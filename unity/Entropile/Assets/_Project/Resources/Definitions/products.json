@@ -1,0 +1,11 @@
+{
+  "_comment": "Store catalog (implementation concept 8.1). Game code asks Entitlements.Has(contentId), never about products. never_sold lists content-id prefixes no product may grant (concept 9); a unit test enforces it.",
+  "never_sold": ["decay.", "scar.", "extinction.", "offline.", "clarity.", "time.", "constants."],
+  "products": [
+    {"id": "long_dark", "type": "non_consumable", "price_eur": 6.99,
+     "grants": ["invariant.after_emergence", "feature.braid", "feature.observatory_history", "feature.letting_go"]},
+    {"id": "cosmos_ember", "type": "non_consumable", "price_eur": 3.99, "grants": ["cosmos.ember"], "post_launch": true},
+    {"id": "supporter", "type": "non_consumable", "price_eur": 4.99, "grants": ["cosmetic.supporter", "credits.supporter_line"]},
+    {"id": "season_first_light", "type": "non_consumable", "price_eur": 2.99, "grants": ["cosmetic.palette.first_light", "cosmetic.nodes.first_light", "cosmetic.soundscape.first_light"]}
+  ]
+}

@@ -1,0 +1,343 @@
+using System;
+using System.Collections.Generic;
+using Entropile.Core.Balance;
+using Entropile.Core.Universe;
+using Entropile.Meta;
+using Entropile.Platform;
+using Entropile.Presentation.Ui;
+using Entropile.PresentationLogic;
+using Entropile.Services.Analytics;
+using Entropile.Services.Notifications;
+using Entropile.Services.Presence;
+using Entropile.Services.Store;
+using Entropile.Services.Witness;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Entropile.Presentation
+{
+    /// <summary>
+    /// Composition root (implementation concept 3.3). Builds itself at start-up, so the scene needs
+    /// nothing: definitions from Resources/Definitions, the session from the save (or a new game),
+    /// the UI Toolkit panel in code. Owns the frame loop, presence, lifecycle and the screens.
+    /// </summary>
+    public sealed class GameRoot : MonoBehaviour
+    {
+        [SerializeField, Min(1f)] float timeScale = 1f;     // editor fast-forward for the grey box
+        const double AutosaveSeconds = 30;
+        const double NotifyHorizonSeconds = 24 * 3600;
+
+        GameSession _session;
+        HumanPlayer _human;
+        SaveService _saves;
+        PresenceTracker _presence;
+        WitnessDirector _witness;
+        EpitaphGenerator _epitaphs;
+        AnalyticsService _analytics;
+        NotificationPlanner _planner;
+        INotificationScheduler _scheduler;
+        Catalog _catalog;
+        Entitlements _entitlements;
+        IStoreGateway _store;
+
+        UIDocument _doc;
+        SkyElement _sky;
+        HudView _hud;
+        CascadeSheet _sheet;
+        HeatDeathScreen _heatDeath;
+        ReturnScreen _return;
+
+        int _eventsSeen;
+        double _lastSave, _hudAt, _pausedAtUnix = double.NaN, _attendedSeconds;
+        bool _wasHaze, _wasFever, _boughtOnce, _wovenOnce, _catchingUp;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Bootstrap()
+        {
+            if (FindAnyObjectByType<GameRoot>() != null) return;
+            var go = new GameObject("Entropile");
+            DontDestroyOnLoad(go);
+            go.AddComponent<GameRoot>();
+        }
+
+        static string Definition(string name) => Resources.Load<TextAsset>("Definitions/" + name).text;
+        static double Now => Time.realtimeSinceStartupAsDouble;
+
+        void Awake()
+        {
+            Application.targetFrameRate = 30;     // battery budget (concept 7): the sky is slow by nature
+            var balance = BalanceConfig.FromJson(Definition("balance"));
+            var rules = new JourneyRules(balance);
+            _witness = new WitnessDirector(Definition("witness"));
+            _epitaphs = new EpitaphGenerator(_witness.Epitaph);
+            _catalog = Catalog.FromJson(Definition("products"));
+            _entitlements = new Entitlements(_catalog);
+            _store = new FakeDoorStore();
+            _analytics = new AnalyticsService(new LogAnalyticsSink());
+            _planner = new NotificationPlanner();
+            _scheduler = NotificationSchedulers.Create();
+            _saves = new SaveService();
+            _presence = new PresenceTracker(Now);
+            _attendedSeconds = PlayerPrefs.GetFloat("entropile.attended", 0);
+
+            BuildUi();
+
+            var save = _saves.Load();
+            if (save == null)
+            {
+                _session = GameSession.NewGame(balance, rules, NewHuman, paid: false);
+                Say("first_big_bang");
+            }
+            else
+            {
+                _session = GameSession.FromSave(balance, rules, save, NewHuman);
+                _pausedAtUnix = save.SavedAtUnix;
+            }
+            _session.HeatDeath += OnHeatDeath;
+            _analytics.Track("session_start");
+        }
+
+        void Start()
+        {
+            if (!double.IsNaN(_pausedAtUnix)) Return(SaveService.NowUnix - _pausedAtUnix);
+            _sky.NewUniverse(_session.State.Universes.Count + 1);
+        }
+
+        IUniversePlayer NewHuman()
+        {
+            _human = new HumanPlayer { Present = _presence == null || _presence.State == PresenceState.Present };
+            _eventsSeen = 0;
+            return _human;
+        }
+
+        // ---- UI ------------------------------------------------------------------------------------
+
+        void BuildUi()
+        {
+            var panel = ScriptableObject.CreateInstance<PanelSettings>();
+            panel.themeStyleSheet = Resources.Load<ThemeStyleSheet>("UI/EntropileTheme");
+            panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            panel.referenceResolution = new Vector2Int(430, 932);
+            panel.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+            panel.match = 0.5f;
+            _doc = gameObject.AddComponent<UIDocument>();
+            _doc.panelSettings = panel;
+
+            var root = _doc.rootVisualElement;
+            root.styleSheets.Add(Resources.Load<StyleSheet>("UI/Entropile"));
+            root.AddToClassList("root");
+            ApplySafeArea(root);
+
+            _sky = new SkyElement(1);
+            _hud = new HudView();
+            _sheet = new CascadeSheet();
+            _heatDeath = new HeatDeathScreen();
+            _return = new ReturnScreen();
+            root.Add(_sky);
+            root.Add(_hud.Root);
+            _hud.AttachOverlays(root);
+            root.Add(_sheet.Root);
+            root.Add(_heatDeath.Root);
+            root.Add(_return.Root);
+
+            _sky.Touched = () => _presence.Input(Now);
+            _sky.Commanded = cmd => { _human?.Enqueue(cmd); if (cmd is Command.WeaveChain && !_wovenOnce) { _wovenOnce = true; Say("first_thread"); } };
+            _sky.Inspected = tier => _sheet.Focus(tier);
+            _sky.Declined = why => _hud.Soft(why, Now);
+            _sheet.Buy = f => { _presence.Input(Now); _human?.Enqueue(new Command.BuyForm { Form = f }); if (!_boughtOnce) { _boughtOnce = true; Say("first_form"); } };
+            _heatDeath.Inscribe = name => _session.Inscribe(name);
+            _heatDeath.OfferTapped = () => _store.Purchase("unlock.full", _ => _analytics.Track("offer_tapped"));
+            _heatDeath.BigBang = DoBigBang;
+            _return.Closed = () => _presence.Input(Now);
+        }
+
+        static void ApplySafeArea(VisualElement root)
+        {
+            var sa = Screen.safeArea;
+            if (Screen.height <= 0 || Screen.width <= 0) return;
+            float k = 932f / Screen.height;     // approximate points per pixel at the reference height
+            root.style.paddingTop = (Screen.height - sa.yMax) * k;
+            root.style.paddingBottom = sa.yMin * k;
+            root.style.paddingLeft = sa.xMin * k;
+            root.style.paddingRight = (Screen.width - sa.xMax) * k;
+        }
+
+        // ---- frame loop ------------------------------------------------------------------------------
+
+        void Update()
+        {
+            double now = Now;
+            double dt = Time.unscaledDeltaTime * timeScale;
+            _presence.Evaluate(now);
+            if (_human != null) _human.Present = _presence.State == PresenceState.Present;
+            bool inMenu = _heatDeath.Shown || _return.Shown;
+            if (_presence.State == PresenceState.Present && !inMenu)
+            {
+                _attendedSeconds += dt;
+                _witness.ActiveTime(dt);
+            }
+
+            if (!_heatDeath.Shown) _session.Play(dt);
+            var sim = _session.Current;
+            if (sim != null) ReadEvents(sim, inMenu);
+
+            _sky.Tick(sim, dt, now);
+            if (now - _hudAt > 0.1)
+            {
+                _hudAt = now;
+                _hud.Refresh(sim, now);
+                _sheet.Refresh(sim);
+            }
+            if (now - _lastSave > AutosaveSeconds) Save();
+        }
+
+        void ReadEvents(UniverseSim sim, bool inMenu)
+        {
+            for (; _eventsSeen < sim.Events.Count; _eventsSeen++)
+            {
+                var ev = sim.Events[_eventsSeen];
+                if (ev.Kind != "heat_death") Say(ev.Kind, inMenu);
+            }
+            bool haze = sim.Heat >= sim.HazeLine, fever = sim.Heat >= sim.FeverLine;
+            if (haze && !_wasHaze) Say("haze", inMenu);
+            if (fever && !_wasFever) Say("fever_enter", inMenu);
+            _wasHaze = haze;
+            _wasFever = fever;
+        }
+
+        void Say(string trigger, bool inMenu = false)
+        {
+            if (_witness == null || _hud == null) return;
+            double clarity = Clarity();
+            var line = _witness.Trigger(trigger, inMenu, clarity, 0, _session?.State.Universes.Count ?? 0);
+            if (line != null) _hud.Say(line, _witness.Setting == WitnessSetting.Clear, Now);
+        }
+
+        double Clarity()
+        {
+            if (_session == null || _session.State.Universes.Count == 0) return 0;
+            var cfg = _session.Rules.Config;
+            var curve = JourneyRules.ClarityCurve(_session.State.Universes, _session.State.Cosmos == 1 ? cfg.CosmosC : cfg.CosmosC2);
+            return curve.Count == 0 ? 0 : curve[curve.Count - 1].clarity / 100.0;
+        }
+
+        // ---- Heat Death and Big Bang -------------------------------------------------------------
+
+        void OnHeatDeath(UniverseRecord rec, UniverseSetup setup)
+        {
+            var sim = _session.Current;
+            _analytics.UniverseEnd(_session.State.Universes.Count, rec, sim?.Attunement ?? 0,
+                                   sim != null ? sim.T / 60 : 0, rec.Present ? 1 : 0, false);
+            if (_catchingUp) return;           // away Heat Deaths are told by the return screen
+            string epitaph = _epitaphs.Write(new EpitaphInput
+            {
+                Alpha = setup.Alpha, Grav = setup.Grav, Meaning = rec.Meaning, ScarsCarried = setup.Scars,
+                Extinctions = rec.Extinctions, Witnessed = rec.Present, Seed = _session.State.Universes.Count,
+            });
+            bool offer = OfferRule.ShouldShow(OfferRule.Screen.BigBang, _session.State.Paid, DirectedAffordable(),
+                                              _attendedSeconds / 60, rec.Present, _session.Rules.Config.OfferMinAttended);
+            if (offer)
+            {
+                _session.State.OfferOk = true;
+                _analytics.OfferShown(_attendedSeconds / 60, _session.Clock / 86400, 0);
+            }
+            Say("heat_death");
+            _heatDeath.Show(_session, rec, epitaph, offer);
+            Save();
+        }
+
+        /// <summary>The player could afford an Invariant beyond the free ones: the moment the offer means something.</summary>
+        bool DirectedAffordable()
+        {
+            var s = _session.State;
+            if (s.Inscribed.Count < _session.Rules.Config.FreeInvariants) return false;
+            foreach (var inv in _session.Rules.Config.Invariants)
+                if (!s.Inscribed.Contains(inv.Name) && inv.Cost <= s.Budget) return true;
+            return false;
+        }
+
+        void DoBigBang()
+        {
+            _heatDeath.Hide();
+            if (_session.WaitingForBigBang) _session.BigBang(present: true);
+            _sky.NewUniverse(_session.State.Universes.Count + 1);
+            _wasHaze = _wasFever = false;
+            if (_session.Current.Setup.Scars > 0) Say("scar_carried");
+            _analytics.Track("big_bang");
+            Save();
+        }
+
+        // ---- lifecycle -----------------------------------------------------------------------------
+
+        void OnApplicationPause(bool paused)
+        {
+            if (_session == null) return;
+            if (paused)
+            {
+                _pausedAtUnix = SaveService.NowUnix;
+                _presence.Foreground(false, Now);
+                Save();
+                ScheduleNotifications();
+            }
+            else if (!double.IsNaN(_pausedAtUnix))
+            {
+                _presence.Foreground(true, Now);
+                Return(SaveService.NowUnix - _pausedAtUnix);
+            }
+        }
+
+        void OnApplicationQuit()
+        {
+            if (_session == null) return;
+            Save();
+            ScheduleNotifications();
+        }
+
+        /// <summary>Back after an absence: away time accelerated the decay; chain the universes, then tell it.</summary>
+        void Return(double awaySeconds)
+        {
+            _pausedAtUnix = double.NaN;
+            _scheduler.CancelAll();
+            if (awaySeconds <= 0) { _session.Resume(); return; }
+            var t0 = Now;
+            _catchingUp = true;
+            ReturnSummary sum;
+            try { sum = _session.CatchUp(awaySeconds); }
+            finally { _catchingUp = false; }
+            double ms = (Now - t0) * 1000;
+            if (ms > 500) Debug.LogWarning($"Entropile: catch-up of {awaySeconds / 3600:0.0} h took {ms:0} ms");
+            if (_session.WaitingForBigBang) _session.BigBang(present: true);
+            else _session.Resume();
+            _eventsSeen = _session.Current?.Events.Count ?? 0;
+            _sky.NewUniverse(_session.State.Universes.Count + 1);
+            if (awaySeconds >= _presence.ReturnScreenAfterSeconds)
+            {
+                _return.Show(sum);
+                _analytics.ReturnScreen(sum);
+                if (awaySeconds > 6 * 3600) Say("return_long", true);
+            }
+            Save();
+        }
+
+        void Save()
+        {
+            _lastSave = Now;
+            PlayerPrefs.SetFloat("entropile.attended", (float)_attendedSeconds);
+            try { _saves.Save(_session.ToSave(SaveService.NowUnix)); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+
+        void ScheduleNotifications()
+        {
+            if (!_scheduler.Permitted) return;
+            _scheduler.CancelAll();
+            double offset = TimeZoneInfo.Local.GetUtcOffset(DateTime.UtcNow).TotalSeconds;
+            List<PlannedNotification> plan;
+            try { plan = _planner.Plan(_session, NotifyHorizonSeconds, offset); }
+            catch (Exception e) { Debug.LogException(e); return; }
+            foreach (var n in plan)
+                if (_witness.Notifications.TryGetValue(n.TextKey, out var text))
+                    _scheduler.Schedule(n.Kind, "", text, n.At - _session.Clock);
+        }
+    }
+}
