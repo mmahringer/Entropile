@@ -108,18 +108,21 @@ Use `scripts/balance_sim.py` (in this skill folder) to simulate a run and print 
 
 ```bash
 python3 .claude/skills/idle-economy-math/scripts/balance_sim.py            # all play profiles
-python3 .claude/skills/idle-economy-math/scripts/balance_sim.py --checks   # 19 design targets, PASS/FAIL (<1 s)
-python3 .claude/skills/idle-economy-math/scripts/balance_sim.py --journey  # 16 weeks x 3 check-in schedules (~1.5 min)
+python3 .claude/skills/idle-economy-math/scripts/balance_sim.py --checks   # 27 design targets, PASS/FAIL (~2 s)
+python3 .claude/skills/idle-economy-math/scripts/balance_sim.py --journey  # 16 weeks x 3 profiles, 11 targets (~2.5 min)
 ```
 
-It models Entropile's concept v0.3: a flow cascade (Order → Stars → Planets → Life) whose tiers
-live on Epoch timescales, Forms that age, rising difficulty, the Light currency (earned per
-universe-second), Temperature with a graded Fever penalty and a fused Scorch, Heat Scars,
-Tension-limited Weaving with smart/naive targeting, Self-Organization, offline ×2 with idle
-screens counting as away, Meaning and Constants. Profiles: `active`, `checkin`, `idle`, `sloppy`,
-`noweave`, `naive`, `stop20`, `knotter`, `reckless`, `shortcut` (tier-skip heat leak, v0.5). v0.4 adds Minds, Knots, expansion dilution,
-automation Invariants and `--journey`: real daily check-in schedules over 16 weeks with Invariant
-purchases, auto Big Bangs, witnessed universes and the Cosmos/Clarity track with growing universes and the witnessing bonus (7 PASS/FAIL checks).
+It models Entropile's concept v0.6: a flow cascade (Order → Stars → Planets → Life → Minds →
+Archives) whose tiers live on Epoch timescales, Forms that age, rising difficulty, Light earned per
+universe-second, Constants ∝ Meaning^1.5 × size, Temperature with a graded Fever penalty, Dusk /
+acceleration / skip / Knot heat and a fuse that idling cannot dodge, Heat Scars, Tension-limited
+Weaving with Resonance chains, Self-Organization and automation Invariants (Self-Weaving at half
+strength unless the universe is attuned), Time Flow, offline ×2 with idle screens counting as away.
+Profiles: `active`, `checkin`, `idle`, `sloppy`, `noweave`, `naive`, `stop20`, `knotter`,
+`reckless`, `dodger`, `shortcut`; `LATE` is a week-8+ setup for the presence checks.
+`--journey` plays three daily check-in schedules for 16 weeks from install (15 % missed check-ins,
+one missed day a week) with Invariant purchases, auto Big Bangs, Daily Anomalies, shaped universes
+and the Cosmos/Clarity track.
 **Run `--checks` before and after every balance change**; add a check when you add a target.
 
 Lessons from tuning it (keep in mind for decay economies):
@@ -131,8 +134,12 @@ Lessons from tuning it (keep in mind for decay economies):
 - **Earn currency per simulated (universe) second** so speed-ups cost shaping capacity.
 - **Heat → less capture → more heat is a cliff.** Keep penalties linear and capped, start them at
   Fever, and sweep every parameter ±20 % to confirm results move smoothly.
-- **Offline time scale > 1 makes check-in play beat constant play** per hour — intended here, but
-  check that fully idle play with the max offline upgrade still stays below active play.
+- **Offline time scale > 1 makes absence beat presence per hour** unless present players may run
+  at the same speed (Time Flow) and quality is paid super-linearly (Meaning^1.5). Compare play
+  styles on the yardstick the player optimizes (Constants/h), not only on Meaning.
+- **A flag bonus for presence becomes a login counter.** Reward the effect of an act instead.
+- **Keep margins and check every profile.** A threshold just under the result, or a calibrated
+  constant that makes its own check pass, tests nothing.
 - **Simulate the long run with real schedules.** The journey mode exposed what single-universe
   runs cannot: auto-started universes without early automation, trap Invariants (Deep Time),
   a trap tuning slider (Λ) and that attention barely moved the economy.

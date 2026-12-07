@@ -562,7 +562,7 @@ def checks():
 JOURNEY_INVARIANTS = [  # (name, cost in Constants, setup effect) — bought in this order
     ("Stellar Nurseries", 60, {"start_forms": {"S": 4, "P": 2}}),
     ("Emergence", 150, {"minds": True}),
-    ("Directed Self-Organization", 1500, {"directed_auto": True}),   # first paid Invariant
+    ("Directed Self-Organization", 700, {"directed_auto": True}),    # first paid Invariant
     ("Wider Weave", 3000, {"extra_tension": 1}),
     ("Knotwork", 6000, {"knots": True}),
     ("Self-Weaving Patterns", 10000, {"self_weave": True}),
@@ -582,7 +582,7 @@ MISS_RATE = 0.15               # R6: 15 % of check-ins missed, plus one missed d
 SEEDS = {"casual": 11, "steady": 12, "engaged": 13}
 UNSHAPED_WEIGHT = 0.25         # a universe nobody wove in moves the Cosmos only faintly
 SIZE_PER_INVARIANT = 0.25      # each inscribed Invariant makes the next universe larger
-COSMOS_C = 0.041               # Cosmic Epochs per shaped size-1 universe at Meaning 100 % (calibrated: steady day ~77)
+COSMOS_C = 0.0395              # Cosmic Epochs per shaped size-1 universe at Meaning 100 % (calibrated: steady day ~77)
 INSTALL_T = 8 * 3600           # the journey starts at the first session (08:00 on day 0)
 
 

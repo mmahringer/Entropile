@@ -6,10 +6,10 @@
 |---|---|
 | Genre | Incremental / idle, ambient strategy |
 | Platform | iOS & Android (Unity), PC/Steam later |
-| Session | 2–7 min check-ins; universes of ~45–75 min early, multi-hour *Deep Universes* late |
+| Session | 2–10 min check-ins; universes of ~35–65 min early, ~1–1.5 h late (they grow with every Invariant) |
 | Audience | Idle/incremental fans (Antimatter Dimensions, Universal Paperclips, Cell to Singularity players), ambient/cozy game players, science-curious adults |
-| Business model | Free to start, one-time unlock of the full Multiverse, cosmetic packs, no ads |
-| Status | Concept v0.5 — open questions answered and simulated (growing universes, witnessing bonus, skip-leak heat, Daily Anomaly); 19/19 universe checks and 7/7 journey checks pass |
+| Business model | Free through stage 3 (*Clay*), one-time unlock *The Long Dark*, cosmetic packs, no ads |
+| Status | Concept v0.6 — all v0.5 review findings (R1–R14) addressed and simulated; 27/27 universe checks and 11/11 journey checks pass |
 
 ---
 
@@ -50,15 +50,20 @@ of watching embers or a sunset, with the satisfaction of a well-tuned machine.
 | Moment | seconds | Spend **Light** on **Forms**; **weave Threads** that accelerate and direct decay; watch the Temperature |
 | Session | 2–7 min | Reach new Epochs and unlocks, fix leaks, **set the shape before leaving** |
 | Run (Universe) | ~45–75 min early | Ride the decline from 10^120 to 10^0 through the eras (5.6) |
-| Meta (Multiverse) | weeks | Convert **Meaning** into **Constants**; tune physics (resets) or inscribe **Invariants** (persist) |
+| Meta (Constants) | weeks | Convert **Meaning** into **Constants**; tune physics (resets) or inscribe **Invariants** (persist) |
 | Journey | ~10–12 weeks | Bring the **Cosmos** to rest / make the Witness clear, then **the Letting Go** (5.14) |
 
 ### 4.1 The objective
 
 Within a universe the player maximizes **Meaning** — *how much of the falling universe became
-life* (5.5). Across universes the player maximizes **Constants per hour**, which is shown live
-together with the projected prestige reward. This makes both quality (Meaning) and pace
-(Weaving, offline time, bold constants) matter, and gives every decision a clear yardstick.
+life* (5.5). Meaning is the only yardstick shown live, together with the projected Constants.
+**Constants per hour** appears only on the Big Bang screen, as a look back across universes.
+
+Constants grow with **Meaning^1.5** (v0.6, review R1), so quality beats speed: a well-shaped
+universe is worth more per hour than a fast, careless one. Simulated with Time Flow (5.7),
+Constants per hour: careful play 123 · tier-skipping 110 · no Weaving 104 · Nebula-only
+Weaving 88 · app left open, acting every 5 min 74. (v0.5 paid sloppy, naive and shortcut play
+*more* than careful play.)
 
 ## 5. Core systems
 
@@ -86,6 +91,7 @@ represents a share of its tier:
 | **System** | A share of Planets | A star with visible orbits |
 | **Biosphere** | A share of Life | A planet glowing with bioluminescence |
 | **Mind** *(universe 2+)* | A share of Minds | Thin network lines between Systems |
+| **Archive** *(Invariant Archives, week 6+)* | A share of Archives | Slow, pale crystals at the sky's edge |
 
 - Nodes appear, merge and fade as tier stocks change; they drift slowly (never faster than
   a finger can follow) and have a minimum touch size of 44 pt.
@@ -106,11 +112,11 @@ then ran on old stock and nothing after minute 13 mattered — review N1.)
 | **Planets** | Dying stars | Epoch 116 (≈ 2 min), 3 free Forms | Eroded worlds |
 | **Life** | Planets | Epoch 104 (≈ 8 min), 3 free Forms | Fossils |
 | **Minds** | Life | Epoch 80, from universe 2 (Invariant *Emergence*) | Memories |
-| **Archives** | Minds | Deep Universes | — (preserve memory past Heat Death) |
+| **Archives** | Minds | Epoch 60, after the *Archives* Invariant (≈ week 6) | — (memory that outlives the Heat Death; counts towards Meaning) |
 
 The share of the falling Order that reaches each tier is the product of the capture
 efficiencies above it: Stars `ηS`, Planets `ηS·ηP`, Life `ηS·ηP·ηL`. The weakest tier is the
-bottleneck — that is where shaping matters.
+bottleneck — that is where shaping matters. Minds and Archives extend the chain the same way.
 
 ```
 η_tier = cap × (1 − e^(−k · Forms / D(epoch)))  + Thread bonus,  then heat penalty
@@ -120,7 +126,8 @@ cap      = 0.97  (Life: −0.04 per Heat Scar)
 
 - **Forms age.** Like everything, Forms fade: each loses ~1.5 % per Epoch (×2 in Fever). Together
   with rising difficulty this creates a gentle **maintenance economy** — a cascade left alone
-  slowly degrades and must be re-shaped. Stopping all purchases at minute 20 costs ~30 % Meaning.
+  slowly degrades and must be re-shaped. Stopping all purchases at minute 20 costs ~32 % Meaning —
+  and, with no radiators bought, the Long Dusk overheats into an Extinction at Epoch 10 (simulated).
 - Flux a tier doesn't capture becomes **Waste Heat** (5.9). The decay of the *last unlocked* tier
   is natural ash/fossils, not waste.
 - Special Forms: *Supernovae* (burst capture, seed Systems fast), *Red Dwarfs* (Long Dusk: star
@@ -139,7 +146,8 @@ Light per Epoch           = Light/s × seconds per Epoch
 ```
 
 Because Light is earned per *universe* second, a faster universe (high Λ, accelerating
-Threads) leaves less Light per Epoch to shape with — speed has a quality cost.
+Threads) leaves less Light per Epoch to shape with. Faster expansion also **dilutes** matter:
+the capture cap falls with (Λ × Thread acceleration)^−0.25. Speed always has a quality cost.
 
 - Every Form costs Light, growing ×1.11 per Form owned in that tier: the "wait → buy" rhythm.
   Aging makes owned Forms slowly cheaper again, so the economy settles into a maintenance
@@ -153,10 +161,13 @@ Threads) leaves less Light per Epoch to shape with — speed has a quality cost.
   Once discovered, Self-Organization runs **from the Big Bang in every later universe** — otherwise
   universes that begin while the player is away reach only ~2 % Meaning (journey simulation).
   While away it keeps pace with the faster clock (interval ÷ √offline speed).
-- **Automation Invariants make away-universes richer**: *Directed Self-Organization* buys for the
-  bottleneck (up to 3 Forms per tick), *Self-Weaving Patterns* re-weaves the weakest link while
-  away. Together they lift a rarely-checking player from 31 % to 71 % Meaning. Manual play stays
-  ahead through Knots, Thread placement and buying every moment.
+- **Automation Invariants make away-universes richer, but never as rich as attended ones**:
+  *Directed Self-Organization* buys for the bottleneck (up to 3 Forms per tick, Red Dwarfs and
+  radiators included); *Self-Weaving Patterns* re-weaves the weakest pair while away at **half
+  strength**. Together they lift a rarely-checking player from 29 % to 67 % Meaning. A universe
+  the player has woven in is **attuned** (5.7): its automation then weaves and knots the way the
+  player does. Late-game simulation: unattended 133 % · one 8-min check-in mid-universe 157 % ·
+  fully present 184 %.
 
 ### 5.5 Meaning, Echo and the prestige reward
 
@@ -166,18 +177,18 @@ Threads) leaves less Light per Epoch to shape with — speed has a quality cost.
 - **Meaning** = Echo ÷ 120 Epochs, shown as a percentage: *"62 % of this universe became life."*
   The ceiling in universe 1 is ≈ 79 % (capture cap, and no Life in the first 16 Epochs).
 - **Minds make Meaning exceed 100 %** (universe 2+, *Emergence*): what Minds capture of Life's
-  passing counts again as memory — *"a universe can mean more than it held."* Simulated active
-  play: 131 % with Minds, 138 % with managed Knots on top.
-- Simulated universe 1 Meaning by play style: active 78 % · check-in every 15 min 62 % · app
-  open but acting every 5 min 57 % · stops buying at minute 20 53 % · checks every 2 h 27 %.
-  Quality now has a 50-point range (v0.2: 7 points — review M4).
-- At Heat Death, **Constants = C₀ × Meaning^0.7 × multipliers**. Constants per hour is shown
-  only after the first Heat Death (onboarding, review N6).
+  passing counts again as memory — *"a universe can mean more than it held."* Archives (week 6+)
+  add a fifth layer. Simulated active play: 133 % with Minds, 142 % with managed Knots on top.
+- Simulated universe 1 Meaning by play style: active 78 % · check-in every 15 min 57 % · app
+  open but acting every 5 min 57 % · stops buying at minute 20 53 % · Nebula-only Weaving 40 % ·
+  checks every 2 h 29 %. Quality has a ~50-point range (v0.2: 7 points — review M4).
+- At Heat Death, **Constants = C₀ × Meaning^1.5 × size × multipliers** (size: 5.7). Constants
+  per hour is shown only on the Big Bang screen, from the first Heat Death on (review N6, R1).
 
 ### 5.6 Eras and the first hour
 
-Universe 1 runs ~55 min of active play (≈ 0.5 min per Epoch). Something new arrives at least
-every ~7 minutes (simulated, active play):
+Universe 1 runs ~65 min of active play (≈ 0.5 min per Epoch). Something new arrives at least
+every ~8 minutes (simulated, active play):
 
 | Min | Epoch | New | Era |
 |---|---|---|---|
@@ -185,48 +196,62 @@ every ~7 minutes (simulated, active play):
 | 2 | 116 | Planets | Stellar Age |
 | 4 | 113 | First Thread (guided), Tension | Stellar Age |
 | 8 | 104 | Life — first living world | Age of Worlds |
-| 14 | 92 | Supernovae | Age of Worlds |
-| 17 | 86 | Self-Organization; Fever Lines explained when first approached | Age of Worlds |
-| 20 | 80 | Radiators | Age of Worlds |
-| 25 | 68 | Vent Threads | Age of Worlds |
-| 31 | 55 | A comet (one-time event: a free burst of Order to shape) | Age of Worlds |
-| 37 | 40 | Red Dwarfs | The Long Dusk |
-| 44 | 25 | Black Holes | The Long Dusk |
-| 51 | 10 | Last Light — Fever Lines disarmed, Heat Death sequence | The Last Light |
+| 15 | 92 | Supernovae | Age of Worlds |
+| 18 | 86 | Self-Organization | Age of Worlds |
+| 21 | 80 | Radiators | Age of Worlds |
+| 27 | 68 | Vent Threads | Age of Worlds |
+| 34 | 55 | A comet (one-time event: a free burst of Order to shape) | Age of Worlds |
+| 43 | 40 | Red Dwarfs; **Dusk heat** rises — Fever Lines explained as the Temperature climbs | The Long Dusk |
+| 51 | 25 | Black Holes | The Long Dusk |
+| 59 | 10 | Last Light — Fever Lines disarmed, Heat Death sequence | The Last Light |
 
-From universe 2 the *Age of Minds* (Epochs 80–40) replaces the late Age of Worlds.
+From universe 2 the *Age of Minds* (Epochs 80–40) replaces the late Age of Worlds; from the
+*Archives* Invariant the *Age of Archives* (Epochs 60–40) follows.
 
 ### 5.7 Idle accelerates decay — presence and absence are both fair
 
 - **While the player is away, universe time runs ×2** (upgradable via *Deep Time*). An app that is
   open but untouched for 60 s counts as away — leaving the sky on screen as ambient art is
   treated exactly like closing the app (review N3).
+- **Time Flow** (from universe 2, v0.6): a present player may run time at any speed up to the
+  current away speed. Watching is never slower than leaving, so the faster away clock can never
+  make absence the better strategy per hour (review R1, R6). Universe 1 runs at ×1 while present
+  so the first hour can teach.
 - **The same rules apply online and away**: Temperature, Fever penalties and Form aging work
-  identically. Only **Scorch** differs: while away, Temperature is held just below the Scorch line —
-  absence never causes an Extinction. Present players get a 2-minute fuse with a visible warning
-  before an Extinction, so they can always react.
+  identically. Only **Scorch** differs: absence never *lights* the fuse — while away, Temperature
+  is held just below the Scorch line. A fuse the player saw lit (2-minute warning) burns on even
+  if they look away; only cooling or the Last Light puts it out (review R3).
 - **Auto Big Bang**: when a universe dies while the player is away, the next one begins with the
-  last tuning (and, with *Self-Weaving Patterns*, the saved Threads). A night chains several
-  universes instead of ending one and idling for hours.
-- **Universes grow (v0.5).** Each inscribed Invariant makes every later universe larger:
-  Order starts at 10^(120 × (1 + 0.25 n)) for n Invariants, and its Constants and Cosmos effect
-  scale with that size. Late universes last ~1.3 h instead of minutes, so the flood of v0.4
-  (~50–80 universes/day) becomes **~18 per day** (simulated steady player, weeks 15–16).
-- **Witnessed universes.** A universe the player looked in on at least once is **witnessed**:
-  it gets the Heat Death ceremony and an epitaph, earns **Constants ×1.75**, and moves the Cosmos
-  fully (5.14). Unwitnessed universes earn normal Constants (absence is never punished, only
-  presence rewarded) and move the Cosmos at 25 %. They are summarized as **Ashfall** — one line
-  on the return screen and in the Observatory (*"6 universes passed while you slept"*); the best
-  of them still receives an epitaph, so nothing good goes unremembered.
-- **The witnessing moment.** Late in the game a check-in is mainly a choice of *which* running
-  universe to witness and how to shape it — the contemplative endgame is intended. Saved
-  **Patterns** are the long-term skill: a better Pattern raises every away universe.
-- Simulated (journey): engaged players reach the Multiverse **19 % sooner** than casual players
-  (day 16.7 vs. 20.5) — attention now has an economic edge, absence still costs nothing.
-- Simulated universe 1, Constants per hour: check-in every 15 min 111 · constant active play 91 ·
-  active without Weaving 70 · checks every 2 h 63 (80 with *Deep Time* ×3 — still below active).
-- **Return screen — "While you looked away…"**: a short time-lapse of the sky with Epochs
-  passed, universes ended, Meaning gained — and one line from the Witness (5.13).
+  last tuning. A night chains several universes instead of ending one and idling for hours.
+- **Universes grow.** Each inscribed Invariant makes every later universe larger: Order starts at
+  10^(120 × (1 + 0.25 n)) for n Invariants. Constants scale with size, so size changes *pacing*
+  (fewer, longer universes: ~18 per day late, ~1–1.5 h each), not the rate per hour.
+
+**Shaped universes and Attunement** (v0.6, replaces the v0.5 witnessing bonus — review R2).
+- A universe the player **wove in** (a Thread or a Knot, by hand) is **shaped**. Simply opening the
+  app is not enough; there is no flat bonus for logging in.
+- A shaped universe is **attuned**: for the rest of its life, Self-Weaving weaves and knots the
+  way the player did (best chain, full strength, Knots only while cool). An unattended universe
+  gets the simple weakest-pair Thread at half strength. The reward is the Meaning the act adds:
+  late-game simulation, unattended 133 % → one 8-min check-in mid-universe 157 % (+18 %), which
+  is worth +27 % Constants through Meaning^1.5.
+- Journey (week 9+): shaped universes average 164 % Meaning, unshaped ones 144 %.
+
+**Ashfall** — the universes nobody shaped.
+- They earn normal Constants (absence is never punished), move the Cosmos at 25 % (5.14) and are
+  summarized in one line on the return screen and in the Observatory
+  (*"6 universes passed while you slept"*).
+- **On every return the player witnesses the best Ashfall universe**: the return screen shows its
+  epitaph and it counts fully for the Cosmos. A long absence is therefore never worth less than
+  a short one.
+- The day-0 flood (~30–40 short universes on the first day) is summarized the same way; the
+  Observatory groups Ashfall by night.
+- Simulated universe 1 (Time Flow off), Constants per hour: check-in every 15 min 67 · constant
+  active play 63 · checks every 2 h 25. With Time Flow (universe 2+): active 123 · check-in 97.
+
+**The return screen — "While you looked away…"**: a short time-lapse of the sky with Epochs
+passed and universes ended, the witnessed Ashfall epitaph, Meaning gained, and one line from the
+Witness (5.13).
 
 ### 5.8 Weaving — active play without tapping
 
@@ -243,56 +268,77 @@ closer to drawing a constellation than to tapping. The question is ***where*** t
 - Pinch on a Thread to tighten it (faster, shorter-lived) or loosen it (slower, longer-lived).
 
 **What a Thread does**
-- **Adds capture** (+0.04 η at full strength) to every tier it links. A Thread through the two
-  weakest tiers lifts the bottleneck — weaving where the cascade is weakest beats weaving
-  anywhere (simulated: 78 % vs. 65 % Meaning).
-- **Threads that start at a Nebula accelerate Order** (+10 % each): Epochs pass faster, but less
-  Light is earned per Epoch. Speed is a choice with a cost, not a free fast-forward.
-- **Resonance**: Threads that follow the cascade order (Nebula → Cluster → System → Biosphere →
-  Mind) gain a multiplier per correct link; skipping a tier **leaks Waste Heat** (+0.12 to the waste share per skipping Thread). Simulated:
-  a shortcut weaver finishes 6 min sooner (50 vs. 56 min) at slightly lower Meaning (76 vs. 78 %)
-  but runs into Haze (h 0.31) — the second, ordinary way players meet heat besides Knots.
+- **Adds capture** (+0.04 η at full strength) to every tier it links, below the capture cap.
+  Weaving where the cascade is weakest beats weaving anywhere (simulated: 78 % vs. 40 % Meaning
+  for a player who only draws Nebula Threads).
+- **Threads that start at a Nebula accelerate Order** (+10 % each), and pay for it three ways:
+  less Light per Epoch, **dilution** (lower capture cap, like Λ) and **heat** (+0.06 each).
+  Speed is a choice with a cost, not a free fast-forward.
+- **Resonance** (modelled in v0.6): a Thread that follows the cascade order through three or more
+  tiers (Nebula → Cluster → System → Biosphere → Mind → Archive) gains **+35 % strength per extra
+  tier**, but costs 1 Tension per node. A skilled weaver saves Tension for a resonant chain where
+  it matters; the automation only knows the weakest pair. Skipping a tier gains no Resonance and
+  **leaks Waste Heat** (+0.12 per skipping Thread). Simulated: the shortcut weaver is 15 min
+  faster but reaches Fever (h 0.60) and ends at 59 % Meaning and 10 % fewer Constants per hour.
 - **Knots** *(universe 3+, Invariant Knotwork)*: crossing Threads form a Knot (costs 3 Tension):
   +0.06 capture on **every** tier, *above* the normal cap — the only way past the ceiling — plus a
   lot of heat (+0.45 to the waste share). Knots fray (half-life ~8 min). Simulated: a player who
-  knots only while cool and cuts Knots when hot gains ~5 % Meaning and stays in Haze; a player who
-  spends all Tension on Knots overheats, ends lower and suffers an Extinction. **Knots are how
-  engaged players meet the heat system.**
+  knots only while cool and cuts Knots when hot gains ~7 % Meaning (142 vs. 133 %) and +11 %
+  Constants per hour, staying below Fever (h 0.44); a player who spends all Tension on Knots
+  overheats, ends lower and suffers an Extinction — also if they put the phone down once the
+  warning shows. **Knots are how engaged players meet the heat system.**
 
-**Limits**: **Tension** — each link costs 1, cap 3 (+1 per 90 s, upgradable). Threads **fray**
+**Limits**: **Tension** — each node of a Thread costs 1, cap 3 (+1 per 90 s, upgradable). Threads **fray**
 (half-life ~10 universe-minutes). Weaving never stops decay.
 
-Simulated value: Weaving adds ~29 % Constants/hour over the same active play without it.
+Simulated value (universe 1, Time Flow): Weaving adds +13 % Meaning and +18 % Constants per hour
+— all of it from quality, none from speed (v0.5: half the gain was speed — review R8). Threads
+cannot lift a tier above its cap; Knots and Resonance are where the skill ceiling lives.
 Patterns (saved layouts) re-apply a design in one gesture. Accessibility: sequential node
 selection gives the identical effect.
+
+*Open for the paper prototype*: a sustained cadence of one Thread per ~1.5–3 min must feel like
+play, not like waiting. Event windows (supernova bursts, the comet) that reward a Thread through a
+specific node are the next depth layer (not yet simulated).
 
 ### 5.9 Waste Heat — the punishment
 
 All flux a tier fails to capture becomes **Waste Heat**. **Temperature** is the smoothed share of
-current flux turning into heat, reduced by cooling:
+current flux turning into heat, plus the heat of what the player does, reduced by cooling:
 
 ```
-h = smoothed( waste flux / total flux ) × radiator cooling        0 … 1, smoothing ≈ 2 min
+h = smoothed( waste share + Knot heat + Thread heat + Dusk heat ) × radiator cooling   0 … 1, ≈ 2 min
+Thread heat = 0.06 per accelerating (Nebula) Thread + 0.12 per tier-skipping Thread
+Dusk heat   = 0.55 × (40 − Epoch)/40 × e^(−0.35 × Red Dwarf Forms)      from Epoch 40 on
 ```
+
+**Heat in the ordinary arc** (v0.6, review R3). Every universe's Long Dusk runs hot unless the
+player places Red Dwarfs or radiators; speed Threads, tier-skipping and Knots add heat on top.
+So heat is met by everyone — not only by Knot players.
 
 | Line | Temperature | Effect (identical online and away, except Scorch) |
 |---|---|---|
 | **Haze** | h ≥ 0.25 | Sky dims, red haze, the Witness notices. A warning |
 | **Fever** | h ≥ 0.50 | Capture falls gradually with heat (up to −50 % at h = 1); Forms age twice as fast; Tension regen halved |
-| **Scorch** | h ≥ 0.70 for 2 min while present | **Extinction Event**: 40 % of Life Forms lost, Threads touching Life snap, a Heat Scar. Never while away |
+| **Scorch** | h ≥ 0.70 for 2 min; the fuse is lit only while present | **Extinction Event**: 40 % of Life, Mind and Archive Forms lost, Threads touching Life snap, a Heat Scar. A lit fuse burns on if the player looks away; absence never lights one |
 
 - **Graded, not a cliff**: the capture penalty is linear and capped, so heat cannot run away. In
   simulation every ±20 % parameter change moves results smoothly (v0.2: a 5 % change dropped
   idle Meaning from 74 % to 17 % — review N2).
-- **Playtest target (v0.5)**: ≥ 60 % of players see Fever at least once in week 1. If fewer do,
-  lower the Fever Line to 0.45.
+- **Who meets heat** (simulated): careful play peaks at h 0.18 (radiators in time); a player who
+  checks every 2 h reaches Fever in the Dusk (0.69); a player who stops caring at minute 20
+  Scorches at Epoch 10; reckless Knots cause an Extinction. In the 16-week journey every profile
+  sees Fever while present in week 1 (2–8 universes). Extinctions stay rare for managed play —
+  Scars are a consequence of choices, not of absence.
+- **Playtest target**: ≥ 60 % of players see Fever at least once in week 1. If fewer do, raise
+  Dusk heat before lowering the Fever Line.
 - **Heat Scars**: each Extinction leaves a Scar that persists through Heat Death and lowers the
   Life capture cap by 0.04 — it hurts every player, engaged or not (3 Scars ≈ −12 % Meaning).
-  Max 3; a clean universe heals one; *Annealing* heals one more. Never sold.
+  A Scar heals only after a clean **shaped** universe (v0.6): it outlasts an absence instead of
+  expiring unseen overnight. Max 3; *Annealing* heals one more. Never sold.
 - **Cooling tools**: Radiator Forms, Vent Threads, Black Holes (and high Λ in Challenge universes).
-- Simulated: engaged play stays below Haze; an app left open with rare actions sits in Fever and
-  loses ~27 % Meaning; nobody suffers an Extinction without ignoring a 2-minute warning.
-  Extinctions are reserved for risky play — Knots, tier-skipping, aggressive constants.
+- Nobody suffers an Extinction without a 2-minute warning they saw. Extinctions are reserved for
+  risky or neglectful *present* play — Knots, tier-skipping, abandoning the Dusk.
 
 ### 5.10 Heat Death — prestige
 
@@ -323,46 +369,56 @@ Constants have **two uses**, and that choice is the heart of the meta game:
 **The Cosmological Constant Λ is not a tuning slider** (decision v0.4). Faster expansion dilutes
 matter (capture cap × Λ^−0.25) and leaves less Light per Epoch. In every simulated journey a
 speed-tuned player lost on *both* Constants and Clarity — a trap, not a trade-off. Λ instead
-belongs to **Challenge universes** and **Daily Anomalies** ("a brief universe": Λ ×1.5,
-Constants ×1.4), where its pressure is the point. Simulated: an Anomaly yields 144 Constants/h
-vs. 91 for a normal universe at lower Meaning (56 vs. 78 %) — worth playing once a day, never a
-replacement for the main universe.
+belongs to **Challenge universes** and **Daily Anomalies**, where its pressure is the point.
+Simulated: a Λ ×1.5 universe reaches 56 % instead of 78 % Meaning and earns fewer Constants per
+hour (58 vs. 63) — the decision holds under Meaning^1.5.
 
-**Invariants** — the journey simulation inscribes them in this order (steady player, day of
-inscription): *Stellar Nurseries* (more starting Forms, day 0.2) · *Emergence* (Minds, day 0.4) ·
-*Directed Self-Organization* (day 2) · *Wider Weave* (+1 Tension, day 3) · *Knotwork* (Knots,
-day 4) · *Self-Weaving Patterns* (day 7) · *Thermal Inertia* (Fever Lines +0.05, day 10) ·
-*Deep Time* (away ×2.5, day 15) · **Multiverse** (stage 5, lifts the 40 % Clarity cap,
-Constants ×1.5, day ≈ 19) · *Deep Time II* (away ×3, day 30) · **Archives** (stage 6, lifts the
-80 % cap, day ≈ 40). Day numbers are from v0.4/v0.5 runs (steady player). Also: *Conservation of Memory*, *Annealing* (heals one extra Scar).
-*Deep Time* is a trade-off, not a pure buff: more universes per day, slightly lower Meaning each.
+**Daily Anomaly** (v0.6, review R7): once a day a small seeded universe (10^120, Λ ×1.5) opens in
+a **separate slot beside the main chain** — it never pauses the main universe. Its Constants are
+×1.4 and **scale with the player's current universe size**, so it stays worth one late universe
+(simulated: ~520 vs. ~575 Constants, ~3–4 % of a day's Constants in weeks 2 and 12). It is played
+in the day's check-ins, follows the normal presence rules, moves the Cosmos like a normal
+universe and grants a palette fragment for the Observatory.
 
-**Meta progression: universes get richer, then deeper.**
-- *Richer*: Minds, Knots and automation Invariants. Simulated steady player, average Meaning per
-  universe: week 1 ≈ 40 % → week 2 onward ≈ 110–125 %, mostly from away-play automation.
-- *Deeper*: every Invariant enlarges the universe (5.7); by the Archives a universe starts near
-  10^390 and lasts over an hour. Deep Universes with extra tiers build on this (tiers not yet
-  simulated).
+**Invariants** — the journey simulation inscribes them in this order (steady player, v0.6 run,
+day since install): *Stellar Nurseries* (more starting Forms, 60, day 0.2) · *Emergence* (Minds,
+150, day 1.2) · *Directed Self-Organization* (700, day 2.7 — **first Invariant of the unlock**, 9) ·
+*Wider Weave* (+1 Tension, day 3.2) · *Knotwork* (Knots, day 4.2) · *Self-Weaving Patterns*
+(day 5.7) · *Thermal Inertia* (Fever Lines +0.05, day 7.9) · *Deep Time* (away ×2.5, day 11.4) ·
+**Braid** (stage 5: the reveal of the many universes, Constants ×1.5, day 19.4) · *Deep Time II*
+(away ×3, day 27.7) · **Archives** (stage 6: the fifth tier, day 39.3). Not yet simulated:
+*Conservation of Memory*, *Annealing* (heals one extra Scar).
 
-Later meta layers: **Multiverse** (run several universes and braid their Echo) and **Challenge
-universes** (e.g. no Planets, Λ fixed at maximum).
+**Meta progression: universes get richer, then deeper** (simulated steady player, average
+Meaning per universe): week 1 ≈ 69 % → weeks 2–4 ≈ 133 % (Minds, Knots, automation) → weeks
+11–16 ≈ 147 % (Archives). Universe size grows with every Invariant, but only changes pacing (5.7).
+
+Later meta layers: **Challenge universes** (e.g. no Planets, Λ fixed at maximum) and the late
+constants *Dimensions* and *Arrow of Time* (5.14, content map).
 
 ### 5.12 What resets and what persists
 
-| Element | At Heat Death | At Multiverse reset |
+| Element | At Heat Death | At Afterlight (New Cosmos+) |
 |---|---|---|
 | Order, tier stocks, Forms, Light | resets | resets |
-| Temperature, Threads, Knots, Tension | resets | resets |
+| Temperature, Threads, Knots, Tension, Attunement | resets | resets |
 | Era, Echo/Meaning of the run | resets (→ Constants) | resets |
 | Tuning of constants (G, α, τ …) | resets to neutral, budget refunded | resets |
-| Constants budget (uninscribed) | persists | resets (→ Multiverse currency) |
-| Cosmos / Clarity | persists | persists (resets only in Afterlight / New Cosmos+) |
-| Archives | persist | persist |
-| Heat Scars | **persist** (heal through clean universes) | cleared — *by design: a new multiverse forgets its wounds; the Witness does not* |
+| Constants budget (uninscribed) | persists | resets |
+| Universe size | derived from Invariants (5.7) | back to 10^120 |
+| Self-Organization discovered, Time Flow setting | persists | persists |
+| Cosmos / Clarity | persists | a fresh Cosmos (new track) |
+| Heat Scars | **persist** (heal through clean shaped universes) | cleared — *the new cosmos forgets its wounds; the Witness does not* |
 | Echo carry-over (*Conservation of Memory*) | partly persists | resets |
-| **Inscribed Invariants** | **permanent** | **permanent** |
+| **Inscribed Invariants** | **permanent** | become **Echoes**: re-inscribe at half cost |
 | Saved Weave Patterns | **permanent** | **permanent** |
-| Observatory, the Witness's memory, cosmetics, achievements, settings | **permanent** | **permanent** |
+| Observatory, epitaphs, Ashfall log, the Witness's memory, cosmetics, achievements, settings | **permanent** | **permanent** |
+| Daily Anomaly | its own slot; nothing carries over | — |
+
+The v0.5 "Multiverse reset" column described a reset the game never performed; it is replaced
+by Afterlight, the one real reset after the finale (review R4, R11). Afterlight's "harder
+constants": capture ×0.85 and Fever Lines −0.05, so mastery — not the old automation — carries
+the second cosmos.
 
 Design intent: **resetting things** give each run a fresh shape and a fast early game;
 **persisting things** make every universe a chapter of one story — both the gifts
@@ -376,9 +432,10 @@ few seconds. It is never a tutorial and never gives orders; it observes.
 
 **Faintness as progression.** The first three lines in a new player's first universe are fully
 legible, so the voice is clearly intentional. Then it starts to slip — words go missing
-(*"…was… so much light…"*) — *"the voice is losing you."* It grows clearer again with every
-universe completed, with *Conservation of Memory*, with Minds alive in the current universe,
-and with Archives. A player who invests in memory literally hears the voice more clearly.
+(*"…was… so much light…"*) — *"the voice is losing you."* It grows clearer again with
+**Clarity %** (5.14) — not with the number of universes, which saturates on day 0 (review R12).
+Minds alive in the current universe and *Conservation of Memory* add a little. A player who
+invests in memory literally hears the voice more clearly.
 
 **Rules of voice**
 - At most one line every ~3 minutes of active play; never during menus or purchases.
@@ -401,7 +458,7 @@ and with Archives. A player who invests in memory literally hears the voice more
 | Returning after a long absence | *"so much happened. let me show you."* |
 | Clean universe (Scar healed) | *"cool, quiet, whole."* |
 | Big Rip (early prestige) | *"too soon. but you knew that."* |
-| A brief universe (high-Λ Anomaly) | *"you like them brief."* |
+| A brief universe (high-Λ Anomaly) | *"brief, and bright. like a held breath."* |
 | Last Light | *"nearly everyone has gone home."* |
 
 **Epitaphs.** At each Heat Death the Witness writes an epitaph from the run's data (constants,
@@ -410,14 +467,15 @@ Meaning, extinctions, longest-lived world):
 > *here lay a universe of heavy gravity and short, bright stars.
 > a third of it became life. it was enough.*
 
-Epitaphs are built from **~40 template fragments** (constants, Meaning, Scars, longest-lived
-world) plus **~30 hand-written lines** reserved for special runs (first Mind, a clean universe
-after three Scars, the first Extinction, Meaning above 150 %). Witnessed universes and the best
-universe of each Ashfall get one. In the Letting Go the player assembles a **12-word epitaph**
-from their own past epitaphs — the only one the player writes.
+A steady player sees ~300 shaped and ~100 witnessed-Ashfall epitaphs over 16 weeks, so the budget
+is **150+ template fragments** (constants, Meaning, Scars, longest-lived world, era of death) with
+repetition tracking, plus **~30 hand-written lines** reserved for special runs (first Mind, a
+clean universe after three Scars, the first Extinction, Meaning above 150 %). In the Letting Go
+the player assembles a **12-word epitaph** from *any word* of their past epitaphs, in any order —
+the only one the player writes.
 Epitaphs are stored in the Observatory and can be shared as images with the universe's seed.
 
-**The mystery.** Who is the Witness? Hints accumulate across universes; at the Multiverse layer
+**The mystery.** Who is the Witness? Hints accumulate across universes; at the Braid (stage 5)
 the Witness quotes the player's first epitaph verbatim — it is the accumulated Echo of every
 universe the player has shaped, the only thing that has ever survived a Heat Death. Its Clarity
 is the long-term progress track, and letting it go is the ending (5.14).
@@ -427,65 +485,84 @@ is the long-term progress track, and letting it go is the ending (5.14).
 Full design: `docs/Final_Goal_and_Stages.md` (result of a two-designer brainstorm).
 
 - **The Cosmos** is the multiverse's own Order, starting at 10^120. Each Heat Death lowers it by
-  `0.0455 × size × Meaning × w` Cosmic Epochs — `size = 1 + 0.25 n` (n Invariants, 5.7),
-  `w = 1` for a witnessed universe and `0.25` for an unwitnessed one. Only well-shaped,
-  *witnessed* universes really move it. Read the other way, the same value is the Witness's **Clarity %** = (120 − log10 Cosmos) / 120. One number: as the
-  multiverse runs down, its memory becomes clearer. Soft caps: 40 % until the *Multiverse*
-  Invariant, 80 % until *Archives*.
-- **Simulated journey** (`balance_sim.py --journey`, 16 weeks, three daily check-in schedules):
+  `0.0395 × size × Meaning × w` Cosmic Epochs — `size = 1 + 0.25 n` (n Invariants, 5.7),
+  `w = 1` for a shaped universe and for the best Ashfall universe witnessed on each return,
+  `0.25` for the rest of Ashfall. Read the other way, the same value is the Witness's
+  **Clarity %** = (120 − log10 Cosmos) / 120: as the multiverse runs down, its memory becomes
+  clearer. `0.0395` is calibrated so the steady profile finishes on day ~77; the other profiles
+  are the test.
+- **Reveal points, not caps** (v0.6, review R5): the v0.5 soft caps (40 % until the Multiverse,
+  80 % until Archives) never bound in simulation, so they are gone. At 40 % Clarity the Cosmos
+  moves onto the Sky and the Witness's voice changes; at 80 % the goodbyes begin (stage 7).
+- **Simulated journey** (`balance_sim.py --journey`, 16 weeks from install, three daily
+  check-in schedules, 15 % of check-ins and one day a week missed):
 
-  | Player | Check-ins | Witnessed/day | Multiverse | Archives | Clarity 40 % | 80 % | Letting Go |
+  | Player | Check-ins | Shaped/day | Braid | Archives | Clarity 40 % | 80 % | Letting Go |
   |---|---|---|---|---|---|---|---|
-  | Casual | 2 × 6 min | 2.0 | day 20.5 | day 43.1 | day 43 | day 79 | **day 97** (week 14) |
-  | Steady | 4 × 8 min | 4.2 | day 18.9 | day 39.9 | day 35 | day 63 | **day 77** (week 11) |
-  | Engaged | 8 × 10 min | 8.3 | day 16.7 | day 35.4 | day 26 | day 47 | **day 57** (week 8) |
+  | Casual | 2 × 6 min | 1.2 | day 21.7 | day 41.8 | day 49 | day 85 | **day 102** (week 15) |
+  | Steady | 4 × 8 min | 2.7 | day 19.4 | day 39.3 | day 38 | day 64 | **day 77** (week 11) |
+  | Engaged | 8 × 10 min | 5.5 | day 17.9 | day 37.5 | day 29 | day 50 | **day 59** (week 9) |
 
-  The witnessing bonus gives attention an economic edge (Invariants up to 4 days sooner); the
-  story's pace still depends most on how often the player looks in.
+  Engaged players reach the Braid 18 % sooner than casual ones through the Meaning their check-ins
+  add (Attunement), not through a login bonus; the story's pace still depends most on how often
+  the player shapes.
 - **The Letting Go** (opt-in, at 100 % Clarity): a final universe at 10^120 whose nodes are the
   player's best past universes (≤ 24), labelled with their epitaphs; Scars return as hot nodes.
   Offline runs it to Epoch 10, then it pauses — the Last Light plays only with the app open. The
   Witness speaks one clear line per Epoch and fades; the player chooses 12 words from their own
   epitaphs. The ending's score is the Meaning of this final universe.
-- **Afterlight** (endless): New Cosmos+ with harder constants and a fresh Clarity track; the 12
-  words name the player's first self-authored Invariant and become the first line of a new voice.
+- **Afterlight** (endless): a New Cosmos with a fresh Clarity track, universes back at 10^120,
+  harder constants and Invariants re-inscribed as Echoes (5.12); the 12 words name the player's
+  first self-authored Invariant and become the first line of a new voice.
 
-| # | Stage | When | Introduces |
+| # | Stage | When (simulated) | Introduces |
 |---|---|---|---|
 | 1 | Spark | Universe 1, 0–10 min | Cascade, Light, Forms, first Thread |
-| 2 | The Fall | Universe 1, 10–75 min | Life, Temperature, first Heat Death; the Cosmos appears dimly |
-| 3 | Clay | Universes 2–8, days 1–5 | Tuning vs. inscribing, Minds, Big Rip (free tier ends) |
-| 4 | Wounds & Craft | Weeks 1–3 | Cross-reset Scars, Knots, Patterns, Challenges |
-| 5 | The Many | Weeks 3–5 | Multiverse braid, the reveal, Clarity % labelled |
-| 6 | Deep Time | Weeks 5–9 | Deep Universes, Archives |
+| 2 | The Fall | Universe 1, 10–65 min | Life, Temperature, Dusk heat, first Heat Death; the Cosmos appears dimly |
+| 3 | Clay | Day 0 – day 1–5 | Tuning vs. inscribing, Minds (*Emergence*), Time Flow, Big Rip. **Free tier ends** when the third Invariant is offered (day 1.4–4.8) |
+| 4 | Wounds & Craft | Weeks 1–3 | Cross-reset Scars, Knots, Resonance, Patterns, Attunement, Challenges |
+| 5 | The Many | Weeks 3–5 | The **Braid** Invariant, the reveal, Clarity % labelled |
+| 6 | Deep Time | Weeks 5–9 | Deep Time II, the **Archives** tier, Age of Archives |
 | 7 | The Dimming | Weeks 9–11 | Dimmer Big Bangs, the Witness's goodbyes (no budget cuts) |
-| 8 | The Letting Go | ~Weeks 10–12, opt-in | Final universe of memory |
-| ∞ | Afterlight | Endless | New Cosmos+, the new voice |
+| 8 | The Letting Go | ~Weeks 9–15, opt-in | Final universe of memory |
+| ∞ | Afterlight | Endless | New Cosmos, the new voice |
 
 ## 6. Progression & pacing targets
 
-Checked with `.claude/skills/idle-economy-math/scripts/balance_sim.py` — run `--checks` (19 design
-targets, all passing), `--journey` (7 journey targets over 16 weeks, all passing) and `--meta 10`:
+Checked with `.claude/skills/idle-economy-math/scripts/balance_sim.py` — `--checks` (27 design
+targets, all passing) and `--journey` (11 targets over 16 weeks, all passing). Thresholds keep a
+margin and the journey checks every profile (review R6):
 
 | Milestone | Target | Simulated |
 |---|---|---|
 | First Form bought | < 10 s | ✔ (starlight + 3 free Forms) |
-| Planets / first Thread / Life | ~2 / ~4 / 8–12 min | 2.2 / 3.9 / 8.2 min |
-| First automation (Self-Organization) | ~15–20 min | 16.9 min |
-| Largest gap between new content, first hour | ≤ 15 min | 7 min |
-| First Heat Death | 55–90 min | active 56 · check-in 39 · rare checks 38 min (auto-chained) |
-| Universe 2 → 10 (check-in play) | faster each time | 36 → 25 min; Constants/h 122 → 172 |
-| Minds / Invariants meaningful | universe 2–4 | 4 Invariants inscribed by universe 5 |
-| The Letting Go | ~10–12 weeks | casual 14 · steady 11 · engaged 8 weeks (`--journey`) |
-| Multiverse / Archives | weeks 3–5 / 5–9 | day 17–21 / day 35–43 |
+| Planets / first Thread / Life | ~2 / ~4 / 8–12 min | 2.2 / 3.9 / 8.4 min |
+| First automation (Self-Organization) | ~15–20 min | 17.8 min |
+| Largest gap between new content, first hour | ≤ 15 min | 8.3 min |
+| First Heat Death | 55–90 min | active 65 · check-in 39 · rare checks 38 min (auto-chained) |
+| Careful play beats sloppy, naive, shortcut, no-weave (C/h, Time Flow) | ≥ +10 % each | 123 vs. 74 / 88 / 110 / 104 |
+| Heat in the ordinary arc | rare checks reach Fever; careful play does not | 0.69 vs. 0.18 |
+| Late check-in (Attunement) adds Meaning | ≥ +8 % | +18 % |
+| First paid Invariant offered | days 1–5 | day 1.4 (engaged) – 4.8 (casual) |
+| Braid / Archives, every profile | weeks 3–5 / 5–9 | day 17.9–21.7 / day 37.5–41.8 |
+| Meaning rises late (weeks 2–4 → 11–16) | ≥ +10 % | 133 → 147 % (steady) |
 | Late universes per day (steady) | 8–25 | 18 |
-| Daily Anomaly worth playing | > normal Constants/h | 144 vs. 91 /h |
+| Daily Anomaly share of Constants | 2–15 % | 3–4 % |
+| The Letting Go | ~10–12 weeks (steady) | casual 15 · steady 11 · engaged 9 weeks |
 
-**Meta (simulated, v0.5):** universes get *richer* through Minds, Knots and automation
-Invariants (steady player: ≈ 40 % Meaning in week 1, ≈ 110–125 % from week 2) and *larger* with
-every Invariant. Constants per day come mostly from away-play, with the ×1.75 witnessing bonus
-giving engaged players Invariants a few days sooner; Clarity is driven by witnessed universes,
-so the story moves with attention.
+**Content map, weeks 2–16** — at least one new decision per stretch (review R5):
+
+| Weeks | New decision | Simulated effect |
+|---|---|---|
+| 1 | Minds; tuning vs. inscribing; Time Flow | Meaning > 100 % |
+| 1–2 | Directed automation vs. hand-shaping; Wider Weave; Knots (heat vs. capture) | +7 % Meaning (managed Knots) |
+| 1–2 | Resonant chains vs. cheap pairs; Patterns | Weaving +13 % Meaning |
+| 2–3 | Thermal Inertia; Deep Time (more universes vs. attention) | pacing |
+| 3–5 | Braid: Constants ×1.5, the reveal; Challenge universes | not yet simulated (Challenges) |
+| 4–6 | Deep Time II; which universe to shape at a check-in | Attunement +18 % |
+| 6–9 | Archives tier: a fifth link to weave and keep cool | +11 % Meaning |
+| 7–12 | Late constants *Dimensions* (exotic Forms) and *Arrow of Time* | not yet simulated |
+| 9–16 | The Dimming, the goodbyes; the Letting Go | story |
 
 ## 7. UX & screens
 
@@ -493,11 +570,13 @@ so the story moves with attention.
    exponent at the top; Meaning % and Light below; Temperature ring with Fever Lines.
    Draw Threads directly on the sky; tap only inspects. The Witness writes at the sky's edge.
 2. **Cascade panel** (bottom sheet): flow diagram of tiers with capture %, waste, Forms to buy
-   with Light cost and time-to-afford, projected Constants and Constants/hour.
-3. **Big Bang screen**: tuning sliders with budget, Inscribe action, active Scars, and a
-   "What will remain" summary.
+   with Light cost and time-to-afford, live Meaning and projected Constants (no Constants/hour —
+   that is on the Big Bang screen). **Time Flow** control from universe 2.
+3. **Big Bang screen**: tuning sliders with budget, Inscribe action, active Scars, Constants per
+   hour across recent universes, and a "What will remain" summary.
 4. **Invariants**: constellation-shaped tree of inscribed, permanent laws of physics.
-5. **Observatory**: archive of past universes (snapshot, constants, Meaning, Scars, epitaph).
+5. **Observatory**: archive of past universes (snapshot, constants, Meaning, Scars, epitaph);
+   Ashfall grouped by night, each group with its witnessed epitaph.
 6. Settings: notation (exponent / scientific / named), battery saver, notifications, audio,
    Witness (on / faint / clear).
 
@@ -517,21 +596,33 @@ One-hand portrait layout; all buttons in the lower 40 % of the screen.
 
 An ad-free, contemplative game: ads would break the tone (review M6).
 
-- **Free to start**: universes 1–3 are free. The unlock is offered after the 2nd–3rd Heat Death
-  (day 1–2), when universes have shown they differ and the Witness has first "remembered".
-- **One-time unlock — "The Multiverse"** (**€6.99**): the full meta game, Deep Universes, Observatory.
+- **Free tier, gated by stage, not by universe count** (v0.6, review R4). Universes chain
+  automatically (~30–40 on the first day), so a count would end the free tier within ~2 h,
+  mostly while the player is away. Free: stages 1–3 up to and including *Emergence* (the first
+  Mind universe). The unlock is offered on the Big Bang screen when the third Invariant
+  (*Directed Self-Organization*) becomes affordable — simulated day 1.4 (engaged) to 4.8
+  (casual). **Never on the return screen.** Without the unlock, Auto Big Bang keeps running on
+  free rules and Constants keep banking, so nothing is lost by waiting.
+- **One-time unlock — "The Long Dark"** (**€6.99**): every Invariant after *Emergence*, the
+  Braid and beyond, Observatory history, the Letting Go and Afterlight. (Renamed: "Multiverse"
+  named four different things in v0.5.)
 - **Supporter Pack** (€4.99): cosmetic only, plus a hand-written Witness line in the credits.
 - **Seasonal cosmetic universes** (€2.99): palettes, node styles, soundscapes, Heat Death cinematics.
-- **Validation**: a fake-door test in the closed test; if fewer than **4 %** of players who see
-  the offer tap "buy", revisit the model (light F2P with cosmetic-only purchases, still no ads).
-- Never sold: stopping decay, Scar healing, extinction protection, offline time scale.
-- PC/Steam: premium price, same content.
+- **Validation**: a fake-door screen in the closed-test build (the only monetization element
+  there). Fake-door taps overstate purchases by ~2–4×, so the go signal is **≥ 8 % taps**; the
+  real test is soft launch, target **≥ 2.5 % of D7 players buy**. Below that, switch to a
+  cosmetic-only free model (still no ads).
+- **Steam premium** (full game, no unlock) is the planned revenue anchor; with no ads, paid
+  mobile acquisition is not expected to pay back at €6.99.
+- Never sold: stopping decay, Scar healing, extinction protection, offline time scale, Clarity.
 
 ## 10. Retention & live ops
 
 - Local notifications from predicted events ("First life emerged", "Fever approaching",
-  "Heat death in ~1 h"), max 1–2 per day.
-- Daily **Anomaly**: a short seeded universe with Λ ×1.5 and Constants ×1.4 (5.11).
+  "Heat death in ~1 h"), max 1–2 per day. **Never** a "universe ending unshaped" or "you missed
+  …" notification — it would turn attention into an obligation (review R13).
+- Daily **Anomaly**: a small seeded universe with Λ ×1.5 in its own slot, Constants ×1.4 scaled
+  to the current universe size (5.11).
 - Seasonal **Cosmic Events** (e.g. "The Year of Supernovae") with cosmetic rewards.
 - Shared seeds: share a universe's constants with friends and compare epitaphs and Meaning.
 - Later: asynchronous weekly-seed leaderboards (Meaning achieved).
@@ -545,6 +636,11 @@ An ad-free, contemplative game: ads would break the tone (review M6).
 - Offline progress: **step simulation with event detection** (unlocks, Fever Lines, Thread
   fraying, auto-buy), adaptive steps and a CPU budget (< 200 ms on low-end devices). Closed-form
   decay-chain solutions are used only for event-free segments.
+- **Unattended universes are cached outcomes** (review R13): an Ashfall universe depends only on
+  its setup (Invariants, tuning, Scars, size), never on presence. Its result (length, Meaning,
+  Constants, epitaph seed) is computed once per setup and reused, so a multi-day absence costs a
+  table lookup per universe instead of a full simulation (CPython reference: ~0.27 s per
+  simulated day — far over budget on a phone without the cache).
 - Data-driven tiers/Forms/Constants as ScriptableObjects, balance overridable by Remote Config.
 - JSON saves with versioned migrations, cloud save; notifications and IAP per
   `.claude/skills/unity-mobile-idle-platform`.
@@ -554,15 +650,17 @@ An ad-free, contemplative game: ads would break the tone (review M6).
 - One full universe: Order, Stars, Planets, Life; Light economy; Self-Organization.
 - Eras Primordial Light → Age of Worlds → Long Dusk (Red Dwarfs, Black Holes) → Last Light.
 - Weaving: Nebula/Cluster/System/Biosphere Threads, max 3, Tension, fraying (no Knots, no Patterns).
-- Waste Heat with Haze/Fever/Scorch, Heat Scars, Vent Threads.
+- Waste Heat with Haze/Fever/Scorch, Heat Scars, Vent Threads, and the ordinary-arc heat sources
+  (Dusk heat, acceleration heat, tier-skip leak) — so the closed test can measure the Fever target.
 - Heat Death cinematic, Big Bang with 3 tunable constants (G, α, τ), 4 Invariants.
 - The Witness: ~30 lines plus template epitaphs; Observatory with the last universe only.
 - Offline progress + return screen, save/load, notation settings, analytics on the key funnel.
-- Not in MVP: Minds, Knots, Big Rip, Patterns, Multiverse, monetization.
+- Not in MVP: Minds, Knots, Big Rip, Patterns, Braid, Archives, purchases (only the fake-door screen, 9).
 
 **Success criteria for the closed test:** D1 ≥ 40 %, ≥ 50 % of D1 players reach first Heat
-Death, ≥ 60 % of those start a second universe, qualitative feedback that decline "feels
-good / beautiful", ≥ 70 % of players weave at least one Thread per session.
+Death, ≥ 60 % of those *shape* a second universe (start is automatic), ≥ 60 % see Fever in
+week 1, qualitative feedback that decline "feels good / beautiful", ≥ 70 % of players weave at
+least one Thread per session.
 
 ## 13. Risks & mitigations
 
@@ -571,13 +669,16 @@ good / beautiful", ≥ 70 % of players weave at least one Thread per session.
 | Falling numbers feel like losing | Meaning % rises while Order falls; Epoch celebrations; era framing; gorgeous visuals |
 | Two currencies (Order falling, Light) confuse | Order is the clock, never spent directly except as visible sacrifice; Light is the only wallet |
 | Heat system tips into a runaway spiral | Capture penalties only above Fever; offline clamp below Scorch; simulator checks per change |
-| Punishment too rare to matter | Knots and tier-skipping Threads are the designed heat sources (simulated: reckless Knots → Extinction, shortcuts → Haze); playtest target ≥ 60 % see Fever in week 1 |
+| Punishment too rare to matter | Dusk heat in every universe, speed and tier-skip heat, Knots; a lit fuse cannot be dodged; Scars heal only through shaped universes; playtest target ≥ 60 % see Fever in week 1 |
+| Presence becomes a login counter | No flag bonus; Attunement rewards the act with Meaning; the best Ashfall is witnessed on return; no guilt notifications |
+| The meta plays itself | Automation at half strength unless attuned; Meaning rises with the Archives tier; content map (6) |
 | Waste Heat frustrates | Temperature ring, Fever warnings + notification, Witness foreshadowing, cooling tools, Scars heal |
 | Weaving gesture unclear or fiddly | Guided first Thread, snap-to-node, ≥ 44 pt nodes, sequential-select alternative; paper prototype first |
 | Narrator becomes noise | Strict line budget, fades fast, toggle in settings |
 | Exponent-heavy UI hard to read | Exponent-first notation, color-coded tiers, onboarding tooltips |
 | Balance across wildly different constants | Headless bot-run tests for every constants preset |
-| Premium-unlock model limits revenue | Strong free first universe, Steam premium version, cosmetics; revisit after closed test |
+| Premium-unlock model limits revenue | Stage-gated free tier, Steam premium as anchor, cosmetics; real-purchase test in soft launch (≥ 2.5 % of D7) |
+| Scope creep | MVP fixed (12); soft launch adds only Minds, Knots, Patterns, unlock, cloud save; Braid, Archives, Challenges, Anomaly, the Letting Go and Afterlight are post-launch updates |
 
 ## 14. Roadmap (high level)
 
@@ -586,8 +687,11 @@ good / beautiful", ≥ 70 % of players weave at least one Thread per session.
    simulator to EditMode tests. Key question: *is shaping a decline fun minute to minute?*
 3. **Vertical slice (8–10 weeks)**: MVP scope above, art/audio target quality.
 4. **Closed test (4 weeks)**: Android, analytics funnel, tune pacing.
-5. **Soft launch (8 weeks)**: Minds, Knots, Patterns, unlock purchase, cloud save.
+5. **Soft launch (8 weeks)**: Minds, Knots, Patterns, unlock purchase, cloud save — nothing else
+   (review R14).
 6. **Global launch** + live ops cadence; Steam version.
+7. **Post-launch updates**: Braid and Archives, Daily Anomaly, Challenges, the Letting Go and
+   Afterlight — each with its simulator check before content work starts.
 
 ## 15. Decisions log
 
@@ -596,6 +700,27 @@ good / beautiful", ≥ 70 % of players weave at least one Thread per session.
 - **Reset vs. persist**: explicit split; tuning resets, inscribed Invariants and Scars persist (5.11, 5.12).
 - **Narrative**: a faint narrator, the Witness, growing clearer with memory (5.13).
 - **Final goal**: bring the Cosmos to rest (= Witness Clarity 100 %), then the opt-in Letting Go; Afterlight endless (5.14).
+- **v0.6 (fixes for the v0.5 independent review, simulated)**:
+  - R1 yardstick: Meaning is the live yardstick, Constants/h only on the Big Bang screen; Constants ∝ Meaning^1.5;
+    Nebula acceleration heats (+0.06) and dilutes capture; Time Flow lets present players run at the away speed.
+  - R2 presence: the ×1.75 witnessing flag is removed. A universe the player wove in is *shaped* and *attuned*
+    (automation weaves and knots like the player; unattended Self-Weaving runs at half strength); the best
+    Ashfall universe is witnessed on every return.
+  - R3 heat: Dusk heat in every universe; a fuse lit while present burns on; Scars heal only through clean
+    shaped universes; ordinary-arc heat sources join the MVP.
+  - R4 business: stage-gated free tier (through *Emergence*), offer on the Big Bang screen only; product renamed
+    *The Long Dark*, Invariant renamed *Braid*; the Multiverse-reset column replaced by Afterlight; fake door
+    ≥ 8 % taps, real purchase ≥ 2.5 % of D7 in soft launch; Steam as revenue anchor.
+  - R5 late content: Archives is a real fifth tier (+11 % late Meaning); Clarity soft caps replaced by reveal
+    points; weeks 2–16 content map.
+  - R6 simulator: journey starts at install, 15 % missed check-ins plus one missed day a week; every profile
+    checked with margins; `--meta` retired; Cosmos rate labelled as calibration.
+  - R7 Anomaly: own slot, reward scaled to the current universe size (~3–4 % of daily Constants).
+  - R8 Weaving: Resonance modelled (+35 % per extra tier); Weaving's gain is now all quality.
+  - R9–R14: numbers refreshed; Archives contradiction resolved; reset matrix completed; Witness legibility tied
+    to Clarity, 150+ epitaph fragments; cached Ashfall outcomes; no guilt notifications; scope fence.
+  - Tuning found along the way: *Directed Self-Organization* costs 700 (was 1500), so casual players are not
+    stuck with near-empty away universes for a week (casual week-1 Meaning 11 % → 36 %).
 - **v0.5 (answers to the v0.4 open questions, simulated)**:
   - Universe flood: universes grow with each Invariant (size 1 + 0.25 n) → ~18 universes/day late; Ashfall summary.
   - Attention: witnessed universes earn Constants ×1.75. The first proposal (+25 %) was measured at
@@ -628,11 +753,15 @@ good / beautiful", ≥ 70 % of players weave at least one Thread per session.
 
 ## 16. Open questions
 
-- **Not yet in the simulator**: Deep-Universe tiers, Archives as a tier, Vents, Black Holes, the
-  comet, Supernovae, Challenge universes, Conservation of Memory, the Letting Go itself.
-- **Witnessing bonus feel**: ×1.75 is strong; playtest that absent players do not feel punished
-  (communicate it as a gift for looking, never as a penalty for leaving).
-- **Fever exposure**: verify the ≥ 60 % week-1 target in the closed test; fallback Fever Line 0.45.
-- **Monetization**: fake-door result decides between the premium unlock and a cosmetic-only F2P variant.
-- **Ashfall presentation**: how many unwitnessed universes can one line summarize before it feels
-  like loss? Prototype the return screen with 1, 6 and 20 universes.
+- **Not yet in the simulator**: Challenge universes, the late constants (*Dimensions*, *Arrow of
+  Time*), Vents, Black Holes, the comet and Supernovae as mechanics, event windows for Weaving,
+  *Conservation of Memory*, *Annealing*, the Letting Go and Afterlight.
+- **Weaving feel**: one Thread per ~1.5–3 min — does it feel like play? (paper prototype).
+- **Heat exposure**: the simulated steady player sees Fever in only 1–2 week-1 universes. Verify the
+  ≥ 60 % target in the closed test; raise Dusk heat first if it misses.
+- **Day-0 flood**: ~30–40 short universes on the first day. Prototype the Ashfall return screen
+  with 1, 6 and 20 universes; consider a slower Auto Big Bang before the first Invariant.
+- **Monetization**: the fake-door and soft-launch results decide between the premium unlock and a
+  cosmetic-only free model.
+- **Casual finale at week 15** is close to the 16-week horizon with realistic attendance; watch
+  the real casual curve in soft launch.

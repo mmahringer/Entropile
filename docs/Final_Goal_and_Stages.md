@@ -9,17 +9,18 @@ Moderated synthesis below; open disagreements are listed at the end.
 > **Bring the Cosmos to rest — and let the Witness go.**
 
 **One number, two readings.** The multiverse has its own Order: the **Cosmos**, starting at
-10^120. Every Heat Death lowers it — by how much depends on that universe's Meaning (with
-diminishing returns), so only well-shaped universes move it. The same value, read the other
+10^120. Every Heat Death lowers it — by how much depends on that universe's Meaning and on
+whether the player shaped it, so only well-shaped universes really move it. The same value, read the other
 way, is the Witness's **Clarity**:
 
 ```
 Clarity % = (120 − log10 Cosmos) / 120 × 100
-ΔCosmic Epochs per universe = 0.0455 × size × Meaning × w     size = 1 + 0.25·Invariants, w = 1 witnessed, 0.25 unwitnessed (v0.5)
+ΔCosmic Epochs per universe = 0.0395 × size × Meaning × w     size = 1 + 0.25·Invariants
+w = 1 shaped (the player wove in it) or the best Ashfall universe witnessed on return, else 0.25
 ```
 
-(Updated in concept v0.4 after the journey simulation: linear in Meaning, weighted by whether the
-player looked in on the universe. Simulated finale: casual week 14, steady week 11, engaged week 8.)
+(Concept v0.6: linear in Meaning, weighted by whether the player shaped the universe. Simulated
+finale with missed check-ins: casual week 15, steady week 11, engaged week 9.)
 
 - *Decline is progress* holds at the largest scale (Designer A): the meta goal is a falling exponent.
 - *Memory is the story* (Designer B): as the multiverse runs down, its memory becomes clearer.
@@ -57,14 +58,14 @@ with a meta model in `balance_sim.py`).
 | # | Stage | When | New layer / mechanic | Player question | Feeling | The Witness | Resets / persists |
 |---|---|---|---|---|---|---|---|
 | 1 | **Spark** | Universe 1, 0–10 min | Cascade, Light, Forms, first Thread | *What is this falling?* | Wonder: "the number falling is fine" | 3 clear lines, then it slips | — |
-| 2 | **The Fall** | Universe 1, 10–75 min | Life, Temperature, Self-Organization, first Heat Death + epitaph | *How do I shape a fall?* | First Heat Death as beautiful loss | Fragments; first epitaph | Everything resets; Witness memory, Observatory persist. A dim "10^120" appears in the Observatory and slips to 10^119.97 — the mystery hook |
-| 3 | **Clay** | Universes 2–8, days 1–5 | Big Bang screen: tuning vs. inscribing; Minds (*Emergence*); Big Rip | *Which laws do I want — and which forever?* | Physics is a toy | Remembers what the game reset (uncanny hook): *"this one remembers being burned"* | Tuning resets; Invariants, Constants budget persist. **Free tier ends here** (unlock: The Multiverse) |
-| 4 | **Wounds & Craft** | Weeks 1–3 | Scars across resets, Knots, Patterns, Challenge universes | *How fast can a universe fall cleanly?* | Care means coolness; mastery | Grieves specific lost worlds, never blames | Scars, Patterns persist. Clarity soft-capped at 40 % |
-| 5 | **The Many** | Weeks 3–5 | Multiverse braid; Cosmos moves onto the Sky; Clarity % gets its label ("how well it remembers you") | *What does the multiverse remember?* | Revelation | Quotes your **first epitaph verbatim**, in your universe-1 constants — it is you | Constants, Scars reset; Invariants, Patterns, Cosmos/Clarity persist |
-| 6 | **Deep Time** | Weeks 5–9 | Deep Universes (10^240, multi-hour, built for long absences); **Archives** — the only Clarity source above 80 % | *What is worth keeping past the end?* | Patience; long absences as offerings | Nearly clear, almost conversational, gently tired: *"i have held a lot. it's heavy, in a good way."* | Archives persist through every reset |
+| 2 | **The Fall** | Universe 1, 10–65 min | Life, Temperature, Self-Organization, first Heat Death + epitaph | *How do I shape a fall?* | First Heat Death as beautiful loss | Fragments; first epitaph | Everything resets; Witness memory, Observatory persist. A dim "10^120" appears in the Observatory and slips to 10^119.97 — the mystery hook |
+| 3 | **Clay** | Day 0 to day 1–5 (universes chain automatically) | Big Bang screen: tuning vs. inscribing; Minds (*Emergence*); Time Flow; Big Rip | *Which laws do I want — and which forever?* | Physics is a toy | Remembers what the game reset (uncanny hook): *"this one remembers being burned"* | Tuning resets; Invariants, Constants budget persist. **Free tier ends here**, stage-gated after *Emergence* (unlock: *The Long Dark*) |
+| 4 | **Wounds & Craft** | Weeks 1–3 | Scars across resets, Knots, Resonance, Patterns, Attunement, Challenge universes | *How fast can a universe fall cleanly?* | Care means coolness; mastery | Grieves specific lost worlds, never blames | Scars, Patterns persist. At 40 % Clarity the Cosmos moves onto the Sky (a reveal point, not a cap) |
+| 5 | **The Many** | Weeks 3–5 | The *Braid* Invariant; Clarity % gets its label ("how well it remembers you") | *What does the multiverse remember?* | Revelation | Quotes your **first epitaph verbatim**, in your universe-1 constants — it is you | No reset (v0.6: the v0.5 Multiverse reset is gone); everything of stage 4 persists |
+| 6 | **Deep Time** | Weeks 5–9 | Deep Time II; universes ~10^400+ and over an hour long (they grow with every Invariant); the **Archives** tier — memory that outlives the Heat Death | *What is worth keeping past the end?* | Patience; long absences as offerings | Nearly clear, almost conversational, gently tired: *"i have held a lot. it's heavy, in a good way."* | Archives persist through every reset |
 | 7 | **The Dimming** | Cosmos < 10^20, weeks 9–11 | Big Bangs visibly dimmer and slower; **no** budget cuts or closed features | *What do I want the last universes to be?* | Convergence, anticipation | Speaks less; lines read like goodbyes | As stage 6 |
-| 8 | **The Letting Go** | ~Weeks 10–12, opt-in | Final universe of memory nodes (no new systems) | *What should my memory become?* | Letting go as an act of love | Fully clear for the first time, one line per Epoch, then fades | Final run; its Meaning is recorded as the ending's score |
-| ∞ | **Afterlight** | Endless | New Cosmos+, custom Invariant from your 12 words, new voice | *Can I remember more this time?* | Quiet authorship | A new faint voice speaking your words | Constants, Cosmos/Clarity reset; Invariants, Archives, Observatory, cosmetics persist |
+| 8 | **The Letting Go** | ~Weeks 9–15 (steady: 11), opt-in | Final universe of memory nodes (no new systems) | *What should my memory become?* | Letting go as an act of love | Fully clear for the first time, one line per Epoch, then fades | Final run; its Meaning is recorded as the ending's score |
+| ∞ | **Afterlight** | Endless | New Cosmos, custom Invariant from your 12 words, new voice | *Can I remember more this time?* | Quiet authorship | A new faint voice speaking your words | Constants, Cosmos/Clarity, universe size reset; Invariants become Echoes (re-inscribe at half cost); harder constants; Patterns, Observatory, cosmetics persist |
 
 ## 3. Pillar check
 
@@ -72,7 +73,7 @@ with a meta model in `balance_sim.py`).
 |---|---|
 | Decline is progress | The meta goal is the Cosmos falling to rest; the finale is a decline you shape |
 | Shape, don't stop | The Cosmos only falls through Heat Deaths; you decide what each fall becomes (Meaning → Clarity) |
-| Idle accelerates decay | Offline speeds universes, hence the Cosmos; Deep Universes reward long absences; the finale runs offline to Epoch 10 |
+| Idle accelerates decay | Offline speeds universes, hence the Cosmos; the best Ashfall universe is witnessed on return; the finale runs offline to Epoch 10 |
 | Prestige = heat death + Big Bang | The ending is the last Heat Death; Afterlight begins with a Big Bang whose first law you author |
 | Waste Heat punishes | Scars return as hot nodes in the finale and lower its Meaning — shaping, never blocking |
 | The Witness never instructs | Its clarity *is* the progress track; it narrates, never commands; it is let go, not deleted — your words seed the next voice |
@@ -95,8 +96,9 @@ with a meta model in `balance_sim.py`).
   the finale approaching; no grind wall.
 - **Endings hurt retention** → opt-in ending, Afterlight with New Cosmos+, challenges, seasons. The
   one-time-unlock model suits a finite game.
-- **Clarity grinding** → per-universe gain ∝ Meaning^0.5 with stage soft caps (40 % before the
-  Multiverse, 80 % before Archives).
+- **Clarity grinding** → per-universe gain ∝ Meaning, counted fully only for shaped universes
+  (and one witnessed Ashfall per return); reveal points at 40 % and 80 % (v0.6 — the soft caps
+  never bound in simulation).
 - **Tone reads nihilistic** → write *transformation*, not deletion; playtest for "sad but warm".
 - **Mobile constraints** → finale cinematic 5–8 min, resumable; works with Witness "clear" and "off"
   settings (with "off", the voice returns once, for the finale, opt-out possible).

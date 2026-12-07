@@ -46,9 +46,11 @@ IAP (com.unity.purchasing):
 - Avoid pay-to-skip pressure that breaks the pacing the game is built around.
 - Validate receipts (server or Unity IAP validator); restore purchases button on iOS.
 
-Entropile (concept v0.2): **no ads**. Free to start + one-time "Multiverse" unlock (Unity IAP
-non-consumable, with restore) + cosmetic packs. Never sell stopping decay, Scar healing,
-extinction protection or offline time scale.
+Entropile (concept v0.6): **no ads**. Free through stage 3 (stage-gated, not by universe count)
++ one-time "The Long Dark" unlock (Unity IAP non-consumable, with restore), offered on the Big
+Bang screen only, never on the return screen + cosmetic packs. Never sell stopping decay, Scar
+healing, extinction protection, offline time scale or Clarity. Notifications: never "you missed
+…" or "universe ending unshaped".
 
 ## 4. Analytics (minimal useful event set)
 

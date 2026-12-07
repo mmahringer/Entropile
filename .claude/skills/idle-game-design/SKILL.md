@@ -116,18 +116,22 @@ designing for it (full concept: `docs/Entropile_Concept.md`):
 - **Every Epoch must be shaped again.** Tiers live on Epoch timescales and Forms age, so the
   cascade never coasts on old stock; late decisions must keep moving Meaning.
 - **Every Epoch counts equally.** Light, Meaning and Temperature are shares of the current
-  flux, never absolute amounts. The objective is Meaning per universe and Constants per hour.
-- **Light is the only wallet.** Forms cost Light (gate) plus a small sacrifice of the paying
-  stock (theme). New spendables need a strong reason.
+  flux, never absolute amounts. Meaning is the live yardstick; Constants (∝ Meaning^1.5) per
+  hour is shown only on the Big Bang screen, so quality always beats speed.
+- **Light is the only wallet.** Forms cost Light; the "sacrifice" of a Nebula is presentation
+  only. New spendables need a strong reason.
+- **Reward acts, not logins.** Presence pays through what the player does (a shaped, attuned
+  universe), never through a flag for opening the app; no "you missed …" notifications.
 - **No tapping for progress.** Active play is *Weaving* — drawing Threads between structures
   that accelerate and direct decay. New active mechanics should be deliberate gestures or
   decisions (few per session), never tap-spam.
-- **Waste Heat punishes, but fairly.** Temperature = smoothed waste share of current flux;
-  Fever Lines (Haze/Fever/Scorch/Boil) cause escalating penalties incl. Extinction Events.
-  Always telegraph a line before it is crossed, always offer a cooling tool, never cause an
-  Extinction while the player is away, never monetize protection from it.
+- **Waste Heat punishes, but fairly.** Temperature = smoothed waste share + Knot, Thread and
+  Dusk heat; Fever Lines (Haze/Fever/Scorch) cause escalating penalties incl. Extinction Events.
+  Heat must appear in the ordinary arc, not only for experts. Always telegraph a line before it
+  is crossed, always offer a cooling tool, never *light* a Scorch fuse while the player is away
+  (a fuse they saw lit burns on), never monetize protection from it.
 - **Be explicit about reset vs. persist.** Every new element must be classified in the
-  concept's reset matrix (§5.12): resets at Heat Death, resets at Multiverse, or never.
+  concept's reset matrix (§5.12): resets at Heat Death, resets at Afterlight, or never.
   Persisting things can be gifts (Invariants, Patterns) or wounds (Heat Scars).
 - **The Witness stays faint.** Narrator lines: ≤ 12 words, lowercase, no exclamation marks,
   never instructions, max ~1 line / 3 min, remembers past universes. Legibility grows with
