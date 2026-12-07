@@ -14,6 +14,13 @@ starts (grey box, roadmap phase 3).
    newest with GameCI images); accept Hub's version prompt.
 3. Press Play in any scene: `GameRoot` starts itself.
 
+If it still opens in Safe Mode, check that Unity opened the repository's project:
+- the Unity Hub entry must point at `<your clone>/unity/Entropile` (not a project Hub created);
+- `Packages/manifest.json` there must list `com.unity.test-framework` (Unity's Project window then
+  shows "Test Framework" under Packages, not only "Multiplayer Center");
+- `git log -1` in the clone shows the latest merge.
+Then close Unity, delete `unity/Entropile/Library` and reopen.
+
 The test assemblies compile only when the Unity Test Framework package is installed
 (`versionDefines` in their asmdefs), so a missing package never puts the project in Safe Mode.
 Commit what Unity generates on first open (`.meta` files, `ProjectSettings/*`,
