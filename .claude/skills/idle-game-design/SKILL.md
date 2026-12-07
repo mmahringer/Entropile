@@ -113,13 +113,17 @@ designing for it (full concept: `docs/Entropile_Concept.md`):
 - **Idle accelerates decay.** Leaving the game is a deliberate act: "set the shape,
   then let it fall." Offline must still be rewarding when the shape is decent.
 - **Heat death = prestige.** It must feel like a beautiful ending, not a game over.
+- **Every Epoch counts equally.** Light, Meaning and Temperature are shares of the current
+  flux, never absolute amounts. The objective is Meaning per universe and Constants per hour.
+- **Light is the only wallet.** Forms cost Light (gate) plus a small sacrifice of the paying
+  stock (theme). New spendables need a strong reason.
 - **No tapping for progress.** Active play is *Weaving* — drawing Threads between structures
   that accelerate and direct decay. New active mechanics should be deliberate gestures or
   decisions (few per session), never tap-spam.
-- **Waste Heat punishes, but fairly.** Uncaptured flux raises Temperature; Fever Lines
-  (Haze/Fever/Scorch/Boil) cause escalating penalties incl. Extinction Events. Always
-  telegraph a line before it is crossed and always offer a cooling tool. Never monetize
-  protection from it.
+- **Waste Heat punishes, but fairly.** Temperature = smoothed waste share of current flux;
+  Fever Lines (Haze/Fever/Scorch/Boil) cause escalating penalties incl. Extinction Events.
+  Always telegraph a line before it is crossed, always offer a cooling tool, never cause an
+  Extinction while the player is away, never monetize protection from it.
 - **Be explicit about reset vs. persist.** Every new element must be classified in the
   concept's reset matrix (§5.11): resets at Heat Death, resets at Multiverse, or never.
   Persisting things can be gifts (Invariants, Patterns) or wounds (Heat Scars).

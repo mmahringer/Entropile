@@ -137,9 +137,10 @@ If values stay below 1e300 a plain `double` is fine; prefer it for simplicity wh
 - On resume/boot: `offline = clamp(now - lastSaveUtc, 0, maxOffline)`.
 - Detect clock tampering: if `now < lastSaveUtc - tolerance`, grant 0 and keep the old
   timestamp; optionally validate against server/NTP time when online.
-- Apply offline time via **closed forms** where available (Bateman chain, see math skill),
-  else call `Simulation.Tick` with coarse steps (e.g. 10–60 s sub-steps, adaptive for
-  fast λ). Cap the CPU budget (< 200 ms on low-end); show a "while you were away" screen
+- Apply offline time via **step simulation with event detection** (unlocks, Fever Lines,
+  Thread fraying, auto-buy) using coarse adaptive sub-steps (10–60 s, smaller near events);
+  use closed forms (Bateman chain, see math skill) only for event-free, linear segments.
+  Entropile: while offline, clamp Temperature just below Scorch and disable Fever fraying. Cap the CPU budget (< 200 ms on low-end); show a "while you were away" screen
   that animates the result instead of real-time replay.
 - Entropile: offline time runs at an accelerated rate (`offlineTimeScale`) — apply that
   multiplier before simulating, and record a summary (epochs passed, peak life, echo gained)

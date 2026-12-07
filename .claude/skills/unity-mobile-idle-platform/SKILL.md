@@ -46,9 +46,9 @@ IAP (com.unity.purchasing):
 - Avoid pay-to-skip pressure that breaks the pacing the game is built around.
 - Validate receipts (server or Unity IAP validator); restore purchases button on iOS.
 
-Entropile tone: monetization should be **cosmetic, comfort, and reverent** — palettes for the
-universe, soundscapes, an "Observatory" archive of past universes, ad-free. No monetized
-"stop the decay" — that contradicts the core fantasy.
+Entropile (concept v0.2): **no ads**. Free to start + one-time "Multiverse" unlock (Unity IAP
+non-consumable, with restore) + cosmetic packs. Never sell stopping decay, Scar healing,
+extinction protection or offline time scale.
 
 ## 4. Analytics (minimal useful event set)
 

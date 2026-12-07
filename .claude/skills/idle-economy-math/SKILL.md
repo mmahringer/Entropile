@@ -107,13 +107,24 @@ decaying stock: `∫0^t S0 e^(-λτ) dτ = S0 (1 - e^(-λt)) / λ`.
 Use `scripts/balance_sim.py` (in this skill folder) to simulate a run and print milestones:
 
 ```bash
-python3 .claude/skills/idle-economy-math/scripts/balance_sim.py --hours 6 --dt 1
+python3 .claude/skills/idle-economy-math/scripts/balance_sim.py            # all policies
+python3 .claude/skills/idle-economy-math/scripts/balance_sim.py --policy active --verbose
 ```
 
-It models a decay cascade (Order → Stars → Planets → Life) with a greedy purchase AI and
-reports time to each epoch, peak of each tier, and the prestige reward at heat death.
-Edit the `CONFIG` dict at the top to tune. Treat output as relative guidance: run it before
-and after a change and compare.
+It models Entropile's concept v0.2: the Order → Stars → Planets → Life cascade, the Light
+currency (purchase gate), Forms with Light cost + stock sacrifice, Temperature (smoothed waste
+share) with Fever Lines and Extinctions, Weaving, Self-Organization auto-buy, offline ×2 with
+the below-Scorch clamp, Meaning and Constants. Three player policies: `active` (checks every
+60 s, weaves), `casual` (every 15 min, weaves), `idle` (every 2 h, never weaves). Targets are
+listed in the script docstring. Edit the `C` dict to tune; compare outputs before/after a change.
+
+Lessons from tuning it (keep in mind for decay economies):
+- **Measure in shares of current flux, not absolute amounts.** With exponential decay ~90 % of
+  all energy is released in the first Epoch; absolute scores make the rest of the run irrelevant.
+- **Fraction-of-stock prices alone never gate.** Use a flow currency for the "wait → buy" rhythm.
+- **Heat → less capture → more heat is a cliff.** Start continuous penalties late (Fever), clamp
+  offline, and re-run the policy comparison after every change.
+- **Offline time scale > 1 makes check-in play beat constant play** per hour — intended here.
 
 Balancing workflow:
 1. Fix target timings (see `idle-game-design` §2).
