@@ -30,6 +30,7 @@ namespace Entropile.Meta.Save
             var m = new JsonObject();
             m["budget"] = g.Meta.Budget;
             m["inscribed"] = Strings(g.Meta.Inscribed);
+            m["queued"] = g.Meta.Queued;
             m["echoes"] = Strings(g.Meta.Echoes);
             m["scars"] = g.Meta.Scars;
             m["last_heal_day"] = g.Meta.LastHealDay;
@@ -81,6 +82,7 @@ namespace Entropile.Meta.Save
             var m = o.Obj("meta");
             g.Meta.Budget = m.Num("budget");
             g.Meta.Inscribed = StringList(m.Arr("inscribed"));
+            g.Meta.Queued = m.Has("queued") ? (string)m["queued"] : null;
             g.Meta.Echoes = StringList(m.Arr("echoes"));
             g.Meta.Scars = m.Int("scars");
             g.Meta.LastHealDay = m.Int("last_heal_day");

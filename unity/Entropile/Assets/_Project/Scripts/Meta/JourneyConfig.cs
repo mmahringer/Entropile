@@ -23,6 +23,11 @@ namespace Entropile.Meta
         NextCheckin,
         /// <summary>Only at a Heat Death the player watches.</summary>
         PresentBigBang,
+        /// <summary>
+        /// The game's rule (Martin, 2026-12-07): the player inscribes at a check-in and queues the next
+        /// Invariant; while away only the queued one is inscribed, once the budget covers it.
+        /// </summary>
+        Queued,
     }
 
     public sealed class InvariantDef
@@ -72,7 +77,7 @@ namespace Entropile.Meta
                 CosmosC2 = j.Num("cosmos_c2"),
                 InstallT = j.Num("install_t"),
                 TuningSteps = j.Has("tuning_steps") ? ParseTuning(j.Str("tuning_steps")) : TuningSteps.Tenths,
-                Inscribe = j.Has("inscribe") ? ParseInscribe(j.Str("inscribe")) : InscribeRule.Auto,
+                Inscribe = j.Has("inscribe") ? ParseInscribe(j.Str("inscribe")) : InscribeRule.Auto,   // balance.json: queued
             };
             foreach (JsonObject inv in j.Arr("invariants"))
                 c.Invariants.Add(new InvariantDef { Name = inv.Str("name"), Cost = inv.Num("cost"), Effect = inv.Obj("effect") });
@@ -103,7 +108,7 @@ namespace Entropile.Meta
 
         public static InscribeRule ParseInscribe(string s) =>
             s == "auto" ? InscribeRule.Auto : s == "next_checkin" ? InscribeRule.NextCheckin
-            : s == "present_big_bang" ? InscribeRule.PresentBigBang : throw new FormatException($"inscribe '{s}'");
+            : s == "present_big_bang" ? InscribeRule.PresentBigBang : s == "queued" ? InscribeRule.Queued : throw new FormatException($"inscribe '{s}'");
 
         public InvariantDef Invariant(string name) => Invariants.Find(i => i.Name == name)
             ?? throw new KeyNotFoundException($"Invariant '{name}'");

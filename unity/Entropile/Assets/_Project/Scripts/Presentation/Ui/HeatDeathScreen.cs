@@ -15,6 +15,8 @@ namespace Entropile.Presentation.Ui
         public readonly VisualElement Root = new VisualElement();
         public Action BigBang;
         public Func<string, bool> Inscribe;
+        /// <summary>Queue an Invariant to be inscribed while away once affordable (null clears).</summary>
+        public Func<string, bool> Queue;
         public Action OfferTapped;
 
         readonly Label _title = new Label("heat death"), _epitaph = new Label(), _meaning = new Label(), _budget = new Label();
@@ -85,11 +87,25 @@ namespace Entropile.Presentation.Ui
                 }
                 else
                 {
-                    var b = new Button { text = NumberFormatter.ShortNumber(inv.Cost) };
-                    b.AddToClassList("buy");
                     string n = inv.Name;
-                    b.SetEnabled(s.State.Budget >= inv.Cost && s.State.Inscribed.Count < s.Rules.InscribeLimit(s.State));
-                    b.clicked += () => { if (Inscribe?.Invoke(n) == true) Rebuild(); };
+                    bool room = s.State.Inscribed.Count < s.Rules.InscribeLimit(s.State);
+                    double cost = inv.Cost * s.Rules.CostMult(s.State);
+                    var b = new Button();
+                    b.AddToClassList("buy");
+                    if (room && s.State.Budget >= cost)
+                    {
+                        b.text = NumberFormatter.ShortNumber(cost);
+                        b.clicked += () => { if (Inscribe?.Invoke(n) == true) Rebuild(); };
+                    }
+                    else
+                    {
+                        // not affordable yet: queue it, and it is inscribed while you are away once it is
+                        bool queued = s.State.Queued == n;
+                        b.text = queued ? "next · " + NumberFormatter.ShortNumber(cost) : NumberFormatter.ShortNumber(cost);
+                        card.EnableInClassList("invariant--queued", queued);
+                        b.SetEnabled(room || queued);
+                        b.clicked += () => { if (Queue?.Invoke(queued ? null : n) == true) Rebuild(); };
+                    }
                     card.Add(b);
                 }
                 _list.Add(card);

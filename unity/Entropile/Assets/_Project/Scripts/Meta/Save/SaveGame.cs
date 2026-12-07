@@ -36,6 +36,7 @@ namespace Entropile.Meta.Save
         {
             public double Budget;
             public List<string> Inscribed = new List<string>();
+            public string Queued;                       // resets with the Invariants (Afterlight)
             public List<string> Echoes = new List<string>();    // Invariants of earlier Cosmoi (half cost)
             public int Scars;
             public int LastHealDay = -1;
@@ -83,7 +84,7 @@ namespace Entropile.Meta.Save
 
         public void CaptureJourney(JourneyState s, AshfallCache cache)
         {
-            Meta.Budget = s.Budget; Meta.Inscribed = new List<string>(s.Inscribed); Meta.Scars = s.Scars;
+            Meta.Budget = s.Budget; Meta.Inscribed = new List<string>(s.Inscribed); Meta.Queued = s.Queued; Meta.Scars = s.Scars;
             Meta.LastHealDay = s.LastHealDay; Meta.PrevMeaning = s.PrevMeaning; Meta.Dimension = s.Dimension;
             Meta.Paid = s.Paid; Meta.OfferOk = s.OfferOk;
             Meta.Ashfall = new Dictionary<string, AshfallCache.Outcome>();
@@ -98,7 +99,7 @@ namespace Entropile.Meta.Save
             return new JourneyState
             {
                 Cosmos = Cosmos.Cosmos, Paid = Meta.Paid, OfferOk = Meta.OfferOk, Budget = Meta.Budget,
-                Inscribed = new List<string>(Meta.Inscribed), Scars = Meta.Scars, LastHealDay = Meta.LastHealDay,
+                Inscribed = new List<string>(Meta.Inscribed), Queued = Meta.Queued, Scars = Meta.Scars, LastHealDay = Meta.LastHealDay,
                 PrevMeaning = Meta.PrevMeaning, Dimension = Meta.Dimension, Universes = new List<UniverseRecord>(Cosmos.Universes),
             };
         }

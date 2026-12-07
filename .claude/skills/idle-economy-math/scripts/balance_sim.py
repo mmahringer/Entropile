@@ -735,7 +735,10 @@ INSTALL_T = _J["install_t"]
 #     doubling, so Auto Big Bang setups repeat and the Ashfall cache hits (Q1 proposal)
 #   inscribe "auto": inscribes at every Heat Death, also while away (v0.8 journey);
 #     "next_checkin": only if the player opened the game during that universe (Q2 proposal);
-#     "present_big_bang": only at a Heat Death the player watches
+#     "present_big_bang": only at a Heat Death the player watches;
+#     "queued": the game's rule (Martin, 2026-12-07): at a check-in the player inscribes what they
+#     can afford and queues the next Invariant; while away only the queued one is inscribed, once
+#     the budget covers it
 TUNING_STEPS = _J.get("tuning_steps", "tenths")
 INSCRIBE = _J.get("inscribe", "auto")                   # the journey starts at the first session (08:00 on day 0)
 AFTERLIGHT = _J["afterlight"]
@@ -837,6 +840,7 @@ def simulate_journey(profile="steady", days=112, dt_away=5.0, paid=True, cosmos=
     offer = None
     presence.state["brief_open"] = BRIEF_UNLOCK is None
     budget, inscribed, scars, T = 0.0, [], 0, float(INSTALL_T)
+    queued = None                             # Q2 "queued": the Invariant the player picked to come next
     records, log, briefs = [], [], []
     last_heal_day, prev_meaning, done_brief = -1, 0.0, set()
     cost_mult = AFTERLIGHT["cost_mult"] if cosmos == 2 else 1.0
@@ -878,8 +882,16 @@ def simulate_journey(profile="steady", days=112, dt_away=5.0, paid=True, cosmos=
         if offer is None and len(inscribed) >= FREE_INVARIANTS and offer_ok \
                 and budget >= JOURNEY_INVARIANTS[FREE_INVARIANTS][1] * cost_mult:
             offer = (day, presence.attended_until(T))      # the day the unlock is offered
-        may_inscribe = (INSCRIBE == "auto" or (INSCRIBE == "next_checkin" and saw_app)
+        may_inscribe = (INSCRIBE == "auto" or (INSCRIBE in ("next_checkin", "queued") and saw_app)
                         or (INSCRIBE == "present_big_bang" and presence(T - 30)))
+        if INSCRIBE == "queued" and not saw_app and queued is not None:
+            qi = next(i for i, inv in enumerate(JOURNEY_INVARIANTS) if inv[0] == queued)
+            qc = JOURNEY_INVARIANTS[qi][1] * cost_mult
+            if qi < limit and budget >= qc:
+                inscribed.append(queued)
+                budget -= qc
+                log.append((day, queued))
+                queued = None
         for name, c, _ in JOURNEY_INVARIANTS[:limit] if may_inscribe else ():
             if name not in inscribed and budget >= c * cost_mult:
                 inscribed.append(name)
@@ -887,6 +899,8 @@ def simulate_journey(profile="steady", days=112, dt_away=5.0, paid=True, cosmos=
                 log.append((day, name))
             if name not in inscribed:
                 break
+        if INSCRIBE == "queued" and saw_app:     # the player queues the next one at every check-in
+            queued = next((n for n, _, _ in JOURNEY_INVARIANTS if n not in inscribed), None)
         if BRIEF_UNLOCK is not None and BRIEF_UNLOCK in inscribed:
             presence.state["brief_open"] = True
         prev_meaning = r["meaning"]
@@ -1109,7 +1123,7 @@ def main():
     ap.add_argument("--beats", action="store_true",
                     help="PROVISIONAL rules for Supernovae, Vents, the comet and Black Holes (Q3)")
     ap.add_argument("--tuning-steps", choices=("tenths", "whole"), help="Q1 option (default: balance.json)")
-    ap.add_argument("--inscribe", choices=("auto", "next_checkin", "present_big_bang"),
+    ap.add_argument("--inscribe", choices=("auto", "next_checkin", "present_big_bang", "queued"),
                     help="Q2 option (default: balance.json)")
     a = ap.parse_args()
     global TUNING_STEPS, INSCRIBE

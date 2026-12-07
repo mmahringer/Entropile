@@ -349,6 +349,21 @@
       "tuning_steps": "tenths",
       "inscribe": "auto",
       "cosmos": 2
+    },
+    {
+      "name": "journey_casual_queued",
+      "profile": "casual",
+      "days": 8,
+      "tuning_steps": "tenths",
+      "inscribe": "queued",
+      "seed_k": 1
+    },
+    {
+      "name": "journey_steady_queued",
+      "profile": "steady",
+      "days": 6,
+      "tuning_steps": "tenths",
+      "inscribe": "queued"
     }
   ]
 }

@@ -14,6 +14,7 @@ namespace Entropile.Meta
         public bool OfferOk;                   // the unlock has been offered (O5)
         public double Budget;                  // uninscribed Constants (the tuning budget)
         public List<string> Inscribed = new List<string>();
+        public string Queued;                  // the Invariant the player picked to come next (null = none)
         public int Scars;
         public int LastHealDay = -1;
         public double PrevMeaning;

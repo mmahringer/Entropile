@@ -219,7 +219,9 @@ Two implementation details the concept leaves open:
 - **Inscribing while away.** The journey simulation inscribes Invariants automatically while the
   player is away; in the game inscribing is a decision on the Big Bang screen. The game must not
   auto-inscribe, and the simulator should model "inscribe at the next check-in" to keep its dates
-  honest. **Design question Q2.**
+  honest. **Design question Q2.** *Decided 2026-12-07: the player queues the next Invariant; while
+  away only the queued one is inscribed, once affordable (`journey.inscribe = "queued"`, see
+  `docs/Implementation_Status.md`).*
 
 **Clock tampering:** nothing is sold that a time jump could skip, and there is no leaderboard at
 launch, so the policy is lenient: a backwards clock grants 0 and keeps the old timestamp; forward
@@ -553,7 +555,7 @@ cinematics, UI kit from the mockups. Audio: tier stems per era, one-shots, Heat 
 | # | Question | Proposal |
 |---|---|---|
 | Q1 | Auto Big Bang tuning: does the budget's growth re-tune every away universe? | Keep the last integer α/G allocation; add a step only at a budget doubling. Check the effect in Python (journey ±1 %) |
-| Q2 | The journey simulation inscribes Invariants while the player is away; the game does not | Model "inscribe at the next present Big Bang" in the simulator and re-run `--journey`; finale days may move later |
+| Q2 | The journey simulation inscribes Invariants while the player is away; the game does not | **Decided:** the player queues the next Invariant, inscribed while away once affordable; journey checks 15/15, v0.8 pacing kept |
 | Q3 | The comet, Supernovae, Vents and Black Holes are timeline-only in the simulator | Define their mechanics and add them to the simulator before the vertical slice (all four are in MVP scope) |
 | Q4 | Big Rip has a mockup but no release slot | Soft launch with its Python check (never beats a natural Heat Death per hour), or post-launch |
 | Q5 | Thread anchoring when a node fades or merges | Re-anchor to the nearest node of the same tier; test in the paper prototype |

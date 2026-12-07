@@ -112,6 +112,22 @@ namespace Entropile.Meta
             return true;
         }
 
+        /// <summary>The player's command: this Invariant comes next, inscribed while away once affordable.</summary>
+        public bool Queue(JourneyState s, string name)
+        {
+            if (name != null && (Config.Invariant(name) == null || s.Inscribed.Contains(name))) return false;
+            s.Queued = name;
+            return true;
+        }
+
+        /// <summary>A Heat Death nobody watched: inscribe the queued Invariant if the budget covers it.</summary>
+        public bool InscribeQueued(JourneyState s)
+        {
+            if (s.Queued == null || !Inscribe(s, s.Queued)) return false;
+            s.Queued = null;
+            return true;
+        }
+
         /// <summary>
         /// Cosmos weights: shaped universes weigh by the Meaning the player added; on each return the
         /// best Ashfall universe since the last shaped one is witnessed (weight 1).

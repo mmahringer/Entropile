@@ -411,7 +411,7 @@
       "cost_mult": 0.5
     },
     "tuning_steps": "tenths",
-    "inscribe": "auto"
+    "inscribe": "queued"
   },
-  "_comment_q1q2": "journey.tuning_steps (tenths|whole) and journey.inscribe (auto|next_checkin|present_big_bang) are implementation questions Q1/Q2; see docs/Implementation_Concept.md section 13. The game never inscribes on its own whatever 'inscribe' says; the option only changes the journey simulation."
+  "_comment_q1q2": "journey.tuning_steps (tenths|whole) and journey.inscribe (auto|next_checkin|present_big_bang|queued) are implementation questions Q1/Q2; see docs/Implementation_Concept.md section 13 and docs/Implementation_Status.md. Q2 decided 2026-12-07 (Martin): 'queued' is the game's rule (the player queues the next Invariant; while away only that one is inscribed, once affordable). The other values stay for comparison."
 }

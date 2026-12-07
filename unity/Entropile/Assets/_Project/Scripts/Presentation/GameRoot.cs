@@ -146,6 +146,7 @@ namespace Entropile.Presentation
             _sky.Declined = why => _hud.Soft(why, Now);
             _sheet.Buy = f => { _presence.Input(Now); _human?.Enqueue(new Command.BuyForm { Form = f }); if (!_boughtOnce) { _boughtOnce = true; Say("first_form"); } };
             _heatDeath.Inscribe = name => _session.Inscribe(name);
+            _heatDeath.Queue = name => _session.Queue(name);
             _heatDeath.OfferTapped = () => _store.Purchase("unlock.full", _ => _analytics.Track("offer_tapped"));
             _heatDeath.BigBang = DoBigBang;
             _return.Closed = () => _presence.Input(Now);
