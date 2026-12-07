@@ -1,0 +1,331 @@
+[
+ {
+  "id": "s01",
+  "sec": "First launch · Spark",
+  "title": "Title",
+  "note": "Cold open: one point of light. No menu, no account wall.",
+  "file": "01_title.png"
+ },
+ {
+  "id": "s02",
+  "sec": "First launch · Spark",
+  "title": "The first Big Bang",
+  "note": "10^120 Order. Onboarding hint explains the falling number; the Witness's first line is fully legible (§5.13).",
+  "file": "02_the-first-big-bang.png"
+ },
+ {
+  "id": "s03",
+  "sec": "First launch · Spark",
+  "title": "First Form",
+  "note": "Buying draws a visible wisp out of a Nebula; the exponent flickers (payment as theme, §5.4). Light is introduced.",
+  "file": "03_first-form.png"
+ },
+ {
+  "id": "s04",
+  "sec": "First launch · Spark",
+  "title": "Guided first Thread",
+  "note": "Epoch 113, ~4 min. A ghost path shows the gesture once; Tension appears. Third Witness line, still legible.",
+  "file": "04_guided-first-thread.png"
+ },
+ {
+  "id": "s05",
+  "sec": "First launch · Spark",
+  "title": "First life",
+  "note": "Epoch 104, ~8 min: the first Biosphere. From here the Witness starts to slip (missing words).",
+  "file": "05_first-life.png"
+ },
+ {
+  "id": "s06",
+  "sec": "The Sky & Weaving",
+  "title": "The Sky (main screen)",
+  "note": "Falling exponent, Meaning, Light, Temperature ring with Fever Lines. Collapsed Cascade sheet with the dock; every button in the lower 40 %.",
+  "file": "06_the-sky-main-screen.png"
+ },
+ {
+  "id": "s07",
+  "sec": "The Sky & Weaving",
+  "title": "Inspect a node",
+  "note": "Tap only inspects (§7). Shows what the node aggregates, its capture and the Threads through it.",
+  "file": "07_inspect-a-node.png"
+ },
+ {
+  "id": "s08",
+  "sec": "The Sky & Weaving",
+  "title": "Weaving a resonant chain",
+  "note": "Mid-gesture: Cluster → System → Biosphere follows the cascade order, so the Thread gains Resonance (+35 %). Live preview of cost and effect.",
+  "file": "08_weaving-a-resonant-chain.png"
+ },
+ {
+  "id": "s09",
+  "sec": "The Sky & Weaving",
+  "title": "A Flare",
+  "note": "Present-only: for 60 s in every ~150 s a node flares. A Thread drawn through it in its window is 1.6× as strong (§5.8).",
+  "file": "09_a-flare.png"
+ },
+ {
+  "id": "s10",
+  "sec": "The Sky & Weaving",
+  "title": "Knots, pinch and cut",
+  "note": "Universe 3+ (Knotwork). Crossing Threads form a Knot: capture above the cap on every tier, a lot of heat. Gesture legend for pinch and cut.",
+  "file": "10_knots-pinch-and-cut.png"
+ },
+ {
+  "id": "s11",
+  "sec": "The Sky & Weaving",
+  "title": "Weave Patterns",
+  "note": "Saved layouts re-apply a design in one gesture (§5.8). Patterns persist forever, also through Afterlight (§5.12).",
+  "file": "11_weave-patterns.png"
+ },
+ {
+  "id": "s12",
+  "sec": "Cascade & economy",
+  "title": "Cascade panel · universe 1",
+  "note": "Tiers with capture %, the bottleneck, Forms with Light cost, special Forms, Waste, Meaning and projected Constants (§7).",
+  "file": "12_cascade-panel-universe-1.png"
+ },
+ {
+  "id": "s13",
+  "sec": "Cascade & economy",
+  "title": "Cascade panel · late game",
+  "note": "Universe 2+: Minds (Meaning above 100 %), Time Flow up to the away speed, Attunement, time-to-afford, Long Dusk Forms.",
+  "file": "13_cascade-panel-late-game.png"
+ },
+ {
+  "id": "s14",
+  "sec": "Cascade & economy",
+  "title": "Self-Organization discovered",
+  "note": "Epoch 86, ~17 min. First automation: fills starving tiers first, then the cheapest Form. Runs from the Big Bang in every later universe.",
+  "file": "14_self-organization-discovered.png"
+ },
+ {
+  "id": "s15",
+  "sec": "Cascade & economy",
+  "title": "A comet",
+  "note": "Epoch 55, one-time event in universe 1: a free burst of Order to shape (§5.6).",
+  "file": "15_a-comet.png"
+ },
+ {
+  "id": "s16",
+  "sec": "Waste Heat",
+  "title": "Haze",
+  "note": "h ≥ 0.25: the sky dims, a red haze rises, the Witness notices. Only a warning. The first Dusk is not taught with a radiator prompt.",
+  "file": "16_haze.png"
+ },
+ {
+  "id": "s17",
+  "sec": "Waste Heat",
+  "title": "Fever",
+  "note": "h ≥ 0.50: capture falls with heat (up to −50 %), Forms age twice as fast, Tension regen halved. Temperature bar shows the three Fever Lines.",
+  "file": "17_fever.png"
+ },
+ {
+  "id": "s18",
+  "sec": "Waste Heat",
+  "title": "Scorch fuse lit",
+  "note": "h ≥ 0.70 while present lights a 2-minute fuse. It burns on if the player looks away; only cooling or the Last Light puts it out. Absence never lights one.",
+  "file": "18_scorch-fuse-lit.png"
+ },
+ {
+  "id": "s19",
+  "sec": "Waste Heat",
+  "title": "Extinction Event",
+  "note": "40 % of Life, Mind and Archive Forms lost, Threads touching Life snap, a Heat Scar. Rare by design; the ring now carries a crack until the Scar heals.",
+  "file": "19_extinction-event.png"
+ },
+ {
+  "id": "s20",
+  "sec": "Heat Death & Big Bang",
+  "title": "The Last Light",
+  "note": "Epoch 10: Fever Lines disarmed, the palette reaches infrared black; fewer, larger, slower particles (§8).",
+  "file": "20_the-last-light.png"
+ },
+ {
+  "id": "s21",
+  "sec": "Heat Death & Big Bang",
+  "title": "Heat Death · epitaph",
+  "note": "The lights fade one by one, the music resolves on one sustained note, and the Witness writes the epitaph from the run's data.",
+  "file": "21_heat-death-epitaph.png"
+ },
+ {
+  "id": "s22",
+  "sec": "Heat Death & Big Bang",
+  "title": "Big Bang · tuning",
+  "note": "The tuning budget buys log2(1 + budget/100) steps, split between α (rich, hot) and G (sturdy, cool). Inscribe an Invariant, or begin.",
+  "file": "22_big-bang-tuning.png"
+ },
+ {
+  "id": "s23",
+  "sec": "Heat Death & Big Bang",
+  "title": "Big Bang · what will remain",
+  "note": "Constants per hour across recent universes (shown only here), the Scar card (once per Scar) and the reset / persist summary (§5.12).",
+  "file": "23_big-bang-what-will-remain.png"
+ },
+ {
+  "id": "s24",
+  "sec": "Heat Death & Big Bang",
+  "title": "Choose a Dimension",
+  "note": "After the Dimensions Invariant (week 8+): per universe, 2D (cool, patient) or 4D (hot, busy) or 3D. Within ±10 % Constants/h: two styles, no best answer.",
+  "file": "24_choose-a-dimension.png"
+ },
+ {
+  "id": "s25",
+  "sec": "Heat Death & Big Bang",
+  "title": "Unlock offer · The Long Dark",
+  "note": "Big Bang screen only, never on return; shown when Directed Self-Organization is affordable and after ≥ 60 attended min or a present Heat Death. Uses the player's own numbers.",
+  "file": "25_unlock-offer-the-long-dark.png"
+ },
+ {
+  "id": "s26",
+  "sec": "Heat Death & Big Bang",
+  "title": "Big Rip · early prestige",
+  "note": "After the first natural Heat Death, from the Age of Worlds on. Reduced reward; never beats a natural Heat Death per hour.",
+  "file": "26_big-rip-early-prestige.png"
+ },
+ {
+  "id": "s27",
+  "sec": "Away & return",
+  "title": "Return · While you looked away",
+  "note": "Time-lapse, universes ended, Constants, best Meaning, the witnessed Ashfall epitaph, one Witness line. Tension is full on return.",
+  "file": "27_return-while-you-looked-away.png"
+ },
+ {
+  "id": "s28",
+  "sec": "Away & return",
+  "title": "Return · the day-0 flood",
+  "note": "Many short universes on the first day: three rows, a time-lapse of at most 6 universes, the best one witnessed. No purchase offer here, ever.",
+  "file": "28_return-the-day-0-flood.png"
+ },
+ {
+  "id": "s29",
+  "sec": "Away & return",
+  "title": "Notifications",
+  "note": "Local notifications from predicted events, max 1–2 a day. Never 'you missed …' and never 'universe ending unshaped'. Shown here as examples from different days.",
+  "file": "29_notifications.png"
+ },
+ {
+  "id": "s30",
+  "sec": "Away & return",
+  "title": "Arrow of Time · reversal window",
+  "note": "Late Invariant (week 10+): at Epochs 30–33 the universe's Echo replays. Full value if present, 0.5 × Attunement if attuned and away. A scheduled present-only moment.",
+  "file": "30_arrow-of-time-reversal-window.png"
+ },
+ {
+  "id": "s31",
+  "sec": "Constants & memory",
+  "title": "Invariants · the constellation",
+  "note": "Inscribed laws of physics as a constellation. Gold: inscribed, outlined: affordable, faint: ahead. Each one makes every later universe larger.",
+  "file": "31_invariants-the-constellation.png"
+ },
+ {
+  "id": "s32",
+  "sec": "Constants & memory",
+  "title": "Inscribe an Invariant",
+  "note": "Inscribing is permanent: the Constants leave the tuning budget forever. The screen shows both costs: fewer tuning steps, a larger universe.",
+  "file": "32_inscribe-an-invariant.png"
+ },
+ {
+  "id": "s33",
+  "sec": "Constants & memory",
+  "title": "Observatory",
+  "note": "Archive of past universes: shaped ones in full, Ashfall grouped by night with its witnessed epitaph. Permanent, through every reset.",
+  "file": "33_observatory.png"
+ },
+ {
+  "id": "s34",
+  "sec": "Constants & memory",
+  "title": "A past universe",
+  "note": "Snapshot, constants, Meaning, Scars, longest-lived world, epitaph. Share as an image with the universe's seed.",
+  "file": "34_a-past-universe.png"
+ },
+ {
+  "id": "s35",
+  "sec": "Side slot",
+  "title": "Side slot · Brief Universes & Trials",
+  "note": "Beside the main chain, never pausing it. Brief Universes: free after the first natural Heat Death, on demand, no bank. Trials from Knotwork. Cosmos weight 0.",
+  "file": "35_side-slot-brief-universes-trials.png"
+ },
+ {
+  "id": "s36",
+  "sec": "Side slot",
+  "title": "Inside a Brief Universe",
+  "note": "High Λ: faster fall, less Light per Epoch, dilution. Its own palette. A chip keeps the main chain in view.",
+  "file": "36_inside-a-brief-universe.png"
+ },
+ {
+  "id": "s37",
+  "sec": "Side slot",
+  "title": "A Brief Universe ends",
+  "note": "One-line epitaph from its own small fragment set; rewards are mostly not Constants.",
+  "file": "37_a-brief-universe-ends.png"
+ },
+ {
+  "id": "s38",
+  "sec": "Side slot",
+  "title": "The Atlas",
+  "note": "What the side slot gave: palettes, worlds, Witness memories and Trial seals. Permanent.",
+  "file": "38_the-atlas.png"
+ },
+ {
+  "id": "s39",
+  "sec": "The journey to the end",
+  "title": "The Braid · the reveal",
+  "note": "Stage 5, ~day 21. The many universes appear braided; the Witness quotes the player's first epitaph verbatim, fully clear. Clarity % gets its label.",
+  "file": "39_the-braid-the-reveal.png"
+ },
+ {
+  "id": "s40",
+  "sec": "The journey to the end",
+  "title": "The Cosmos on the Sky",
+  "note": "At 40 % Clarity the Cosmos, the multiverse's own falling Order, moves onto the Sky as a second, slow exponent; the Witness's voice changes.",
+  "file": "40_the-cosmos-on-the-sky.png"
+ },
+ {
+  "id": "s41",
+  "sec": "The journey to the end",
+  "title": "The Letting Go · invitation",
+  "note": "At 100 % Clarity a point of light appears on the Big Bang screen. Opt-in; the player can keep shaping universes instead.",
+  "file": "41_the-letting-go-invitation.png"
+ },
+ {
+  "id": "s42",
+  "sec": "The journey to the end",
+  "title": "The final universe",
+  "note": "Nodes are past universes in their own palettes, labelled with their epitaphs; Scars return as hot nodes. In the Last Light the Witness speaks one clear line per Epoch, counting back.",
+  "file": "42_the-final-universe.png"
+ },
+ {
+  "id": "s43",
+  "sec": "The journey to the end",
+  "title": "Twelve words",
+  "note": "The only epitaph the player writes: up to 12 words chosen from their own past epitaphs, in any order. They become the first line of the new voice.",
+  "file": "43_twelve-words.png"
+ },
+ {
+  "id": "s44",
+  "sec": "The journey to the end",
+  "title": "Afterlight · Cosmos II Ember",
+  "note": "A fresh Cosmos with its own Clarity track and end. Heat feeds Light (peaks near Haze). Invariants return as Echoes at half cost; the 12 words are the first law and the new voice.",
+  "file": "44_afterlight-cosmos-ii-ember.png"
+ },
+ {
+  "id": "s45",
+  "sec": "Menus & settings",
+  "title": "Menu",
+  "note": "The sheet pulled to full height: every place in the game, the current Clarity, the Big Rip. One-hand reach, lower part of the screen.",
+  "file": "45_menu.png"
+ },
+ {
+  "id": "s46",
+  "sec": "Menus & settings",
+  "title": "Settings",
+  "note": "Notation, battery saver, notifications, audio and haptics, the Witness (off / faint / clear), sequential selection for accessibility, cloud save.",
+  "file": "46_settings.png"
+ },
+ {
+  "id": "s47",
+  "sec": "Menus & settings",
+  "title": "Store",
+  "note": "No ads. One unlock, Cosmos expansions, cosmetics. The list of what is never sold is part of the screen.",
+  "file": "47_store.png"
+ }
+]
