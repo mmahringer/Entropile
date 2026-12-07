@@ -1,4 +1,11 @@
-# Entropile.Platform (not started)
+# Entropile.Platform
 
-Save sections (RunState, MetaState, CosmosState, ArchiveState), cloud save, IAP entitlements,
-notifications, analytics, remote config, app lifecycle. See implementation concept 3.6, 8, 9.
+Unity-facing adapters around the plain-C# services: save path, notifications, analytics sink.
+Optional packages switch on through `versionDefines` in the asmdef:
+
+| Package | Define | Without it |
+|---|---|---|
+| `com.unity.mobile.notifications` | `ENTROPILE_MOBILE_NOTIFICATIONS` | notifications are logged |
+
+IAP stays a fake door (`FakeDoorStore`) until soft launch (concept 9). Unity Analytics / UGS is
+wired as an `IAnalyticsSink` once the service account exists; until then events go to the log.

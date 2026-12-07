@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Compile check of every Unity C# file (incl. MonoBehaviours and UI) against minimal stubs of the
+    Unity 6 API, for machines and CI without a Unity install. It catches C# errors and API drift in
+    our code; it does not prove the stubs match Unity. The real check is the Unity Editor.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>CS0649;CS0067</NoWarn>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="UnityStubs.cs" />
+    <Compile Include="../../unity/Entropile/Assets/_Project/Scripts/**/*.cs" />
+  </ItemGroup>
+</Project>

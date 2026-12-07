@@ -355,6 +355,9 @@ namespace Entropile.Core.Universe
             return true;
         }
 
+        /// <summary>Cuts a Thread (long-press and drag off). Nothing is refunded.</summary>
+        public bool CutThread(WovenThread th) => _threads.Remove(th);
+
         /// <summary>Cuts the oldest Knot (when it runs hot).</summary>
         public bool CutOldestKnot()
         {
@@ -501,6 +504,13 @@ namespace Entropile.Core.Universe
         }
 
         double[] _lastEta = new double[Forms.Count];
+        double[] _lastShares = new double[Forms.Count];
+
+        /// <summary>Capture η of a tier in the last step, after the heat penalty (the Cascade sheet's %).</summary>
+        public double CaptureOf(Form tier) => _lastEta[(int)tier];
+
+        /// <summary>Share of the Order flux that reached a tier in the last step.</summary>
+        public double ShareOf(Form tier) => _lastShares[(int)tier];
 
         /// <summary>Capture, heat (5.9), decay (5.1), Echo (5.5), Light, aging, fraying, Tension.</summary>
         void Dynamics(double e, double dt, double scale, bool activeNow, bool isPresent)
@@ -511,6 +521,7 @@ namespace Entropile.Core.Universe
             foreach (var tr in _tiers) eta[(int)tr] *= 1 - _p.HeatPenalty * over;
             _lastEta = eta;
             var s = Shares(eta, e);
+            _lastShares = s;
             double total = 1.0, waste = 1 - s[(int)Form.S], prev = s[(int)Form.S];
             for (int i = 1; i < _tiers.Length; i++)
             {

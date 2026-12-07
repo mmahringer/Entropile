@@ -14,7 +14,9 @@ provisional. Updated with every implementation PR.
 | Saves | `Meta/Save` | four sections with their reset rules (Heat Death, Afterlight), migration chain, v1 fixture, atomic write with backup, corrupt-file fallback, exact round trip |
 | Away catch-up | `GameSession.CatchUp` | Ashfall cache gives the same result as simulating every universe; two absences across a save = one long absence; a clock that went backwards grants nothing; absence never inscribes |
 | Services | `unity/.../Scripts/Services` | presence state machine, analytics event set with consent gate, entitlements + never-sold guard, offer rule, notification planner (cap, quiet hours, never an unshaped end), remote-config overlay (named levers only, applied at the Big Bang), number formatting |
-| The Witness | `Services/Witness`, `Definitions/witness.json` | voice rules on every line, first three lines legible, cooldown, no lines in menus, deterministic fading by Clarity, epitaph generator with repetition tracking |
+| The Witness | `Services/Witness`, `Definitions/witness.json` | voice rules on every line, first three lines legible, cooldown, no lines in menus, deterministic fading by Clarity, epitaph generator with repetition tracking; notification texts keep the same voice |
+| Weaving logic (Entropile.PresentationLogic) | `unity/.../Scripts/PresentationLogic` | gesture → command (Weave, Knot, Cut, Inspect, Pan), cascade order and tier skips, node layout with hysteresis and re-anchoring, era names |
+| Unity game (Platform, Presentation) | `unity/.../Scripts/Platform`, `Presentation` | **compile-checked against Unity API stubs only** (`tools/unitycheck`, in CI); not run in the editor yet |
 
 Performance on the CI machine: a late unattended universe takes ~10 ms; a two-day absence late in
 the journey takes 26 ms (whole tuning steps) to 103 ms (tenths).
@@ -63,12 +65,36 @@ With `--beats`: 33/34 checks. The one failure is a sweep edge: with Dusk heat ×
 caring at minute 20 no longer goes extinct (the comet and Black Holes soften the Dusk). Turning the
 beats on would need that margin back, for example a slightly hotter Dusk.
 
+## The Unity game (grey box)
+
+`GameRoot` builds everything in code at start-up, so an empty scene runs the game:
+
+- **Sky** (mockup 06): nodes per tier from the tier shares, Threads between them, era tint and heat
+  tint, drawn with UI Toolkit `Painter2D`. Weaving by dragging across nodes, Knots by crossing
+  Threads, cutting by a long press on a Thread. A tap only inspects. Gestures that do nothing say
+  why softly ("the light only falls one way").
+- **HUD**: Order exponent, era, Light, Meaning so far, Tension pips, heat bar with the Fever colour,
+  the Witness line (faded by Clarity).
+- **Cascade sheet** (mockup 08): share per tier and the Forms to buy; collapses to the grab handle.
+- **Heat Death / Big Bang** (mockups 17, 22): epitaph, Meaning and Constants, Invariants to
+  inscribe, the unlock offer as a fake door (taps are counted, nothing is sold), Big Bang.
+- **Return** (mockup 27): time away, universes that ran their course, Constants, best Meaning.
+- **Lifecycle**: save on pause, quit and every 30 s; catch-up on resume and at launch; Witness
+  notifications planned on pause (logged in the editor, Unity Mobile Notifications on device
+  when the package is installed).
+- **Presence**: idle in the app for 60 s counts as away (the decay speeds up), as in the concept.
+
+Not wired yet in the game: the analytics consent prompt (events queue until consent), remote
+config (the overlay exists, UGS is not set up), Vent Threads as a gesture (the provisional rule
+exists in the core), and the Afterlight/Letting Go screens.
+
 ## Not built yet
 
-- Unity platform adapters (lifecycle, save path, notifications, IAP fake door, analytics sink)
-- Sky renderer and Weaving gestures; UI views from the mockups (UI Toolkit)
+- Art pass on the Sky (URP, particles, bloom), menus (Invariants, Patterns, Observatory, settings)
 - Audio and haptics; cinematics; share images
 - Side slot (Brief Universes and Trials as a second sim), Braid, Letting Go, Afterlight content
 - Real epitaph fragments (150+) and Witness lines (~30): the starter set is marked `source: starter`
+- Unity Mobile Notifications, Unity IAP and UGS packages (code paths exist behind defines or interfaces)
 
-Unity code is written without a Unity install and is compile-checked against stubs only.
+Unity code is written without a Unity install and is compile-checked against stubs only. The first
+open in Unity 6.3 creates the project settings and `.meta` files; please commit those.

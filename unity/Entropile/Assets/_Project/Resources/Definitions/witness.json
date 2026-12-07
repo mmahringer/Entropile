@@ -1,6 +1,11 @@
 {
   "_comment": "The Witness (concept 5.13). Lines marked source=concept are the concept's own; source=starter are placeholders for the writer (MVP needs ~30 lines and 150+ epitaph fragments). Rules enforced in code and tests: <= 12 words, lowercase, no '!', no digits, never an instruction.",
   "version": "starter-1",
+  "notifications": {
+    "notify.first_life": "something is alive on a world you left.",
+    "notify.fever_approaching": "the heat is gathering. it has been gathering for a while.",
+    "notify.heat_death_soon": "the last light is thinning."
+  },
   "lines": [
     {"id": "first_big_bang", "trigger": "first_big_bang", "text": "…light. everywhere. it won't last.", "source": "concept", "priority": 10},
     {"id": "first_star_form", "trigger": "first_form", "text": "you didn't stop it. you gave it somewhere to go.", "source": "concept", "priority": 9},

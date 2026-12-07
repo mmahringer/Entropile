@@ -168,9 +168,18 @@ namespace Entropile.Meta
             if (Clock < 0) Clock = 0;
         }
 
+        /// <summary>The last universe that ended, and the setup it ran with (Heat Death screen, epitaph).</summary>
+        public UniverseRecord LastEnded { get; private set; }
+        public UniverseSetup LastSetup { get; private set; }
+        /// <summary>Raised for every Heat Death, present or away.</summary>
+        public event Action<UniverseRecord, UniverseSetup> HeatDeath;
+
         void Book(UniverseResult r, UniverseSetup setup, ReturnSummary sum = null)
         {
             var rec = Rules.HeatDeath(State, setup, ConstantsMult, r, Clock, DtAway);
+            LastEnded = rec;
+            LastSetup = setup;
+            HeatDeath?.Invoke(rec, setup);
             State.PrevMeaning = r.Meaning;
             State.Universes.Add(rec);
             Observatory.Add(rec);

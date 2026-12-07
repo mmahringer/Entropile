@@ -10,7 +10,7 @@ The one file of game numbers. Read by the Python design simulator
 2. `python3 .claude/skills/idle-economy-math/scripts/balance_sim.py --checks` must stay green
    (and `--journey` for pacing changes; nightly in CI).
 3. Regenerate the parity traces: `python3 tools/parity/generate.py`.
-4. Copy the file into Unity: `cp balance/balance.json unity/Entropile/Assets/_Project/Definitions/`
+4. Copy the file into Unity: `cp balance/balance.json unity/Entropile/Assets/_Project/Resources/Definitions/`
    (or Unity menu *Entropile > Sync balance.json from repo*).
 5. `dotnet test dotnet/Entropile.sln` must stay green. A rule change (not just a number) is made in
    `balance_sim.py` first and then mirrored in `UniverseSim.cs`. A C#-only balance change is not allowed.

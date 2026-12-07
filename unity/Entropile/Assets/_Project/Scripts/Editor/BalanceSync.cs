@@ -10,7 +10,7 @@ namespace Entropile.EditorTools
     /// </summary>
     public static class BalanceSync
     {
-        const string Target = "Assets/_Project/Definitions/balance.json";
+        const string Target = "Assets/_Project/Resources/Definitions/balance.json";
 
         static string Source => Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "..", "balance", "balance.json"));
 
@@ -26,7 +26,7 @@ namespace Entropile.EditorTools
         static void WarnIfStale()
         {
             if (File.Exists(Source) && (!File.Exists(Target) || File.ReadAllText(Source) != File.ReadAllText(Target)))
-                Debug.LogWarning("Entropile: Assets/_Project/Definitions/balance.json differs from balance/balance.json. Run Entropile > Sync balance.json from repo.");
+                Debug.LogWarning("Entropile: Assets/_Project/Resources/Definitions/balance.json differs from balance/balance.json. Run Entropile > Sync balance.json from repo.");
         }
     }
 }

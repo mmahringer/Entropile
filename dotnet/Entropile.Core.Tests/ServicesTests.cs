@@ -13,7 +13,7 @@ namespace Entropile.Core.Tests
 {
     public class ServicesTests
     {
-        static string Definitions => Path.Combine(Repo.Root, "unity", "Entropile", "Assets", "_Project", "Definitions");
+        static string Definitions => Path.Combine(Repo.Root, "unity", "Entropile", "Assets", "_Project", "Resources", "Definitions");
         static Catalog Catalog => Catalog.FromJson(File.ReadAllText(Path.Combine(Definitions, "products.json")));
 
         [Fact]
@@ -140,13 +140,24 @@ namespace Entropile.Core.Tests
 
     public class WitnessTests
     {
-        static string Json => File.ReadAllText(Path.Combine(Repo.Root, "unity", "Entropile", "Assets", "_Project", "Definitions", "witness.json"));
+        static string Json => File.ReadAllText(Path.Combine(Repo.Root, "unity", "Entropile", "Assets", "_Project", "Resources", "Definitions", "witness.json"));
 
         [Fact]
         public void Every_line_keeps_the_voice_rules()
         {
             var w = new WitnessDirector(Json);
             foreach (var l in w.Lines) Assert.True(WitnessDirector.Violations(l.Text).Count == 0, $"{l.Id}: {string.Join(", ", WitnessDirector.Violations(l.Text))}");
+        }
+
+        [Fact]
+        public void Notifications_speak_in_the_same_voice_for_every_planned_kind()
+        {
+            var w = new WitnessDirector(Json);
+            foreach (var key in new[] { "notify.first_life", "notify.fever_approaching", "notify.heat_death_soon" })
+            {
+                Assert.True(w.Notifications.ContainsKey(key), key);
+                Assert.Empty(WitnessDirector.Violations(w.Notifications[key]));
+            }
         }
 
         [Fact]

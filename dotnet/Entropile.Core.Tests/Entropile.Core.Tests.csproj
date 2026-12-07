@@ -15,5 +15,6 @@
     <ProjectReference Include="../Entropile.Core/Entropile.Core.csproj" />
     <ProjectReference Include="../Entropile.Meta/Entropile.Meta.csproj" />
     <ProjectReference Include="../Entropile.Services/Entropile.Services.csproj" />
+    <ProjectReference Include="../Entropile.PresentationLogic/Entropile.PresentationLogic.csproj" />
   </ItemGroup>
 </Project>

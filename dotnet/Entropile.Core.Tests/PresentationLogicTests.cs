@@ -1,0 +1,109 @@
+using System.Collections.Generic;
+using System.Linq;
+using Entropile.Core.Universe;
+using Entropile.PresentationLogic;
+using Xunit;
+
+namespace Entropile.Core.Tests
+{
+    public class PresentationLogicTests
+    {
+        static readonly IReadOnlyList<IReadOnlyList<(double x, double y)>> NoThreads = new List<IReadOnlyList<(double, double)>>();
+
+        static (NodeLayout layout, SkyNode s, SkyNode p, SkyNode l) ThreeNodes()
+        {
+            var layout = new NodeLayout(1);
+            var tiers = new[] { Form.S, Form.P, Form.L };
+            layout.Update(tiers, t => 1.0, 0.1);
+            for (int i = 0; i < 30; i++) layout.Update(tiers, t => 1.0, 0.1);
+            var s = layout.Nodes.First(n => n.Tier == Form.S);
+            var p = layout.Nodes.First(n => n.Tier == Form.P);
+            var l = layout.Nodes.First(n => n.Tier == Form.L);
+            return (layout, s, p, l);
+        }
+
+        static GestureResult Draw(WeaveGesture g, params SkyNode[] through)
+        {
+            double t = 0;
+            g.Down(through[0].X, through[0].Y, t);
+            foreach (var n in through.Skip(1)) { t += 0.2; g.Move(n.X, n.Y, t); }
+            var last = through[through.Length - 1];
+            return g.Up(last.X, last.Y, t + 0.1, NoThreads, false);
+        }
+
+        [Fact]
+        public void Node_counts_follow_shares_and_the_layout_is_seeded()
+        {
+            var a = new NodeLayout(42);
+            var b = new NodeLayout(42);
+            var tiers = new[] { Form.S, Form.P, Form.L };
+            for (int i = 0; i < 40; i++)
+            {
+                a.Update(tiers, t => t == Form.S ? 0.8 : 0.1, 0.1);
+                b.Update(tiers, t => t == Form.S ? 0.8 : 0.1, 0.1);
+            }
+            Assert.Equal(a.Nodes.Select(n => (n.X, n.Y)), b.Nodes.Select(n => (n.X, n.Y)));
+            int stars = a.Nodes.Count(n => n.Tier == Form.S && !n.Leaving);
+            Assert.True(stars > a.Nodes.Count(n => n.Tier == Form.P && !n.Leaving));
+            Assert.InRange(a.Nodes.Count(n => !n.Leaving), 3, 24);
+        }
+
+        [Fact]
+        public void A_leaving_node_hands_its_Threads_to_the_nearest_node_of_its_tier()
+        {
+            var (layout, s, _, _) = ThreeNodes();
+            var other = layout.Nodes.FirstOrDefault(n => n.Tier == Form.S && n != s);
+            Assert.NotNull(other);
+            Assert.Equal(Form.S, layout.Reanchor(s).Tier);
+        }
+
+        [Fact]
+        public void Drawing_downhill_through_lights_weaves_a_Thread()
+        {
+            var (layout, s, p, l) = ThreeNodes();
+            var g = new WeaveGesture(layout);
+            var r = Draw(g, s, p, l);
+            Assert.Equal(GestureKind.Weave, r.Kind);
+            Assert.Equal(new[] { Form.S, Form.P, Form.L }, r.Tiers);
+            Assert.False(r.SkipsTiers);
+            var skip = Draw(g, s, l);
+            Assert.True(skip.SkipsTiers);
+            var uphill = Draw(g, l, s);
+            Assert.Equal(GestureKind.None, uphill.Kind);
+            Assert.False(uphill.ValidOrder);
+        }
+
+        [Fact]
+        public void A_tap_inspects_empty_sky_pans_and_crossing_a_Thread_ties_a_Knot()
+        {
+            var (layout, s, p, l) = ThreeNodes();
+            var g = new WeaveGesture(layout);
+            g.Down(s.X, s.Y, 0);
+            Assert.Equal(GestureKind.Inspect, g.Up(s.X, s.Y, 0.1, NoThreads, true).Kind);
+            g.Down(0.001, 0.999, 0);
+            g.Move(0.3, 0.9, 0.2);
+            Assert.Equal(GestureKind.Pan, g.Up(0.4, 0.9, 0.3, NoThreads, true).Kind);
+            var midX = (s.X + p.X) / 2;
+            var crossing = new List<IReadOnlyList<(double, double)>> { new List<(double, double)> { (midX, -1.0), (midX, 2.0) } };
+            g.Down(s.X, s.Y, 0);
+            g.Move(p.X, p.Y, 0.2);
+            Assert.Equal(GestureKind.Knot, g.Up(p.X, p.Y, 0.3, crossing, true).Kind);
+        }
+
+        [Fact]
+        public void Commands_from_gestures_change_the_universe_like_a_bot_would()
+        {
+            var human = new HumanPlayer();
+            var sim = new UniverseSim(Repo.Balance.Universe, new UniverseSetup(), human);
+            while (!sim.Unlocked("threads", sim.Epoch) || sim.Epoch == 0) sim.Step();
+            human.Enqueue(new Command.WeaveChain { Tiers = new[] { Form.S, Form.P } });
+            sim.Step();
+            Assert.True(human.Log.Single().ok);
+            Assert.Single(sim.Threads);
+            Assert.True(sim.Shaped);
+            human.Enqueue(new Command.Cut { Thread = sim.Threads[0] });
+            sim.Step();
+            Assert.Empty(sim.Threads);
+        }
+    }
+}

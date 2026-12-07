@@ -43,7 +43,15 @@ namespace Entropile.Services.Witness
                     Priority = l.Int("priority"), Hint = l.Bool("hint"),
                 });
             Epitaph = o.Obj("epitaph");
+            if (o.Has("notifications"))
+            {
+                var nb = o.Obj("notifications");
+                foreach (var k in nb.Keys) Notifications[k] = nb.Str(k);
+            }
         }
+
+        /// <summary>Notification texts by key (notify.*): the Witness's voice on the lock screen, same rules.</summary>
+        public readonly Dictionary<string, string> Notifications = new Dictionary<string, string>();
 
         /// <summary>Voice-rule violations of a line (empty = fine). Also run over every line in the tests.</summary>
         public static List<string> Violations(string text)

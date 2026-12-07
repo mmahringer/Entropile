@@ -20,7 +20,7 @@ jobs:
       - name: Parity fixtures are up to date
         run: python3 tools/parity/generate.py --check
       - name: Unity's balance.json copy is up to date
-        run: cmp balance/balance.json unity/Entropile/Assets/_Project/Definitions/balance.json
+        run: cmp balance/balance.json unity/Entropile/Assets/_Project/Resources/Definitions/balance.json
 
   csharp-parity:
     runs-on: ubuntu-latest
@@ -38,3 +38,5 @@ jobs:
         env:
           ENTROPILE_PARITY_FIXTURES: ${{ runner.temp }}/traces
         run: dotnet test dotnet/Entropile.sln --logger "console;verbosity=normal"
+      - name: Unity scripts compile against API stubs (no Unity install in CI)
+        run: dotnet build tools/unitycheck/UnityCheck.csproj

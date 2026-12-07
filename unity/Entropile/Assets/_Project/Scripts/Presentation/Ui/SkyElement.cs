@@ -1,0 +1,167 @@
+using System.Collections.Generic;
+using Entropile.Core.Universe;
+using Entropile.PresentationLogic;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Entropile.Presentation.Ui
+{
+    /// <summary>
+    /// The Sky (implementation concept 5.1): nodes and Threads drawn with Painter2D, Weaving gestures in,
+    /// commands out. No tapping mechanic: a tap only inspects. The heat tints the whole field.
+    /// </summary>
+    public sealed class SkyElement : VisualElement
+    {
+        readonly NodeLayout _layout;
+        readonly WeaveGesture _gesture;
+        readonly List<IReadOnlyList<(double x, double y)>> _threadLines = new List<IReadOnlyList<(double x, double y)>>();
+        UniverseSim _sim;
+        Vector2 _finger;
+        bool _down;
+        double _clock;
+
+        /// <summary>A gesture became a universe command (the root queues it on the HumanPlayer).</summary>
+        public System.Action<Command> Commanded;
+        /// <summary>Any touch: presence.</summary>
+        public System.Action Touched;
+        /// <summary>A tap on a node: the root shows the tier in the Cascade sheet.</summary>
+        public System.Action<Form> Inspected;
+        /// <summary>A gesture that did nothing, with a soft reason ("the light only falls one way").</summary>
+        public System.Action<string> Declined;
+
+        public SkyElement(int seed)
+        {
+            _layout = new NodeLayout(seed);
+            _gesture = new WeaveGesture(_layout);
+            AddToClassList("sky");
+            pickingMode = PickingMode.Position;
+            generateVisualContent += Draw;
+            RegisterCallback<PointerDownEvent>(OnDown);
+            RegisterCallback<PointerMoveEvent>(OnMove);
+            RegisterCallback<PointerUpEvent>(OnUp);
+        }
+
+        public void NewUniverse(int seed) => _layout.Reseed(seed);
+
+        /// <summary>Per frame: follow the running universe (node counts follow tier shares).</summary>
+        public void Tick(UniverseSim sim, double dt, double clock)
+        {
+            _sim = sim;
+            _clock = clock;
+            if (sim != null) _layout.Update(sim.LiveTiers(), sim.ShareOf, dt);
+            RebuildThreadLines();
+            MarkDirtyRepaint();
+        }
+
+        (double x, double y) ToUnit(Vector2 p) =>
+            (contentRect.width > 0 ? p.x / contentRect.width : 0, contentRect.height > 0 ? p.y / contentRect.height : 0);
+
+        Vector2 ToPx(double x, double y) => new Vector2((float)(x * contentRect.width), (float)(y * contentRect.height));
+
+        void OnDown(PointerDownEvent e)
+        {
+            Touched?.Invoke();
+            var (x, y) = ToUnit(e.localPosition);
+            _gesture.Down(x, y, _clock);
+            _finger = e.localPosition;
+            _down = true;
+            this.CapturePointer(e.pointerId);
+        }
+
+        void OnMove(PointerMoveEvent e)
+        {
+            if (!_down) return;
+            var (x, y) = ToUnit(e.localPosition);
+            _gesture.Move(x, y, _clock);
+            _finger = e.localPosition;
+        }
+
+        void OnUp(PointerUpEvent e)
+        {
+            if (!_down) return;
+            _down = false;
+            this.ReleasePointer(e.pointerId);
+            Touched?.Invoke();
+            var (x, y) = ToUnit(e.localPosition);
+            var r = _gesture.Up(x, y, _clock, _threadLines, _sim != null && _sim.HasKnots);
+            if (r.Kind == GestureKind.Inspect && r.Nodes.Count > 0) { Inspected?.Invoke(r.Nodes[0].Tier); return; }
+            if (r.Reason != null) { Declined?.Invoke(r.Reason); return; }
+            if (_sim == null) return;
+            var cmd = WeaveGesture.ToCommand(r, _sim.Threads);
+            if (cmd != null) Commanded?.Invoke(cmd);
+        }
+
+        /// <summary>A Thread is drawn through the first live node of each of its tiers.</summary>
+        void RebuildThreadLines()
+        {
+            _threadLines.Clear();
+            if (_sim == null) return;
+            foreach (var th in _sim.Threads)
+            {
+                var pts = new List<(double x, double y)>();
+                if (th.Tiers != null)
+                    foreach (var tier in th.Tiers)
+                    {
+                        var n = FirstNode(tier);
+                        if (n != null) pts.Add((n.X, n.Y));
+                    }
+                _threadLines.Add(pts);
+            }
+        }
+
+        SkyNode FirstNode(Form tier)
+        {
+            foreach (var n in _layout.Nodes) if (n.Tier == tier && !n.Leaving) return n;
+            return null;
+        }
+
+        void Draw(MeshGenerationContext ctx)
+        {
+            var p = ctx.painter2D;
+            float w = contentRect.width, h = contentRect.height;
+            if (w <= 0 || h <= 0) return;
+            double heatT = _sim == null ? 0 : Mathf.Clamp01((float)(_sim.Heat / System.Math.Max(1e-9, _sim.ScorchLine)));
+            var tint = Palette.EraTint(_sim == null ? 1 : Eras.PaletteT(_sim.Epoch));
+
+            // Threads
+            for (int i = 0; i < _threadLines.Count; i++)
+            {
+                var line = _threadLines[i];
+                if (line.Count < 2) continue;
+                var th = _sim.Threads[i];
+                p.strokeColor = th.Accel ? Palette.WithAlpha(Palette.Amber, 0.8f) : Palette.WithAlpha(Palette.Gold, 0.55f + 0.3f * (float)System.Math.Min(1, th.Strength));
+                p.lineWidth = 1.5f + (float)System.Math.Min(3, th.Strength);
+                p.BeginPath();
+                p.MoveTo(ToPx(line[0].x, line[0].y));
+                for (int k = 1; k < line.Count; k++) p.LineTo(ToPx(line[k].x, line[k].y));
+                p.Stroke();
+            }
+
+            // the chain being woven
+            var chain = _gesture.Preview;
+            if (_down && chain.Count > 0)
+            {
+                p.strokeColor = Palette.WithAlpha(Palette.Ink, 0.7f);
+                p.lineWidth = 2f;
+                p.BeginPath();
+                p.MoveTo(ToPx(chain[0].X, chain[0].Y));
+                for (int k = 1; k < chain.Count; k++) p.LineTo(ToPx(chain[k].X, chain[k].Y));
+                p.LineTo(_finger);
+                p.Stroke();
+            }
+
+            // nodes
+            float r0 = Mathf.Min(w, h) * 0.018f;
+            foreach (var n in _layout.Nodes)
+            {
+                var c = Color.Lerp(Palette.Tier(n.Tier), tint, 0.35f);
+                c = Color.Lerp(c, Palette.Red, (float)heatT * 0.4f);
+                var at = ToPx(n.X, n.Y);
+                p.fillColor = Palette.WithAlpha(c, 0.12f * (float)n.Fade);
+                p.BeginPath(); p.Arc(at, r0 * 2.6f, Angle.Degrees(0f), Angle.Degrees(360f)); p.Fill();
+                p.fillColor = Palette.WithAlpha(c, (float)n.Fade);
+                p.BeginPath(); p.Arc(at, r0, Angle.Degrees(0f), Angle.Degrees(360f)); p.Fill();
+            }
+        }
+    }
+}

@@ -19,7 +19,7 @@ namespace Entropile.Tests
         [Test]
         public void Active_universe_matches_the_python_trace()
         {
-            var balance = BalanceConfig.FromJson(File.ReadAllText(Path.Combine(Application.dataPath, "_Project/Definitions/balance.json")));
+            var balance = BalanceConfig.FromJson(File.ReadAllText(Path.Combine(Application.dataPath, "_Project/Resources/Definitions/balance.json")));
             var fixture = JsonReader.ParseObject(File.ReadAllText(Path.Combine(RepoRoot, "tools/parity/fixtures/active.json")));
             var r = new UniverseSim(balance.Universe, new UniverseSetup(), new BotPlayer(balance.Policies["active"])).Run();
             double py = fixture.Obj("result").Num("meaning");
