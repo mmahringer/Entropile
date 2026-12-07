@@ -29,6 +29,12 @@ Usage:
   python3 balance_sim.py                 # all policies + unlock timeline
   python3 balance_sim.py --checks        # pass/fail against the design targets
   python3 balance_sim.py --meta 8        # universes 1..8 with Constants, tuning and Invariants
+  python3 balance_sim.py --journey       # 16 weeks x 3 player profiles: Clarity pacing (~1-2 min)
+
+v0.4 additions: Minds (4th tier, universe 2+; Meaning may exceed 100 % - memory adds meaning),
+Knots (capture above the cap, plus heat; profiles knotter/reckless), expansion dilution (capture
+cap x Lambda^-0.25), Directed Self-Organization and Self-Weaving (automation Invariants), Self-
+Organization from the Big Bang once discovered, witnessed universes, and the journey mode.
 """
 import argparse
 import math
@@ -38,19 +44,20 @@ LN10 = math.log(10)
 C = {
     "lamO": 0.07,                 # Order decay (1/universe-s): ~33 s per Epoch, ~66 min unshaped
     # vents and comet are timeline-only here (content beats; mechanics not modelled yet)
-    "unlock": {"P": 116, "L": 104, "threads": 113, "supernovae": 92, "selforg": 86,
+    "unlock": {"P": 116, "L": 104, "M": 80, "threads": 113, "supernovae": 92, "selforg": 86,
                "radiators": 80, "vents": 68, "comet": 55, "reddwarfs": 40, "blackholes": 25,
                "lastlight": 10},
-    "k": {"S": 0.18, "P": 0.144, "L": 0.126},
+    "k": {"S": 0.18, "P": 0.144, "L": 0.126, "M": 0.10},
     "cap": 0.97,
     "scar_cap": 0.04,
+    "dilution": 0.25,             # capture cap x Lambda^-0.25: fast universes form less structure
     "slope": 1 / 120,              # difficulty: D = 1 + (120 - epoch) * slope
     "aging": 0.015,               # Forms lost per Epoch (fraction)
     "fever_aging_mult": 2.0,
-    "cost0": {"S": 4.0, "P": 14.0, "L": 40.0, "R": 80.0, "RD": 60.0},
+    "cost0": {"S": 4.0, "P": 14.0, "L": 40.0, "M": 90.0, "R": 80.0, "RD": 60.0},
     "cost_r": 1.11,
     "light_base": 0.5,
-    "light_w": {"S": 1.0, "P": 1.5, "L": 2.5},
+    "light_w": {"S": 1.0, "P": 1.5, "L": 2.5, "M": 3.5},
     "light_per_form": 0.06,
     "start_forms": {"S": 3.0},
     "unlock_forms": 3.0,
@@ -68,6 +75,9 @@ C = {
     "autobuy_interval": 30.0,
     "constants_c0": 100.0,
     "idle_after": 60.0,           # seconds without action -> counts as away
+    # Knots (universe 3+): crossing Threads -> capture burst on all tiers, plus heat
+    "knot_tension": 3, "knot_bonus": 0.06, "knot_heat": 0.45, "knot_half_life": 480.0,
+    "knot_safe_h": 0.40, "knot_cut_h": 0.55,
 }
 
 # name: (present schedule, act interval s, weave mode, extra)
@@ -79,6 +89,9 @@ POLICIES = {
     "noweave": ("always", 30, None, {}),
     "naive":   ("always", 30, "naive", {}),
     "stop20":  ("always", 30, "smart", {"stop_buying_min": 20}),
+    "knotter": ("always", 30, "smart", {"knots": "managed"}),   # needs setup knots=True
+    "reckless": ("always", 30, "smart", {"knots": "reckless"}),
+    "journey": ("always", 30, "smart", {"knots": "managed"}),  # presence comes from presence_fn
 }
 
 
@@ -93,21 +106,32 @@ def present(schedule, t):
     raise ValueError(schedule)
 
 
-def simulate(policy="active", setup=None, params=None):
+def simulate(policy="active", setup=None, params=None, presence_fn=None, t0=0.0, dt_away=1.0):
+    """One universe. `setup` carries meta state (tuning, Invariants, Scars, feature flags):
+    lam_mult, k_mult, scars, line_shift, offline_scale, extra_tension, start_forms,
+    minds (bool), knots (bool), directed_auto (bool), self_weave (bool).
+    `presence_fn(abs_t)` overrides the policy's presence schedule (journey mode); while away the
+    step is `dt_away` real seconds (coarser, for speed)."""
     p = dict(C)
     if params:
         p.update(params)
     setup = setup or {}
     schedule, act_every, weave, extra = POLICIES[policy]
-    lamO_base = p["lamO"] * setup.get("lam_mult", 1.0)
+    lam_mult = setup.get("lam_mult", 1.0)
+    lamO_base = p["lamO"] * lam_mult
     kmult = setup.get("k_mult", 1.0)
     scars = setup.get("scars", 0)
     line_shift = setup.get("line_shift", 0.0)
     offline = setup.get("offline_scale", p["offline_scale"])
     tension_cap = p["tension_cap"] + setup.get("extra_tension", 0)
     lines = {n: v + line_shift for n, v in p["lines"].items()}
+    has_minds = setup.get("minds", False)
+    has_knots = setup.get("knots", False)
+    directed_auto = setup.get("directed_auto", False)
+    self_weave = setup.get("self_weave", False)
+    knot_mode = extra.get("knots")              # None / "managed" / "reckless"
 
-    F = {"S": 0.0, "P": 0.0, "L": 0.0, "R": 0.0, "RD": 0.0}
+    F = {"S": 0.0, "P": 0.0, "L": 0.0, "M": 0.0, "R": 0.0, "RD": 0.0}
     for t_, v in p["start_forms"].items():
         F[t_] += v
     for t_, v in setup.get("start_forms", {}).items():
@@ -115,75 +139,105 @@ def simulate(policy="active", setup=None, params=None):
     logO, light, h = 120.0, 0.0, 0.0
     tension = float(tension_cap)
     threads = []                       # dicts: tiers covered, strength, accel
+    knots = []                         # strengths
     meaning_acc = 0.0
-    t = 0.0                            # real seconds
+    t = 0.0                            # real seconds since this Big Bang
     last_act = -1e9
     last_auto = -1e9
     hot_timer = 0.0
     granted, unlock_times = set(), {}
     extinctions, max_h, scar_new = [], 0.0, 0
     stop_min = extra.get("stop_buying_min")
+    witnessed = False
+    tiers = ("S", "P", "L", "M") if has_minds else ("S", "P", "L")
+
+    auto_from_start = setup.get("auto_from_start", False)
 
     def unlocked(name, e):
+        if name == "selforg" and auto_from_start:
+            return True                               # discovered once, runs from every Big Bang
+        if name == "M":
+            return has_minds and e <= p["unlock"]["M"]
         return e <= p["unlock"][name]
 
-    def etas(e, Fx, thr):
+    def etas(e, Fx, thr, kn):
         D = 1 + (120 - e) * p["slope"]
         out = {}
-        for tier in ("S", "P", "L"):
+        knot_b = sum(kn) * p["knot_bonus"]
+        for tier in tiers:
             f = Fx[tier] / D
             if tier == "S" and e <= p["unlock"]["reddwarfs"]:
                 f += Fx["RD"]                     # Red Dwarfs ignore difficulty
-            cap = p["cap"] - (p["scar_cap"] * scars if tier == "L" else 0.0)
+            cap = min(0.99, p["cap"] * lam_mult ** -p["dilution"])   # faster expansion dilutes
+            cap -= p["scar_cap"] * scars if tier in ("L", "M") else 0.0
             base = cap * (1 - math.exp(-p["k"][tier] * kmult * f))
             base += sum(th["strength"] * p["thread_bonus"] for th in thr if tier in th["tiers"])
-            out[tier] = min(cap, base)
+            out[tier] = min(0.995, min(cap, base) + knot_b)          # Knots break the ceiling
         return out
 
     def shares(eta, e):
         sS = eta["S"]
         sP = sS * eta["P"] if unlocked("P", e) else 0.0
         sL = sP * eta["L"] if unlocked("L", e) else 0.0
-        return sS, sP, sL
+        sM = sL * eta["M"] if unlocked("M", e) else 0.0
+        return sS, sP, sL, sM
 
-    def depth_share(Fx, e):
-        s = shares(etas(e, Fx, threads), e)
-        return s[2] if unlocked("L", e) else (s[1] if unlocked("P", e) else s[0])
+    def value(Fx, e):
+        # what the player optimizes: Echo rate once Life exists, else the deepest share
+        s = shares(etas(e, Fx, threads, knots), e)
+        if unlocked("L", e):
+            return s[2] + s[3]
+        return s[1] if unlocked("P", e) else s[0]
 
     def product_gain(tier, e):
         F2 = dict(F)
         F2[tier] += 1
-        return depth_share(F2, e) - depth_share(F, e)
+        return value(F2, e) - value(F, e)
 
     def cost(tier):
         return p["cost0"][tier] * p["cost_r"] ** F[tier]
 
+    def buy_options(e):
+        opts = [tr for tr in tiers if tr == "S" or unlocked(tr, e)]
+        if unlocked("reddwarfs", e):
+            opts.append("RD")
+        return opts
+
+    def smart_thread(e):
+        et = etas(e, F, threads, knots)
+        pairs = [("S", "P")]
+        if unlocked("L", e):
+            pairs.append(("P", "L"))
+        if unlocked("M", e):
+            pairs.append(("L", "M"))
+        pair = min(pairs, key=lambda pr: et[pr[0]] * et[pr[1]])
+        return {"tiers": pair, "strength": 1.0, "accel": pair[0] == "S"}
+
     while logO > 0:
         e = logO
         for name in p["unlock"]:
-            if name not in unlock_times and unlocked(name, e):
+            if name not in unlock_times and (name != "M" or has_minds) and unlocked(name, e):
                 unlock_times[name] = round(t / 60, 1)
-        for tier in ("P", "L"):
+        for tier in ("P", "L", "M"):
             if tier not in granted and unlocked(tier, e):
                 granted.add(tier)
                 F[tier] += p["unlock_forms"]
 
-        is_present = present(schedule, t)
+        is_present = presence_fn(t0 + t) if presence_fn else present(schedule, t)
+        witnessed = witnessed or is_present
         acting = is_present and t - last_act >= act_every
         if acting:
             last_act = t
         active_now = is_present and (t - last_act) < p["idle_after"]
+        dt = 1.0 if (active_now or is_present or not presence_fn) else dt_away
         scale = 1.0 if active_now else offline
         buying_allowed = not (stop_min and t / 60 >= stop_min)
 
         # ---- player actions --------------------------------------------------
         if acting and buying_allowed:
             for _ in range(50):
-                opts = [tr for tr in ("S", "P", "L") if tr == "S" or unlocked(tr, e)]
-                if unlocked("reddwarfs", e):
-                    opts.append("RD")
                 best, best_val = None, 0.0
-                for tr in opts:
+                for tr in buy_options(e):
                     if light >= cost(tr):
                         g = product_gain(tr, e) / cost(tr)
                         if g > best_val:
@@ -198,75 +252,95 @@ def simulate(policy="active", setup=None, params=None):
             if weave == "naive" and tension >= 1:
                 tension -= 1
                 threads.append({"tiers": ("S",), "strength": 1.0, "accel": True})
-            elif weave == "smart" and tension >= 2:
-                et = etas(e, F, threads)
-                pairs = [("S", "P")]
-                if unlocked("L", e):
-                    pairs.append(("P", "L"))
-                pair = min(pairs, key=lambda pr: et[pr[0]] * et[pr[1]])
-                tension -= 2
-                threads.append({"tiers": pair, "strength": 1.0, "accel": pair[0] == "S"})
-        # Self-Organization: cheapest affordable Form, also while away
-        if unlocked("selforg", e) and buying_allowed and t - last_auto >= p["autobuy_interval"]:
+            elif weave == "smart":
+                want_knot = (has_knots and knot_mode and unlocked("L", e)
+                             and (knot_mode == "reckless" or h < p["knot_safe_h"]))
+                if want_knot and tension >= p["knot_tension"]:
+                    tension -= p["knot_tension"]
+                    knots.append(1.0)
+                elif tension >= 2 and knot_mode != "reckless" and not (want_knot and not knots):
+                    tension -= 2
+                    threads.append(smart_thread(e))
+            if knot_mode == "managed" and h > p["knot_cut_h"] and knots:
+                knots.pop(0)                          # cut the oldest Knot when it runs hot
+        # Self-Organization (also while away): cheapest Form, or the bottleneck when directed
+        auto_every = p["autobuy_interval"] / (1.0 if active_now else offline ** 0.5)  # keeps pace
+        if unlocked("selforg", e) and buying_allowed and t - last_auto >= auto_every:
             last_auto = t
-            opts = [tr for tr in ("S", "P", "L") if tr == "S" or unlocked(tr, e)]
-            tr = min(opts, key=cost)
-            if light >= cost(tr):
+            opts = [tr for tr in tiers if tr == "S" or unlocked(tr, e)]
+            for _ in range(3 if directed_auto else 1):       # directed: up to 3 per tick
+                if directed_auto:
+                    tr = max(opts, key=lambda x: product_gain(x, e) / cost(x))
+                else:
+                    tr = min(opts, key=cost)
+                if light < cost(tr):
+                    break
                 light -= cost(tr)
                 F[tr] += 1
+            if self_weave and unlocked("threads", e) and tension >= 2 and not active_now:
+                tension -= 2
+                threads.append(smart_thread(e))
 
         # ---- dynamics -----------------------------------------------------------
-        step = scale                                  # dt = 1 real second
-        eta = etas(e, F, threads)
+        step = scale * dt
+        eta = etas(e, F, threads, knots)
         over = max(0.0, (h - lines["fever"]) / (1 - lines["fever"]))
         for tr in eta:
             eta[tr] *= 1 - p["heat_penalty"] * over
-        sS, sP, sL = shares(eta, e)
-        total = 1 + (sS if unlocked("P", e) else 0) + (sP if unlocked("L", e) else 0)
-        waste = (1 - sS) + ((sS - sP) if unlocked("P", e) else 0) + ((sP - sL) if unlocked("L", e) else 0)
-        x = waste / total
+        sS, sP, sL, sM = shares(eta, e)
+        total = 1 + (sS if unlocked("P", e) else 0) + (sP if unlocked("L", e) else 0) \
+            + (sL if unlocked("M", e) else 0)
+        waste = (1 - sS) + ((sS - sP) if unlocked("P", e) else 0) + ((sP - sL) if unlocked("L", e) else 0) \
+            + ((sL - sM) if unlocked("M", e) else 0)
+        x = waste / total + p["knot_heat"] * sum(knots)
         x *= math.exp(-p["radiator_k"] * F["R"])
         h += (x - h) * min(1.0, step / p["tau_h"])
         if not active_now:
             h = min(h, lines["scorch"] - 0.01)
+        h = min(h, 1.0)
         max_h = max(max_h, h)
 
         accel = sum(th["strength"] * p["thread_accel"] for th in threads if th["accel"])
         lam = lamO_base * (1 + accel)
         d_epoch = lam * step / LN10
         logO -= d_epoch
-        meaning_acc += sL * d_epoch
+        meaning_acc += (sL + sM) * d_epoch           # Minds: memory adds meaning beyond life
         light += (p["light_base"] + p["light_w"]["S"] * sS + p["light_w"]["P"] * sP
-                  + p["light_w"]["L"] * sL) * (1 + p["light_per_form"] * (F["S"] + F["P"] + F["L"])) * step
+                  + p["light_w"]["L"] * sL + p["light_w"]["M"] * sM) \
+            * (1 + p["light_per_form"] * (F["S"] + F["P"] + F["L"] + F["M"])) * step
         aging = p["aging"] * (p["fever_aging_mult"] if h >= lines["fever"] else 1.0)
-        for tr in ("S", "P", "L", "R", "RD"):
+        for tr in F:
             F[tr] *= math.exp(-aging * d_epoch)
         fray = math.exp(-math.log(2) * step / p["thread_half_life"])
         for th in threads:
             th["strength"] *= fray
         threads = [th for th in threads if th["strength"] > 0.15]
-        tension = min(tension_cap, tension + 1 / p["tension_regen_s"])
+        kfray = math.exp(-math.log(2) * step / p["knot_half_life"])
+        knots = [k_ * kfray for k_ in knots if k_ * kfray > 0.15]
+        tension = min(tension_cap, tension + dt / p["tension_regen_s"])
 
         # Scorch: only while present and active, after a fuse, not in the Last Light
         if active_now and h >= lines["scorch"] and unlocked("L", e) and e > p["unlock"]["lastlight"]:
-            hot_timer += 1
+            hot_timer += dt
             if hot_timer >= p["scorch_fuse"]:
                 hot_timer = -600                     # re-arm only after a while
                 F["L"] *= 0.6
+                F["M"] *= 0.6
                 threads = [th for th in threads if "L" not in th["tiers"]]
+                knots = []
                 extinctions.append(round(e, 1))
                 scar_new += 1
         elif hot_timer > 0:
             hot_timer = 0
         elif hot_timer < 0:
-            hot_timer += 1
-        t += 1
+            hot_timer += dt
+        t += dt
 
     meaning = meaning_acc / 120
     constants = p["constants_c0"] * meaning ** 0.7
     return {"policy": policy, "real_min": t / 60, "meaning": meaning, "constants": constants,
             "constants_per_h": constants / (t / 3600), "max_h": max_h, "extinctions": extinctions,
-            "new_scars": scar_new, "unlock_times": unlock_times,
+            "new_scars": scar_new, "unlock_times": unlock_times, "witnessed": witnessed,
             "forms": {k: round(v, 1) for k, v in F.items()}}
 
 
@@ -321,6 +395,19 @@ def checks():
     ut = [0.0] + [u for u in ut if u <= 60]
     gap = max(ut[i + 1] - ut[i] for i in range(len(ut) - 1))
     check("No unlock gap > 15 min in the first hour", gap <= 15, f"max gap {gap:.1f} min; {a['unlock_times']}")
+    adv = {"minds": True, "knots": True}
+    am = simulate("active", {"minds": True})
+    kn, rk = simulate("knotter", adv), simulate("reckless", adv)
+    check("Minds (universe 2+) raise the Meaning ceiling", am["meaning"] > m["active"] * 1.3,
+          f"{am['meaning']*100:.0f} vs {m['active']*100:.0f} %")
+    check("Managed Knots beat no Knots by >= 3 %", kn["meaning"] >= am["meaning"] * 1.03,
+          f"{kn['meaning']*100:.0f} vs {am['meaning']*100:.0f} %, max h {kn['max_h']:.2f}")
+    check("Reckless Knots lose to managed Knots and cause an Extinction",
+          rk["meaning"] < kn["meaning"] and len(rk["extinctions"]) >= 1,
+          f"{rk['meaning']*100:.0f} % , extinctions {rk['extinctions']}")
+    da = simulate("idle", {"directed_auto": True, "self_weave": True})
+    check("Automation Invariants make away play >= 25 % richer", da["meaning"] >= m["idle"] * 1.25,
+          f"{da['meaning']*100:.0f} vs {m['idle']*100:.0f} %")
     check("No Extinction for away-heavy profiles", not res["idle"]["extinctions"] and not res["checkin"]["extinctions"],
           f"idle {res['idle']['extinctions']}, checkin {res['checkin']['extinctions']}")
     return out, res
@@ -368,12 +455,154 @@ def simulate_meta(n=8, policy="checkin"):
     return rows
 
 
+# ---------------------------------------------------------------------------------------------
+# Journey: weeks of real play with daily check-ins, Invariants, tuning and the Cosmos/Clarity track
+JOURNEY_INVARIANTS = [  # (name, cost in Constants, setup effect) — bought in this order
+    ("Stellar Nurseries", 60, {"start_forms": {"S": 4, "P": 2}}),
+    ("Emergence", 150, {"minds": True}),
+    ("Directed Self-Organization", 1500, {"directed_auto": True}),
+    ("Wider Weave", 3000, {"extra_tension": 1}),
+    ("Knotwork", 6000, {"knots": True}),
+    ("Self-Weaving Patterns", 10000, {"self_weave": True}),
+    ("Thermal Inertia", 15000, {"line_shift": 0.05}),
+    ("Deep Time", 25000, {"offline_scale": 2.5}),
+    ("Multiverse", 50000, {"constants_mult": 1.5, "cap_lift": 1}),   # stage 5: lifts 40 % cap
+    ("Deep Time II", 80000, {"offline_scale": 3.0}),
+    ("Archives", 120000, {"cap_lift": 2}),                            # stage 6: lifts 80 % cap
+]
+SCHEDULES = {   # daily check-ins: (hour, minutes)
+    "casual": [(8, 6), (20, 6)],
+    "steady": [(8, 8), (12, 8), (17, 8), (21, 8)],
+    "engaged": [(h, 10) for h in range(8, 23, 2)],
+}
+CLARITY_CAPS = {0: 48.0, 1: 96.0, 2: 120.0}   # Cosmic Epochs: 40 % / 80 % / 100 %
+UNWITNESSED_WEIGHT = 0.1   # a universe nobody looked in on moves the Cosmos only faintly
+COSMOS_C = 0.13            # Cosmic Epochs per witnessed universe at Meaning 100 % (calibrated: steady -> day ~77)
+
+
+def make_presence(profile):
+    windows = [(h * 3600, h * 3600 + m * 60) for h, m in SCHEDULES[profile]]
+
+    def presence(abs_t):
+        tod = abs_t % 86400
+        return any(a <= tod < b for a, b in windows)
+    return presence
+
+
+def simulate_journey(profile="steady", tuning="quality", days=100, dt_away=5.0):
+    """Returns per-universe records [(end_day, meaning, cap_level, inscribed_count)] and a log."""
+    presence = make_presence(profile)
+    budget, inscribed, scars, T = 0.0, [], 0, 0.0
+    records, log = [], []
+    while T < days * 86400:
+        setup = {"scars": scars, "start_forms": {}, "auto_from_start": bool(records)}
+        cap_level, cmult = 0, 1.0
+        for name, _, eff in JOURNEY_INVARIANTS:
+            if name in inscribed:
+                for key, val in eff.items():
+                    if key == "start_forms":
+                        for tr, v in val.items():
+                            setup["start_forms"][tr] = setup["start_forms"].get(tr, 0) + v
+                    elif key == "cap_lift":
+                        cap_level = max(cap_level, val)
+                    elif key == "constants_mult":
+                        cmult = val
+                    else:
+                        setup[key] = val
+        # Tuning budget. Decision (v0.4): Lambda is not part of progression tuning - speed lost on
+        # Constants AND Clarity in every journey tested; "speed"/"balanced" remain for analysis.
+        tune = min(3.0, math.sqrt(max(budget, 0) / 200))
+        q = {"quality": 1.0, "speed": 0.0, "balanced": 0.5}[tuning]
+        setup["k_mult"] = 1 + 0.2 * tune * q
+        setup["lam_mult"] = 1 + 0.15 * tune * (1 - q)
+        r = simulate("journey", setup, presence_fn=presence, t0=T, dt_away=dt_away)
+        T += r["real_min"] * 60
+        earned = r["constants"] * cmult
+        budget += earned
+        scars = max(0, min(3, scars + r["new_scars"] - (0 if r["extinctions"] else 1)))
+        for name, c, _ in JOURNEY_INVARIANTS:
+            if name not in inscribed and budget >= c:
+                inscribed.append(name)
+                budget -= c
+                log.append((T / 86400, name))
+            if name not in inscribed:
+                break
+        records.append((T / 86400, r["meaning"], cap_level, r["witnessed"]))
+    return records, log
+
+
+def clarity_curve(records, c, p_exp=1.0):
+    """Cosmos fall per universe = c * w * Meaning^p_exp Cosmic Epochs (w = 1 witnessed, else
+    UNWITNESSED_WEIGHT), held at the stage soft cap."""
+    cosmic, out = 0.0, []
+    for day, meaning, cap_level, witnessed in records:
+        w = 1.0 if witnessed else UNWITNESSED_WEIGHT
+        cosmic = min(CLARITY_CAPS[cap_level], cosmic + c * w * meaning ** p_exp)
+        out.append((day, cosmic / 120 * 100))
+    return out
+
+
+def day_reaching(curve, pct):
+    for day, cl in curve:
+        if cl >= pct - 1e-9:
+            return day
+    return None
+
+
+def calibrate(records, target_day, p_exp=1.0):
+    lo, hi = 1e-4, 10.0
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        d = day_reaching(clarity_curve(records, mid, p_exp), 100)
+        if d is None or d > target_day:
+            lo = mid
+        else:
+            hi = mid
+    return hi
+
+
+def _journey_job(profile):
+    return profile, simulate_journey(profile, "quality", days=112)
+
+
+def journey_report():
+    """~1-2 min: three player profiles over 16 weeks, Clarity pacing and stage checks."""
+    from multiprocessing import Pool
+    with Pool(3) as pool:
+        res = dict(pool.map(_journey_job, ["casual", "steady", "engaged"]))
+    days100 = {}
+    for prof, (rec, log) in res.items():
+        cur = clarity_curve(rec, COSMOS_C)
+        inv = {n: d for d, n in log}
+        d = [day_reaching(cur, x) for x in (40, 80, 100)]
+        days100[prof] = d[2]
+        wit = sum(r[3] for r in rec) / 112
+        f = lambda v: f"{v:5.1f}" if v is not None else "  -  "
+        print(f"{prof:8} witnessed/day {wit:4.1f} | Clarity 40 % day {f(d[0])} | 80 % day {f(d[1])} | "
+              f"100 % day {f(d[2])} | Multiverse day {f(inv.get('Multiverse'))} | Archives day {f(inv.get('Archives'))}")
+    steady_inv = {n: d for d, n in res["steady"][1]}
+    out = [
+        ("Steady player reaches the finale in weeks 10-12", days100["steady"] and 70 <= days100["steady"] <= 84),
+        ("Engaged < steady < casual (finale day)",
+         all(days100.values()) and days100["engaged"] < days100["steady"] < days100["casual"]),
+        ("Casual player finishes within 16 weeks", bool(days100["casual"]) and days100["casual"] <= 112),
+        ("Multiverse (stage 5) in weeks 3-5", 14 <= steady_inv.get("Multiverse", 0) <= 35),
+        ("Archives (stage 6) in weeks 5-9", 35 <= steady_inv.get("Archives", 0) <= 63),
+    ]
+    for name, ok in out:
+        print(f"{'PASS' if ok else 'FAIL'}  {name}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--policy", default="all")
     ap.add_argument("--checks", action="store_true")
     ap.add_argument("--meta", type=int, default=0)
+    ap.add_argument("--journey", action="store_true", help="weeks of play, Clarity pacing (slow)")
     a = ap.parse_args()
+    if a.journey:
+        journey_report()
+        return
     if a.checks:
         out, _ = checks()
         for name, ok, detail in out:

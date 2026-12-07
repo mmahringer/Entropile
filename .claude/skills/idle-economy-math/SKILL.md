@@ -108,8 +108,8 @@ Use `scripts/balance_sim.py` (in this skill folder) to simulate a run and print 
 
 ```bash
 python3 .claude/skills/idle-economy-math/scripts/balance_sim.py            # all play profiles
-python3 .claude/skills/idle-economy-math/scripts/balance_sim.py --checks   # 13 design targets, PASS/FAIL
-python3 .claude/skills/idle-economy-math/scripts/balance_sim.py --meta 10  # universes 1..10
+python3 .claude/skills/idle-economy-math/scripts/balance_sim.py --checks   # 17 design targets, PASS/FAIL (<1 s)
+python3 .claude/skills/idle-economy-math/scripts/balance_sim.py --journey  # 16 weeks x 3 check-in schedules (~1.5 min)
 ```
 
 It models Entropile's concept v0.3: a flow cascade (Order → Stars → Planets → Life) whose tiers
@@ -117,7 +117,9 @@ live on Epoch timescales, Forms that age, rising difficulty, the Light currency 
 universe-second), Temperature with a graded Fever penalty and a fused Scorch, Heat Scars,
 Tension-limited Weaving with smart/naive targeting, Self-Organization, offline ×2 with idle
 screens counting as away, Meaning and Constants. Profiles: `active`, `checkin`, `idle`, `sloppy`,
-`noweave`, `naive`, `stop20`. `--meta` adds tuning budget and Invariants across universes.
+`noweave`, `naive`, `stop20`, `knotter`, `reckless`. v0.4 adds Minds, Knots, expansion dilution,
+automation Invariants and `--journey`: real daily check-in schedules over 16 weeks with Invariant
+purchases, auto Big Bangs, witnessed universes and the Cosmos/Clarity track (5 PASS/FAIL checks).
 **Run `--checks` before and after every balance change**; add a check when you add a target.
 
 Lessons from tuning it (keep in mind for decay economies):
@@ -131,6 +133,9 @@ Lessons from tuning it (keep in mind for decay economies):
   Fever, and sweep every parameter ±20 % to confirm results move smoothly.
 - **Offline time scale > 1 makes check-in play beat constant play** per hour — intended here, but
   check that fully idle play with the max offline upgrade still stays below active play.
+- **Simulate the long run with real schedules.** The journey mode exposed what single-universe
+  runs cannot: auto-started universes without early automation, trap Invariants (Deep Time),
+  a trap tuning slider (Λ) and that attention barely moved the economy.
 - Use a small random search over parameters scored by the check list (see git history of this
   skill) rather than hand-tuning one knob at a time.
 
