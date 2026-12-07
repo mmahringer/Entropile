@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+:root{--ink:#ece6d8;--mute:#9a97a3;--faint:#5d5b66;--line:rgba(255,255,255,.09);--blue:#cfe3ff;--gold:#f2c46d;--amber:#e8893a;--red:#c4412f;--life:#7fe0c4;
+--serif:"Bitstream Charter",Georgia,serif;--sans:"Inter",sans-serif;--mono:"JetBrains Mono",monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;display:flex;flex-wrap:wrap;gap:20px;padding:20px;font-family:var(--sans);color:var(--ink)}
+.scr{width:430px;height:932px;position:relative;overflow:hidden;background:#06070c}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+.ui{position:absolute;inset:0;z-index:2}
+.status{display:flex;justify-content:space-between;padding:16px 30px 0;font-size:15px;font-weight:600;color:#fff}
+.exp{position:absolute;top:66px;left:0;right:0;text-align:center;font-family:var(--serif);font-size:84px;line-height:1;letter-spacing:-.02em}
+.exp sup{font-size:.5em;vertical-align:.9em;margin-left:2px}
+.era{position:absolute;top:168px;left:0;right:0;text-align:center;font-family:var(--mono);font-size:12px;letter-spacing:.2em;color:var(--mute);text-transform:uppercase}
+.stats{position:absolute;top:196px;left:0;right:0;display:flex;justify-content:center;gap:34px;font-size:14px;color:var(--mute)}
+.stats b{display:block;font-family:var(--serif);font-weight:400;font-size:26px;color:var(--ink);text-align:center}
+.ring{position:absolute;top:70px;right:22px;width:58px;height:58px}
+.witness{position:absolute;font-family:var(--serif);font-style:italic;font-size:17px;color:var(--ink);opacity:.5;text-align:center;left:30px;right:30px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:rgba(10,11,18,.92);border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:12px 22px 30px}
+.grab{width:40px;height:5px;border-radius:3px;background:#3a3a46;margin:0 auto 14px}
+.mini{display:flex;gap:6px;align-items:flex-end;height:34px}
+.mini i{flex:1;border-radius:3px 3px 0 0;display:block}
+.lab{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--faint);text-transform:uppercase}
+.tension{display:flex;gap:6px;align-items:center}
+.tension i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--gold);display:block}
+.tension i.f{background:var(--gold)}
+.row{display:grid;grid-template-columns:86px 1fr 52px 92px;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.tn{font-family:var(--serif);font-size:19px}
+.bar{height:8px;background:#1b1b24;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;border-radius:4px}
+.pct{font-family:var(--mono);font-size:13px;color:var(--mute);text-align:right}
+.buy{font-size:12px;border:1px solid #3a3a46;border-radius:16px;padding:7px 8px;text-align:center;color:var(--ink)}
+.buy small{display:block;font-family:var(--mono);font-size:10px;color:var(--gold)}
+.buy.dim{opacity:.45}
+.btn{border-radius:26px;padding:15px;text-align:center;font-size:16px;font-weight:500}
+.tag{position:absolute;bottom:10px;right:14px;font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:rgba(255,255,255,.28);z-index:5}
+</style></head><body>
+
+<!-- A: SKY -->
+<div class="scr" id="sky"><canvas data-d="sky"></canvas>
+<div class="ui">
+  <div class="status"><span>21:14</span><span>●●● ▮</span></div>
+  <div class="exp">10<sup>87</sup></div>
+  <svg class="ring" viewBox="0 0 58 58"><circle cx="29" cy="29" r="24" fill="none" stroke="#22222c" stroke-width="4"/><circle cx="29" cy="29" r="24" fill="none" stroke="#e6dcc0" stroke-width="4" stroke-linecap="round" stroke-dasharray="27 151" transform="rotate(-90 29 29)"/><line x1="29" y1="2" x2="29" y2="9" stroke="#e8893a" stroke-width="1.5" transform="rotate(180 29 29)"/><text x="29" y="33" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#9a97a3">.18</text></svg>
+  <div class="era">Epoch 87 · Age of Worlds</div>
+  <div class="stats"><div><b>41 %</b>Meaning</div><div><b>2.4K</b>Light</div></div>
+  <div class="witness" style="top:610px">pull gently. everything wants to fall the same way.</div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><span class="lab">Cascade</span><div class="tension"><span class="lab" style="margin-right:4px">Tension</span><i class="f"></i><i class="f"></i><i></i></div></div>
+    <div class="mini"><i style="height:92%;background:var(--blue)"></i><i style="height:74%;background:#e6dcc0"></i><i style="height:58%;background:var(--gold)"></i><i style="height:31%;background:var(--life)"></i><i style="height:12%;background:rgba(196,65,47,.6)"></i></div>
+    <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--faint);margin-top:6px"><span>ORDER</span><span>STARS</span><span>PLANETS</span><span>LIFE</span><span>WASTE</span></div>
+  </div>
+</div><div class="tag">CONCEPT MOCKUP</div></div>
+
+<!-- B: CASCADE PANEL -->
+<div class="scr" id="cascade"><canvas data-d="dim"></canvas>
+<div class="ui">
+  <div class="status"><span>21:16</span><span>●●● ▮</span></div>
+  <div class="exp" style="font-size:56px;top:56px">10<sup>86</sup></div>
+  <div class="era" style="top:124px">Epoch 86 · Self-Organization</div>
+  <div class="sheet" style="top:190px;padding-top:12px">
+    <div class="grab"></div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><span class="tn" style="font-size:24px">The Cascade</span><span class="pct">Light <span style="color:var(--gold)">2,410</span></span></div>
+    <div class="row"><span class="tn" style="color:#e6dcc0">Stars</span><div class="bar"><i style="width:81%;background:#e6dcc0"></i></div><span class="pct">81 %</span><div class="buy">+ Form<small>380</small></div></div>
+    <div class="row"><span class="tn" style="color:var(--gold)">Planets</span><div class="bar"><i style="width:72%;background:var(--gold)"></i></div><span class="pct">72 %</span><div class="buy">+ Form<small>520</small></div></div>
+    <div class="row" style="background:linear-gradient(90deg,rgba(127,224,196,.07),transparent)"><span class="tn" style="color:var(--life)">Life</span><div class="bar"><i style="width:44%;background:var(--life)"></i></div><span class="pct">44 %</span><div class="buy" style="border-color:var(--life)">+ Form<small>610</small></div></div>
+    <div style="font-size:12px;color:var(--life);padding:8px 0 4px">Bottleneck: Life captures least of what reaches it</div>
+    <div class="lab" style="margin:16px 0 4px">Special Forms</div>
+    <div class="row"><span class="tn">Supernova</span><span style="font-size:12px;color:var(--mute)">burst capture</span><span class="pct">×2</span><div class="buy">Buy<small>1,150</small></div></div>
+    <div class="row"><span class="tn">Radiator</span><span style="font-size:12px;color:var(--mute)">cooling</span><span class="pct">×1</span><div class="buy dim">Epoch 80<small>locked</small></div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:20px;text-align:center">
+      <div><div class="lab">Waste</div><div class="tn" style="color:var(--amber);margin-top:4px">14 %</div></div>
+      <div><div class="lab">Meaning</div><div class="tn" style="margin-top:4px">42 %</div></div>
+      <div><div class="lab">Constants</div><div class="tn" style="color:var(--gold);margin-top:4px">≈ 27</div></div>
+    </div>
+    <div style="margin-top:20px;display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px 14px">
+      <div><div style="font-size:14px">Self-Organization</div><div style="font-size:11px;color:var(--mute);margin-top:3px">buys a Form every 30 s, also while away</div></div>
+      <div style="width:42px;height:24px;border-radius:12px;background:var(--gold);position:relative"><i style="position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#06070c"></i></div>
+    </div>
+  </div>
+</div><div class="tag">CONCEPT MOCKUP</div></div>
+
+<!-- C: FEVER -->
+<div class="scr" id="fever"><canvas data-d="fever"></canvas>
+<div class="ui">
+  <div class="status"><span>23:02</span><span>●●● ▮</span></div>
+  <div class="exp" style="color:#f3d6c4">10<sup>31</sup></div>
+  <svg class="ring" viewBox="0 0 58 58"><circle cx="29" cy="29" r="24" fill="none" stroke="#2c1a1a" stroke-width="4"/><circle cx="29" cy="29" r="24" fill="none" stroke="#e8893a" stroke-width="4" stroke-linecap="round" stroke-dasharray="85 151" transform="rotate(-90 29 29)"/><text x="29" y="33" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#e8893a">.56</text></svg>
+  <div class="era" style="color:#c99">Epoch 31 · The Long Dusk</div>
+  <div class="stats"><div><b>63 %</b>Meaning</div><div><b>9.1K</b>Light</div></div>
+  <div style="position:absolute;top:268px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:12px;letter-spacing:.18em;white-space:nowrap;color:var(--amber);border:1px solid rgba(232,137,58,.5);border-radius:20px;padding:7px 16px;background:rgba(40,10,6,.5)">FEVER · CAPTURE −12 %</div>
+  <div class="witness" style="top:640px;opacity:.6">it's getting warm. warmth forgets things.</div>
+  <div class="sheet" style="background:rgba(20,8,8,.92)">
+    <div class="grab"></div>
+    <div class="lab" style="margin-bottom:10px">Temperature</div>
+    <div style="position:relative;height:14px;border-radius:7px;background:linear-gradient(90deg,#3a3a46 0%,#f2c46d 25%,#e8893a 50%,#c4412f 70%,#5a0d10 100%)">
+      <i style="position:absolute;left:56%;top:-5px;width:3px;height:24px;background:#fff;border-radius:2px"></i></div>
+    <div style="display:flex;font-family:var(--mono);font-size:10px;color:var(--faint);margin-top:8px"><span style="width:25%">0</span><span style="width:25%">HAZE</span><span style="width:20%">FEVER</span><span>SCORCH</span></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px">
+      <div class="buy" style="padding:12px">+ Red Dwarf<small>2,900</small></div><div class="buy" style="padding:12px">+ Radiator<small>3,400</small></div>
+    </div>
+  </div>
+</div><div class="tag">CONCEPT MOCKUP</div></div>
+
+<!-- D: RETURN -->
+<div class="scr" id="return"><canvas data-d="ret"></canvas>
+<div class="ui">
+  <div class="status"><span>07:41</span><span>●●● ▮</span></div>
+  <div style="position:absolute;top:84px;left:34px;right:34px">
+    <div class="lab" style="color:var(--gold)">Good morning</div>
+    <div style="font-family:var(--serif);font-size:38px;line-height:1.15;margin-top:10px">While you looked away…</div>
+  </div>
+  <div style="position:absolute;top:212px;left:34px;right:34px;height:190px;border-radius:16px;overflow:hidden;border:1px solid var(--line)"><canvas data-d="lapse" style="position:absolute;inset:0"></canvas>
+    <div style="position:absolute;left:14px;bottom:12px;font-family:var(--mono);font-size:11px;color:var(--ink);opacity:.8">▶ TIME-LAPSE · 9 h 12 min</div></div>
+  <div style="position:absolute;top:424px;left:34px;right:34px;display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;gap:8px">
+    <div><div class="tn" style="font-size:30px">6</div><div class="lab" style="margin-top:4px">Universes</div></div>
+    <div><div class="tn" style="font-size:30px;color:var(--gold)">+214</div><div class="lab" style="margin-top:4px">Constants</div></div>
+    <div><div class="tn" style="font-size:30px">138 %</div><div class="lab" style="margin-top:4px">Best Meaning</div></div>
+  </div>
+  <div style="position:absolute;top:530px;left:34px;right:34px;border-left:2px solid var(--gold);padding-left:18px">
+    <div class="lab" style="margin-bottom:10px">Witnessed · Universe 41</div>
+    <div style="font-family:var(--serif);font-style:italic;font-size:20px;line-height:1.5;opacity:.85">here lay a universe of heavy gravity and short, bright stars. a third of it became life. it was enough.</div>
+  </div>
+  <div style="position:absolute;top:690px;left:34px;right:34px;font-size:13px;color:var(--mute)">6 universes passed while you slept · Ashfall kept in the Observatory</div>
+  <div class="witness" style="top:740px;opacity:.55">so much happened. let me show you.</div>
+  <div style="position:absolute;left:34px;right:34px;bottom:44px"><div class="btn" style="background:var(--ink);color:#06070c">Return to the sky</div></div>
+</div><div class="tag">CONCEPT MOCKUP</div></div>
+
+<!-- E: BIG BANG -->
+<div class="scr" id="bang"><canvas data-d="bang"></canvas>
+<div class="ui">
+  <div class="status"><span>22:30</span><span>●●● ▮</span></div>
+  <div style="position:absolute;top:80px;left:0;right:0;text-align:center">
+    <div class="lab" style="color:var(--gold)">Universe 12 · Heat Death</div>
+    <div style="font-family:var(--serif);font-size:40px;margin-top:10px">A new Big Bang</div>
+    <div style="font-size:14px;color:var(--mute);margin-top:8px">Meaning 134 % · <span style="color:var(--gold)">+188 Constants</span></div>
+  </div>
+  <div class="sheet" style="top:330px;background:rgba(10,11,18,.9)">
+    <div class="grab"></div>
+    <div style="display:flex;justify-content:space-between"><span class="lab">Tuning budget</span><span class="pct" style="color:var(--gold)">1,284 · 9 steps</span></div>
+    <div style="display:flex;justify-content:space-between;margin-top:18px;font-family:var(--serif);font-size:19px"><span>Fine-Structure α</span><span>Gravity G</span></div>
+    <div style="position:relative;height:30px;margin-top:10px">
+      <div style="position:absolute;top:13px;left:0;right:0;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--life),#3a3a46 50%,var(--blue))"></div>
+      <div style="position:absolute;top:0;left:calc(66% - 15px);width:30px;height:30px;border-radius:50%;background:var(--ink);box-shadow:0 0 18px rgba(242,196,109,.6)"></div>
+      <div style="position:absolute;top:22px;left:0;right:0;display:flex;justify-content:space-between">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:12px;color:var(--mute);margin-top:6px"><span>α 3 steps</span><span>G 6 steps</span></div>
+    <div style="font-size:12px;color:var(--mute);margin-top:10px;line-height:1.5">α: Life capture +18 % · Dusk heat +54 %<br>G: heavier stars, shorter Long Dusk</div>
+    <div class="lab" style="margin:22px 0 10px">Inscribe an Invariant (permanent)</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div style="border:1px solid var(--gold);border-radius:12px;padding:12px"><div class="tn" style="font-size:16px">Knotwork</div><div style="font-size:11px;color:var(--mute);margin-top:4px">crossing Threads form Knots</div><div class="pct" style="text-align:left;color:var(--gold);margin-top:8px">900</div></div>
+      <div style="border:1px solid var(--line);border-radius:12px;padding:12px;opacity:.6"><div class="tn" style="font-size:16px">Deep Time</div><div style="font-size:11px;color:var(--mute);margin-top:4px">faster time while away</div><div class="pct" style="text-align:left;margin-top:8px">1,600</div></div>
+    </div>
+    <div style="margin-top:16px;font-size:12px;color:var(--amber)">◆ 1 Heat Scar · Life capture −4 % · heals after a clean day</div>
+    <div class="btn" style="background:var(--gold);color:#06070c;margin-top:18px">Begin</div>
+  </div>
+</div><div class="tag">CONCEPT MOCKUP</div></div>
+
+<script>
+function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function glow(c,x,y,r,col,a){const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');c.globalAlpha=a;c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r);c.globalAlpha=1}
+function stars(c,r,n,W,H,cols,m,a){for(let i=0;i<n;i++){c.globalAlpha=a*(.3+r()*.7);c.fillStyle=cols[r()*cols.length|0];c.beginPath();c.arc(r()*W,r()*H,r()*m+.3,0,7);c.fill()}c.globalAlpha=1}
+function nebula(c,r,x,y,col){for(let i=0;i<7;i++)glow(c,x+(r()-.5)*70,y+(r()-.5)*50,40+r()*40,col,.25)}
+function cluster(c,r,x,y,col){glow(c,x,y,40,col,.3);for(let i=0;i<14;i++){c.fillStyle=col;c.globalAlpha=.6+r()*.4;c.beginPath();c.arc(x+(r()-.5)*36,y+(r()-.5)*36,r()*1.8+.6,0,7);c.fill()}c.globalAlpha=1}
+function system(c,x,y,col){glow(c,x,y,34,col,.45);c.strokeStyle='rgba(230,220,192,.35)';c.lineWidth=1;[14,22,30].forEach(rr=>{c.beginPath();c.ellipse(x,y,rr,rr*.45,-.3,0,7);c.stroke()});c.fillStyle=col;c.beginPath();c.arc(x,y,5,0,7);c.fill();c.fillStyle='#cfe3ff';c.beginPath();c.arc(x+20,y-4,2.2,0,7);c.fill()}
+function bio(c,x,y){glow(c,x,y,46,'#7fe0c4',.45);const g=c.createRadialGradient(x-4,y-4,1,x,y,13);g.addColorStop(0,'#bff5e4');g.addColorStop(1,'#1d6b5c');c.fillStyle=g;c.beginPath();c.arc(x,y,13,0,7);c.fill()}
+function thread(c,pts,col,w,a){c.save();c.strokeStyle=col;c.globalAlpha=a;c.lineWidth=w;c.shadowColor=col;c.shadowBlur=12;c.beginPath();c.moveTo(...pts[0]);for(let i=1;i<pts.length;i++){const [x0,y0]=pts[i-1],[x1,y1]=pts[i];c.quadraticCurveTo((x0+x1)/2+(y1-y0)*.18,(y0+y1)/2-(x1-x0)*.18,x1,y1)}c.stroke();c.restore()}
+const pal=['#cfe3ff','#ffffff','#f2c46d'];
+const D={
+ sky(c,r,W,H){glow(c,200,350,420,'#1f2a48',.6);glow(c,350,650,300,'#3a2414',.35);stars(c,r,380,W,H,pal,1.2,.6);
+  nebula(c,r,90,330,'#7d8fd0');nebula(c,r,340,300,'#9a86c9');
+  cluster(c,r,200,360,'#e6dcc0');cluster(c,r,320,450,'#f2c46d');cluster(c,r,90,470,'#e6dcc0');
+  system(c,150,560,'#f2c46d');system(c,300,580,'#f2c46d');system(c,380,380,'#e6dcc0');
+  bio(c,220,500);bio(c,60,600);
+  thread(c,[[90,330],[200,360],[150,560],[220,500]],'#f2c46d',2.5,.85);
+  thread(c,[[380,380],[320,450]],'#cfe3ff',1.6,.5);
+  glow(c,150,560,70,'#ffffff',.25);c.strokeStyle='rgba(255,255,255,.5)';c.setLineDash([3,4]);c.beginPath();c.arc(150,560,26,0,7);c.stroke();c.setLineDash([])},
+ dim(c,r,W,H){glow(c,215,120,300,'#1f2a48',.6);stars(c,r,160,W,H,pal,1,.5)},
+ fever(c,r,W,H){glow(c,215,700,600,'#6a1812',.8);glow(c,215,420,380,'#c4412f',.22);stars(c,r,160,W,H,['#e8893a','#f2c46d','#c4412f'],1.2,.45);
+  for(const [x,y] of [[110,380],[300,340],[220,470],[360,520],[80,540]]){glow(c,x,y,40,'#e8893a',.4);c.fillStyle='#c4412f';c.beginPath();c.arc(x,y,7,0,7);c.fill()}
+  bio(c,190,560);thread(c,[[110,380],[220,470],[190,560]],'#e8893a',2,.7);
+  c.fillStyle='rgba(196,65,47,.12)';c.fillRect(0,0,W,H)},
+ ret(c,r,W,H){glow(c,215,0,420,'#1f2a48',.5);stars(c,r,120,W,H,pal,1,.4)},
+ lapse(c,r,W,H){const cols=['#cfe3ff','#f2c46d','#e8893a','#c4412f','#4a1016','#cfe3ff'];for(let i=0;i<6;i++){const g=c.createLinearGradient(i*W/6,0,(i+1)*W/6,0);g.addColorStop(0,cols[i]);g.addColorStop(1,cols[i+1]||cols[i]);c.globalAlpha=.35;c.fillStyle=g;c.fillRect(i*W/6,0,W/6,H)}c.globalAlpha=1;stars(c,r,160,W,H,['#ffffff'],1,.6);
+  for(let i=0;i<6;i++){c.fillStyle='rgba(255,255,255,.7)';c.fillRect(i*W/6,H-36,1,10)}},
+ bang(c,r,W,H){glow(c,215,250,240,'#f2c46d',.16);glow(c,215,250,50,'#ffffff',.35);for(let i=0;i<500;i++){const a=r()*6.283,d=Math.pow(r(),.6)*420;c.globalAlpha=.7*(1-d/430);c.fillStyle=pal[r()*3|0];c.beginPath();c.arc(215+Math.cos(a)*d,250+Math.sin(a)*d*.8,r()*1.4+.3,0,7);c.fill()}c.globalAlpha=1}
+};
+document.querySelectorAll('canvas[data-d]').forEach((cv,i)=>{const W=cv.parentElement.clientWidth,H=cv.parentElement.clientHeight;cv.width=W*3;cv.height=H*3;const c=cv.getContext('2d');c.scale(3,3);D[cv.dataset.d](c,rng(42+i*31),W,H)});
+</script>
+</body></html>
