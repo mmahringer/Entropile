@@ -29,7 +29,7 @@ namespace Entropile.Presentation.Ui
             var sim = s.Current;
             Body.Clear();
             var grid = El.Box("tiles");
-            string order = sim != null ? NumberFormatter.Order(sim.LogOrder) : "between universes";
+            string order = sim != null ? NumberFormatter.Order(sim.LogOrder, UiPrefs.Notation) : "between universes";
             Tile(grid, "The Sky", $"Universe {st.Universes.Count + 1} · {order}", Hide, current: true);
             Tile(grid, "The Cascade", "Forms, Light, the fall", () => { Hide(); ShowCascade?.Invoke(); });
             AddPlace(grid, Place.Invariants, "Invariants", $"{st.Inscribed.Count} inscribed");

@@ -96,6 +96,15 @@ beats on would need that margin back, for example a slightly hotter Dusk.
   with Apply. Applying costs Tension like weaving by hand; Threads over tiers that are not alive
   yet are left out. Patterns sit in the save's Archive section and survive Afterlight. The
   "draw the first stroke" gesture is not built yet; Apply covers it (and sequential selection).
+- **Observatory** (mockups 33, 34): every universe ever, newest first, with filters (all, shaped,
+  Ashfall, Scars). Ashfall runs are grouped by the absence they ran in ("night of 5 December ·
+  ashfall") with the best one's epitaph as the witnessed one. Every universe now gets a number and
+  an epitaph at its Heat Death, also while away, so the archive has them. Tapping one opens it
+  (Meaning, Constants, size, Scars, Extinctions, Fever). Sharing as an image comes with the art pass.
+- **Settings** (mockup 46): notation, the Witness (off / faint / clear), notifications per kind,
+  battery saver (30 → 20 fps), weaving by tapping nodes in turn (tap the last node again to weave;
+  the same Thread as drawing). Music and haptics are stored but do nothing until the sound pass;
+  cloud save is not connected. Settings live in the Archive and never reset.
 - **Return** (mockup 27): time away, universes that ran their course, Constants, best Meaning.
 - **Lifecycle**: save on pause, quit and every 30 s; catch-up on resume and at launch; Witness
   notifications planned on pause (logged in the editor, Unity Mobile Notifications on device
@@ -108,7 +117,7 @@ exists in the core), and the Afterlight/Letting Go screens.
 
 ## Not built yet
 
-- Art pass on the Sky (URP, particles, bloom), menus (Observatory, settings)
+- Art pass on the Sky (URP, particles, bloom), sharing a past universe as an image
 - Audio and haptics; cinematics; share images
 - Side slot (Brief Universes and Trials as a second sim), Braid, Letting Go, Afterlight content
 - Real epitaph fragments (150+) and Witness lines (~30): the starter set is marked `source: starter`

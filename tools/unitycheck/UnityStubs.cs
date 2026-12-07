@@ -19,6 +19,7 @@ namespace UnityEngine {
  public struct Vector3{ public float x,y,z; public static implicit operator Vector2(Vector3 v)=>new Vector2(v.x,v.y); }
  public struct Vector2Int{ public Vector2Int(int x,int y){} }
  public struct Color{ public float r,g,b,a; public Color(float r,float g,float b,float a){this.r=r;this.g=g;this.b=b;this.a=a;} public static Color Lerp(Color a,Color b,float t)=>a; }
+ public class Display{} // as in Unity: a same-named type in our code is ambiguous
  public static class Mathf{ public static float Clamp01(float v)=>v; public static int Min(int a,int b)=>a; public static float Min(float a,float b)=>a; public static float Max(float a,float b)=>a; }
  public class SerializeField:Attribute{} public class MinAttribute:Attribute{public MinAttribute(float f){}}
  public enum RuntimeInitializeLoadType{AfterSceneLoad,BeforeSceneLoad}

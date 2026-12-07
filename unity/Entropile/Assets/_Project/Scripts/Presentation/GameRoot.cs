@@ -50,6 +50,9 @@ namespace Entropile.Presentation
         MenuSheet _menu;
         InvariantsView _invariants;
         PatternsSheet _patterns;
+        ObservatorySheet _observatory;
+        SettingsSheet _settingsSheet;
+        GameSettings _settings = new GameSettings();
 
         int _eventsSeen;
         double _lastSave, _hudAt, _dockAt, _pausedAtUnix = double.NaN, _attendedSeconds;
@@ -74,7 +77,7 @@ namespace Entropile.Presentation
 
         void Awake()
         {
-            Application.targetFrameRate = 30;     // battery budget (concept 7): the sky is slow by nature
+            Application.targetFrameRate = 30;     // battery budget (concept 7): the sky is slow by nature (settings may lower it)
             var balance = BalanceConfig.FromJson(Definition("balance"));
             var rules = new JourneyRules(balance);
             _witness = new WitnessDirector(Definition("witness"));
@@ -103,6 +106,8 @@ namespace Entropile.Presentation
                 _pausedAtUnix = save.SavedAtUnix;
             }
             _session.HeatDeath += OnHeatDeath;
+            _settings = GameSettings.From(_session.Settings);
+            ApplySettings();
             _analytics.Track("session_start");
         }
 
@@ -146,6 +151,8 @@ namespace Entropile.Presentation
             _menu = new MenuSheet(() => _session) { Available = Available, Clarity = Clarity };
             _invariants = new InvariantsView();
             _patterns = new PatternsSheet(() => _session);
+            _observatory = new ObservatorySheet(() => _session) { Calendar = Calendar };
+            _settingsSheet = new SettingsSheet(() => _settings);
             _sheet.AddFooter(_dock.Root);
             root.Add(_sky);
             root.Add(_hud.Root);
@@ -153,6 +160,8 @@ namespace Entropile.Presentation
             root.Add(_sheet.Root);
             root.Add(_menu.Root);           // places open over the Sky; Heat Death and the return cover them
             root.Add(_patterns.Root);
+            root.Add(_observatory.Root);
+            root.Add(_settingsSheet.Root);
             root.Add(_invariants.Root);
             root.Add(_heatDeath.Root);
             root.Add(_return.Root);
@@ -176,10 +185,28 @@ namespace Entropile.Presentation
             _invariants.OfferTapped = _heatDeath.OfferTapped;
             _patterns.Apply = cmds => { _presence.Input(Now); foreach (var c in cmds) _human?.Enqueue(c); };
             _patterns.Note = why => _hud.Soft(why, Now);
-            _invariants.Closed = _menu.Closed = _patterns.Closed = Touch;
+            _invariants.Closed = _menu.Closed = _patterns.Closed = _observatory.Closed = _settingsSheet.Closed = Touch;
+            _settingsSheet.Changed = s => { _settings = s; ApplySettings(); Save(); };
         }
 
         void Touch() => _presence.Input(Now);
+
+        void ApplySettings()
+        {
+            UiPrefs.Notation = _settings.Notation;
+            _witness.Setting = _settings.Witness;
+            Application.targetFrameRate = _settings.TargetFrameRate;
+            _sky.Sequential = _settings.SequentialWeave;
+            _settings.WriteTo(_session.Settings);
+        }
+
+        /// <summary>The install day as a local date, and today's index on the game clock (Observatory headings).</summary>
+        (DateTime installDay, int today) Calendar()
+        {
+            double clock = _session?.Clock ?? 0;
+            var installDay = DateTime.Now.AddSeconds(-clock).Date;
+            return (installDay, (int)Math.Floor(clock / 86400));
+        }
 
         // ---- places (dock and menu) ------------------------------------------------------------------
 
@@ -193,17 +220,21 @@ namespace Entropile.Presentation
                 case Place.Menu: return true;
                 case Place.Invariants: return s.Universes.Count > 0 || s.Inscribed.Count > 0;
                 case Place.Patterns: return s.Universes.Count > 0 || _session.Patterns.Count > 0;    // weaving is known by universe 2
+                case Place.Observatory: return _session.Observatory.Count > 0;
+                case Place.Settings: return true;
                 default: return false;          // built in later steps
             }
         }
 
-        bool InPlace => _menu.Shown || _invariants.Shown || _patterns.Shown;
+        bool InPlace => _menu.Shown || _invariants.Shown || _patterns.Shown || _observatory.Shown || _settingsSheet.Shown;
 
         void CloseAll()
         {
             _menu.Hide();
             _invariants.Hide();
             _patterns.Hide();
+            _observatory.Hide();
+            _settingsSheet.Hide();
         }
 
         /// <summary>Tests and debug tools: open a place even if the journey has not unlocked it yet.</summary>
@@ -223,6 +254,8 @@ namespace Entropile.Presentation
                 case Place.Menu: _menu.Show(); break;
                 case Place.Invariants: _invariants.Show(_session); break;
                 case Place.Patterns: _patterns.Show(); break;
+                case Place.Observatory: _observatory.ShowClosed(); break;
+                case Place.Settings: _settingsSheet.Show(); break;
             }
         }
 
@@ -310,12 +343,13 @@ namespace Entropile.Presentation
             var sim = _session.Current;
             _analytics.UniverseEnd(_session.State.Universes.Count, rec, sim?.Attunement ?? 0,
                                    sim != null ? sim.T / 60 : 0, rec.Present ? 1 : 0, false);
-            if (_catchingUp) return;           // away Heat Deaths are told by the return screen
-            string epitaph = _epitaphs.Write(new EpitaphInput
+            // every universe gets its epitaph for the Observatory, watched or not
+            string epitaph = rec.Epitaph = _epitaphs.Write(new EpitaphInput
             {
                 Alpha = setup.Alpha, Grav = setup.Grav, Meaning = rec.Meaning, ScarsCarried = setup.Scars,
                 Extinctions = rec.Extinctions, Witnessed = rec.Present, Seed = _session.State.Universes.Count,
             });
+            if (_catchingUp) return;           // away Heat Deaths are told by the return screen
             bool offer = OfferRule.ShouldShow(OfferRule.Screen.BigBang, _session.State.Paid, DirectedAffordable(),
                                               _attendedSeconds / 60, rec.Present, _session.Rules.Config.OfferMinAttended);
             if (offer)
@@ -420,7 +454,7 @@ namespace Entropile.Presentation
             try { plan = _planner.Plan(_session, NotifyHorizonSeconds, offset); }
             catch (Exception e) { Debug.LogException(e); return; }
             foreach (var n in plan)
-                if (_witness.Notifications.TryGetValue(n.TextKey, out var text))
+                if (_settings.Allows(n.Kind) && _witness.Notifications.TryGetValue(n.TextKey, out var text))
                     _scheduler.Schedule(n.Kind, "", text, n.At - _session.Clock);
         }
     }

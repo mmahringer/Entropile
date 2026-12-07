@@ -41,7 +41,10 @@ namespace Entropile.Presentation.Ui
             RegisterCallback<PointerUpEvent>(OnUp);
         }
 
-        public void NewUniverse(int seed) => _layout.Reseed(seed);
+        public void NewUniverse(int seed) { _gesture.ClearSequence(); _layout.Reseed(seed); }
+
+        /// <summary>Accessibility setting: weave by tapping nodes in turn.</summary>
+        public bool Sequential { get => _gesture.Sequential; set => _gesture.Sequential = value; }
 
         /// <summary>Per frame: follow the running universe (node counts follow tier shares).</summary>
         public void Tick(UniverseSim sim, double dt, double clock)
@@ -147,6 +150,19 @@ namespace Entropile.Presentation.Ui
                 p.MoveTo(ToPx(chain[0].X, chain[0].Y));
                 for (int k = 1; k < chain.Count; k++) p.LineTo(ToPx(chain[k].X, chain[k].Y));
                 p.LineTo(_finger);
+                p.Stroke();
+            }
+
+            // the chain tapped so far (sequential selection)
+            var seq = _gesture.Sequence;
+            if (seq.Count > 0)
+            {
+                p.strokeColor = Palette.WithAlpha(Palette.Gold, 0.6f);
+                p.lineWidth = 2f;
+                p.BeginPath();
+                p.MoveTo(ToPx(seq[0].X, seq[0].Y));
+                for (int k = 1; k < seq.Count; k++) p.LineTo(ToPx(seq[k].X, seq[k].Y));
+                if (seq.Count == 1) p.LineTo(ToPx(seq[0].X + 0.004, seq[0].Y));
                 p.Stroke();
             }
 

@@ -78,7 +78,7 @@ namespace Entropile.Presentation.Ui
             var s = _session.State;
             _entries = InvariantsModel.Build(_session.Rules, s);
             _head.text = $"CONSTANTS {NumberFormatter.ShortNumber(s.Budget)} · {s.Inscribed.Count} INSCRIBED";
-            _size.text = "Universes now begin at " + NumberFormatter.Order(InvariantsModel.StartOrder(_session.Rules, s));
+            _size.text = "Universes now begin at " + NumberFormatter.Order(InvariantsModel.StartOrder(_session.Rules, s), UiPrefs.Notation);
             if (_selected != null) _selected = _entries.Find(e => e.Name == _selected.Name);
             _selected ??= InvariantsModel.Focus(_entries);
             _sky.Set(_entries, _selected);
@@ -106,7 +106,7 @@ namespace Entropile.Presentation.Ui
             _cost.text = NumberFormatter.ShortNumber(e.Cost);
             bool inscribed = e.Status == InvariantStatus.Inscribed;
             _steps.text = inscribed ? "—" : $"{Steps(pv.StepsBefore)} → {Steps(pv.StepsAfter)}";
-            _universe.text = inscribed ? "—" : $"{NumberFormatter.Order(pv.SizeBefore)} → {NumberFormatter.Order(pv.SizeAfter)}";
+            _universe.text = inscribed ? "—" : $"{NumberFormatter.Order(pv.SizeBefore, UiPrefs.Notation)} → {NumberFormatter.Order(pv.SizeAfter, UiPrefs.Notation)}";
             _holds.text = inscribed ? "every universe" : "every universe from the next Big Bang";
             _act.SetEnabled(true);
             _act.RemoveFromClassList("btn--ghost");

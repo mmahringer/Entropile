@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Entropile.Core.Balance;
 using Entropile.Core.Bots;
+using Entropile.Core.Json;
 using Entropile.Core.Universe;
 using Entropile.Meta.Save;
 
@@ -44,6 +45,8 @@ namespace Entropile.Meta
         public readonly List<UniverseRecord> Observatory = new List<UniverseRecord>();
         /// <summary>Saved weaves (Archive): never reset.</summary>
         public readonly List<WeavePattern> Patterns = new List<WeavePattern>();
+        /// <summary>Player settings (Archive): never reset. Read and written by the presentation.</summary>
+        public JsonObject Settings = new JsonObject();
         public Func<IUniversePlayer> PresentPlayer;
 
         static readonly IUniversePlayer Nobody = new AwayPlayer();
@@ -190,6 +193,7 @@ namespace Entropile.Meta
             var rec = Rules.HeatDeath(State, setup, ConstantsMult, r, Clock, DtAway);
             LastEnded = rec;
             LastSetup = setup;
+            rec.Number = Observatory.Count + 1;
             HeatDeath?.Invoke(rec, setup);
             State.PrevMeaning = r.Meaning;
             State.Universes.Add(rec);
@@ -212,6 +216,7 @@ namespace Entropile.Meta
             g.CaptureJourney(State, Rules.Ashfall);
             g.Archive.Observatory = new List<UniverseRecord>(Observatory);
             g.Archive.Patterns = new List<WeavePattern>(Patterns);
+            g.Archive.Settings = Settings;
             return g;
         }
 
@@ -224,6 +229,7 @@ namespace Entropile.Meta
             };
             s.Observatory.AddRange(g.Archive.Observatory);
             s.Patterns.AddRange(g.Archive.Patterns);
+            s.Settings = g.Archive.Settings ?? new JsonObject();
             if (g.Run.Universe != null) s.Current = UniverseSim.Restore(balance.Universe, g.Run.Universe, Nobody);
             return s;
         }

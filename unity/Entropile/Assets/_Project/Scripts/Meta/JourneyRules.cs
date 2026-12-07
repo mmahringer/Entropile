@@ -92,7 +92,7 @@ namespace Entropile.Meta
             {
                 Day = (nowAbs - Config.InstallT) / 86400, Meaning = r.Meaning, Shaped = r.Shaped, W = w, M0 = m0,
                 Size = r.Size, Fever = r.FeverSeen, Present = r.Present, Constants = earned,
-                Extinctions = r.Extinctions.Count, Scars = s.Scars,
+                Extinctions = r.Extinctions.Count, Scars = s.Scars, NewScars = r.NewScars,
             };
             return rec;
         }

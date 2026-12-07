@@ -35,6 +35,46 @@ namespace Entropile.Presentation.Ui
             return v;
         }
 
+        /// <summary>A segmented control (mockups 33, 46): one option lit, tap to pick.</summary>
+        public static VisualElement Segmented(string[] options, int selected, Action<int> picked)
+        {
+            var box = Box("seg");
+            for (int i = 0; i < options.Length; i++)
+            {
+                int k = i;
+                var b = Button(options[i], () => picked(k), "seg-item");
+                b.EnableInClassList("seg-item--on", i == selected);
+                box.Add(b);
+            }
+            return box;
+        }
+
+        /// <summary>An on/off switch (mockup 46).</summary>
+        public static Button Switch(bool on, Action<bool> changed)
+        {
+            var b = Button("", null, "switch");
+            b.EnableInClassList("switch--on", on);
+            b.Add(Box("switch-knob"));
+            b.clicked += () =>
+            {
+                bool now = !b.ClassListContains("switch--on");
+                b.EnableInClassList("switch--on", now);
+                changed(now);
+            };
+            return b;
+        }
+
+        /// <summary>A settings line: title, optional note, control on the right.</summary>
+        public static VisualElement Setting(string title, string note, VisualElement control)
+        {
+            var text = Box("setting-text");
+            text.Add(Label(title, "setting-title"));
+            if (!string.IsNullOrEmpty(note)) text.Add(Label(note, "setting-note"));
+            var r = Row(text, control);
+            r.AddToClassList("setting");
+            return r;
+        }
+
         /// <summary>A label / value line of a detail sheet (mockup 32: "Tuning steps   9 → 8").</summary>
         public static VisualElement KeyValue(string key, Label value)
         {
@@ -56,8 +96,9 @@ namespace Entropile.Presentation.Ui
         public Action Closed;
         protected readonly Label Title, Aside;
 
-        public Sheet(string title)
+        public Sheet(string title, bool full = false)
         {
+            if (full) Root.AddToClassList("panel--full");
             var grab = El.Box("grab");
             grab.RegisterCallback<PointerUpEvent>(_ => Hide());
             Root.Add(grab);

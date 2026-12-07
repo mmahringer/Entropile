@@ -32,11 +32,21 @@ namespace Entropile.PresentationLogic
         readonly NodeLayout _layout;
         readonly List<(double x, double y, double t)> _path = new List<(double, double, double)>();
         readonly List<SkyNode> _chain = new List<SkyNode>();
+        readonly List<SkyNode> _sequence = new List<SkyNode>();
         bool _onNode, _active;
+
+        /// <summary>
+        /// Accessibility (concept 5.8, settings): a tap on a node adds it to a chain instead of inspecting;
+        /// tapping the last node again weaves the chain, a tap on empty sky lets it go. Same effect as drawing.
+        /// </summary>
+        public bool Sequential;
 
         public WeaveGesture(NodeLayout layout) => _layout = layout;
 
         public IReadOnlyList<SkyNode> Preview => _chain;
+        /// <summary>The chain tapped so far in sequential mode.</summary>
+        public IReadOnlyList<SkyNode> Sequence => _sequence;
+        public void ClearSequence() => _sequence.Clear();
 
         public void Down(double x, double y, double t)
         {
@@ -66,6 +76,8 @@ namespace Entropile.PresentationLogic
             var (x0, y0, t0) = _path[0];
             double moved = Math.Sqrt((x - x0) * (x - x0) + (y - y0) * (y - y0));
             double dur = t - t0;
+            if (moved <= TapMaxMove && dur <= TapMaxSeconds && Sequential)
+                return SequentialTap(_chain.Count > 0 ? _chain[0] : null);
             if (moved <= TapMaxMove && dur <= TapMaxSeconds)
             {
                 r.Kind = GestureKind.Inspect;
@@ -87,9 +99,32 @@ namespace Entropile.PresentationLogic
             r.Nodes.AddRange(_chain);
             if (_chain.Count < 2) { r.Kind = GestureKind.None; r.Reason = "a thread needs two lights"; return r; }
             if (knotsAvailable && CrossesAny(threadSegments)) { r.Kind = GestureKind.Knot; return r; }
+            return FromChain(_chain, r);
+        }
+
+        GestureResult SequentialTap(SkyNode n)
+        {
+            var r = new GestureResult { Kind = GestureKind.None };
+            if (n == null) { _sequence.Clear(); return r; }
+            bool finish = _sequence.Count > 0 && _sequence[_sequence.Count - 1] == n;
+            if (!finish)
+            {
+                if (!_sequence.Contains(n)) _sequence.Add(n);
+                return r;
+            }
+            var chain = new List<SkyNode>(_sequence);
+            _sequence.Clear();
+            r.Nodes.AddRange(chain);
+            if (chain.Count < 2) { r.Reason = "a thread needs two lights"; return r; }
+            return FromChain(chain, r);
+        }
+
+        /// <summary>A chain of nodes as a Thread: tiers in order, downhill only.</summary>
+        static GestureResult FromChain(List<SkyNode> chain, GestureResult r)
+        {
             // tiers in drawn order, consecutive duplicates collapsed
             var tiers = new List<Form>();
-            foreach (var n in _chain) if (tiers.Count == 0 || tiers[tiers.Count - 1] != n.Tier) tiers.Add(n.Tier);
+            foreach (var n in chain) if (tiers.Count == 0 || tiers[tiers.Count - 1] != n.Tier) tiers.Add(n.Tier);
             for (int i = 1; i < tiers.Count; i++)
             {
                 if (tiers[i] <= tiers[i - 1]) { r.ValidOrder = false; r.Kind = GestureKind.None; r.Reason = "the light only falls one way"; return r; }
