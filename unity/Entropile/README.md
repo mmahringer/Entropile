@@ -73,4 +73,21 @@ To get the `.ulf`: sign in to Unity Hub, Preferences > Licenses > Add > "Get a f
 license". The file is then at `C:\ProgramData\Unity\Unity_lic.ulf` (Windows),
 `/Library/Application Support/Unity/Unity_lic.ulf` (macOS) or
 `~/.local/share/unity3d/Unity/Unity_lic.ulf` (Linux). Without the secrets the Unity jobs skip
-with a warning. iOS needs a Mac runner and signing; not set up yet.
+with a warning.
+
+### iOS
+
+Unity on Linux writes the Xcode project (artifact `Entropile-iOS`, a `.tgz` so Unity's build
+scripts keep their executable bits); a macOS job then compiles it with `xcodebuild` for the device
+SDK **without signing** (artifact `Entropile-iOS-unsigned-app`). That proves the iOS build compiles
+and links, but an unsigned app can't be installed on an iPhone.
+
+Installing on a device or uploading to TestFlight needs an Apple Developer Program membership and
+these extra secrets (not wired yet; add them and the signing step follows):
+
+| Secret | What |
+|---|---|
+| `APPLE_TEAM_ID` | the 10-character team id |
+| `IOS_DIST_CERT_P12_BASE64`, `IOS_DIST_CERT_PASSWORD` | Apple Distribution certificate exported as .p12, base64, and its password |
+| `IOS_PROVISIONING_PROFILE_BASE64` | App Store provisioning profile for `com.entropile.game`, base64 |
+| `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64` | App Store Connect API key (TestFlight upload) |

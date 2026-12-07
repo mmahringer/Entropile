@@ -1,7 +1,7 @@
 name: unity
 
-# Unity in CI with GameCI (https://game.ci): EditMode + PlayMode tests, then an Android APK and a
-# WebGL build as downloadable artifacts. Needs three repository secrets (Settings > Secrets and
+# Unity in CI with GameCI (https://game.ci): EditMode + PlayMode tests, then an Android APK, a
+# WebGL build and an iOS build (Xcode project + unsigned app compiled on macOS) as artifacts. Needs three repository secrets (Settings > Secrets and
 # variables > Actions): UNITY_LICENSE (contents of a Personal license .ulf file), UNITY_EMAIL and
 # UNITY_PASSWORD (the Unity account that owns the license). Without them the jobs skip.
 on:
@@ -83,7 +83,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        targetPlatform: [Android, WebGL]
+        targetPlatform: [Android, WebGL, iOS]
     steps:
       - name: Free disk space (Unity editor images are several GB; the runner starts nearly full)
         run: |
@@ -109,8 +109,45 @@ jobs:
           buildMethod: Entropile.EditorTools.CiBuild.Build
           buildName: Entropile
           versioning: None
+      - name: Pack the Xcode project (tar keeps the executable bits of Unity's build scripts)
+        if: matrix.targetPlatform == 'iOS'
+        run: sudo tar -czf build/Entropile-iOS-xcode.tgz -C build/iOS Entropile
       - uses: actions/upload-artifact@v4
         with:
           name: Entropile-${{ matrix.targetPlatform }}
-          path: build/${{ matrix.targetPlatform }}
+          path: ${{ matrix.targetPlatform == 'iOS' && 'build/Entropile-iOS-xcode.tgz' || format('build/{0}', matrix.targetPlatform) }}
+          retention-days: 14
+
+  # Unity on Linux writes the iOS Xcode project; only macOS can compile it. Without Apple signing
+  # secrets this builds an unsigned device build (proves the project compiles and links). Signed
+  # IPA / TestFlight needs an Apple Developer account; see unity/Entropile/README.md.
+  ios-xcode:
+    needs: build
+    if: ${{ !cancelled() && needs.build.result != 'skipped' }}
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Entropile-iOS
+      - name: Unpack
+        run: tar -xzf Entropile-iOS-xcode.tgz && ls Entropile
+      - name: Xcode version
+        run: xcodebuild -version
+      - name: Build (unsigned, device SDK)
+        working-directory: Entropile
+        run: |
+          set -o pipefail
+          xcodebuild -project Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -n 200
+      - name: Pack the unsigned app
+        run: |
+          APP=$(find "$RUNNER_TEMP/dd/Build/Products" -name "*.app" -maxdepth 2 | head -1)
+          echo "app: $APP"; du -sh "$APP"
+          ditto -c -k --keepParent "$APP" Entropile-iOS-unsigned.app.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Entropile-iOS-unsigned-app
+          path: Entropile-iOS-unsigned.app.zip
           retention-days: 14
