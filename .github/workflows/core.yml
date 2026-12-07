@@ -1,0 +1,40 @@
+name: core
+
+# Python leads, C# follows (docs/Implementation_Concept.md 3.3): the design checks run on the
+# simulator, fresh Python traces are generated, and the C# core must reproduce them.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  python-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"   # >= 3.12: sum() is compensated, the C# core mirrors that
+      - name: Design checks (34 targets + ±20 % sweep)
+        run: python3 .claude/skills/idle-economy-math/scripts/balance_sim.py --checks
+      - name: Parity fixtures are up to date
+        run: python3 tools/parity/generate.py --check
+      - name: Unity's balance.json copy is up to date
+        run: cmp balance/balance.json unity/Entropile/Assets/_Project/Definitions/balance.json
+
+  csharp-parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Fresh Python traces
+        run: python3 tools/parity/generate.py --out "$RUNNER_TEMP/traces"
+      - name: C# core tests (parity, bot pillars, properties, units)
+        env:
+          ENTROPILE_PARITY_FIXTURES: ${{ runner.temp }}/traces
+        run: dotnet test dotnet/Entropile.sln --logger "console;verbosity=normal"

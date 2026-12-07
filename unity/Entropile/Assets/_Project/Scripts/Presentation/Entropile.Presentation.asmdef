@@ -1,0 +1,6 @@
+{
+    "name": "Entropile.Presentation",
+    "rootNamespace": "Entropile.Presentation",
+    "references": ["Entropile.Core", "Entropile.Meta", "Entropile.Platform"],
+    "autoReferenced": true
+}

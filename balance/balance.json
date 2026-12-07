@@ -1,0 +1,405 @@
+{
+  "_comment": "Entropile balance v0.8. The single source of numbers for balance_sim.py (Python) and Entropile.Core (C#). Change numbers here, run balance_sim.py --checks, regenerate parity fixtures (tools/parity/generate.py).",
+  "version": "0.8.0",
+  "universe": {
+    "lamO": 0.07,
+    "unlock": {
+      "P": 116,
+      "L": 104,
+      "M": 80,
+      "A": 60,
+      "threads": 113,
+      "supernovae": 92,
+      "selforg": 86,
+      "radiators": 80,
+      "vents": 68,
+      "comet": 55,
+      "reddwarfs": 40,
+      "blackholes": 25,
+      "lastlight": 10
+    },
+    "k": {
+      "S": 0.18,
+      "P": 0.144,
+      "L": 0.126,
+      "M": 0.1,
+      "A": 0.14
+    },
+    "cap": 0.97,
+    "scar_cap": 0.04,
+    "dilution": 0.25,
+    "slope": 0.008333333333333333,
+    "aging": 0.015,
+    "fever_aging_mult": 2.0,
+    "cost0": {
+      "S": 4.0,
+      "P": 14.0,
+      "L": 40.0,
+      "M": 90.0,
+      "A": 200.0,
+      "R": 80.0,
+      "RD": 60.0
+    },
+    "cost_r": 1.11,
+    "light_base": 0.5,
+    "light_w": {
+      "S": 1.0,
+      "P": 1.5,
+      "L": 2.5,
+      "M": 3.5,
+      "A": 4.5
+    },
+    "light_per_form": 0.06,
+    "start_forms": {
+      "S": 3.0
+    },
+    "unlock_forms": 3.0,
+    "lines": {
+      "haze": 0.25,
+      "fever": 0.5,
+      "scorch": 0.7
+    },
+    "heat_penalty": 0.5,
+    "tau_h": 120.0,
+    "radiator_k": 0.15,
+    "scorch_fuse": 120.0,
+    "tension_cap": 3,
+    "tension_regen_s": 90.0,
+    "thread_bonus": 0.04,
+    "thread_half_life": 600.0,
+    "thread_accel": 0.1,
+    "accel_heat": 0.06,
+    "resonance": 0.35,
+    "self_weave_strength": 0.5,
+    "dusk_heat": 0.8,
+    "dusk_ramp": 20.0,
+    "rd_cool": 0.35,
+    "offline_scale": 2.0,
+    "autobuy_interval": 30.0,
+    "constants_c0": 100.0,
+    "auto_cool_basic": false,
+    "directed_cool_present": false,
+    "alpha_scar": 0.25,
+    "alpha_knot_heat": 0.15,
+    "auto_seed": 8,
+    "constants_exp": 1.5,
+    "idle_after": 60.0,
+    "knot_tension": 3,
+    "knot_bonus": 0.06,
+    "knot_heat": 0.55,
+    "knot_half_life": 480.0,
+    "knot_safe_h": 0.4,
+    "knot_cut_h": 0.55,
+    "skip_leak": 0.12,
+    "anomaly_lam": 1.5,
+    "anomaly_reward": 1.4,
+    "attune_first": 0.9,
+    "attune_step": 0.05,
+    "flare_every": 150.0,
+    "flare_len": 60.0,
+    "flare_strength": 1.6,
+    "alpha_k": 0.06,
+    "alpha_heat": 0.18,
+    "grav_k": 0.12,
+    "grav_aging": 0.0,
+    "arrow_window": [
+      30.0,
+      33.0
+    ],
+    "ember_gain": 0.5,
+    "ember_peak": 0.35,
+    "ember_width": 0.15
+  },
+  "policies": {
+    "active": {
+      "schedule": "always",
+      "act_every": 30,
+      "weave": "smart"
+    },
+    "checkin": {
+      "schedule": "checkin",
+      "act_every": 30,
+      "weave": "smart"
+    },
+    "idle": {
+      "schedule": "idle",
+      "act_every": 30,
+      "weave": null
+    },
+    "sloppy": {
+      "schedule": "always",
+      "act_every": 300,
+      "weave": null
+    },
+    "noweave": {
+      "schedule": "always",
+      "act_every": 30,
+      "weave": null
+    },
+    "naive": {
+      "schedule": "always",
+      "act_every": 30,
+      "weave": "naive"
+    },
+    "stop20": {
+      "schedule": "always",
+      "act_every": 30,
+      "weave": "smart",
+      "stop_buying_min": 20
+    },
+    "knotter": {
+      "schedule": "always",
+      "act_every": 30,
+      "weave": "smart",
+      "knots": "managed"
+    },
+    "reckless": {
+      "schedule": "always",
+      "act_every": 30,
+      "weave": "smart",
+      "knots": "reckless"
+    },
+    "dodger": {
+      "schedule": "always",
+      "act_every": 30,
+      "weave": "smart",
+      "knots": "reckless",
+      "dodge": true
+    },
+    "shortcut": {
+      "schedule": "always",
+      "act_every": 30,
+      "weave": "shortcut"
+    },
+    "journey": {
+      "schedule": "always",
+      "act_every": 30,
+      "weave": "smart",
+      "knots": "managed"
+    }
+  },
+  "presets": {
+    "LATE": {
+      "minds": true,
+      "knots": true,
+      "archives": true,
+      "directed_auto": true,
+      "self_weave": true,
+      "auto_from_start": true,
+      "extra_tension": 1,
+      "line_shift": 0.05,
+      "offline_scale": 3.0,
+      "time_flow": true,
+      "start_forms": {
+        "S": 4,
+        "P": 2
+      },
+      "alpha": 6.3,
+      "grav": 6.3,
+      "order0": 450.0
+    }
+  },
+  "journey": {
+    "invariants": [
+      {
+        "name": "Stellar Nurseries",
+        "cost": 60,
+        "effect": {
+          "start_forms": {
+            "S": 4,
+            "P": 2
+          }
+        }
+      },
+      {
+        "name": "Emergence",
+        "cost": 150,
+        "effect": {
+          "minds": true
+        }
+      },
+      {
+        "name": "Directed Self-Organization",
+        "cost": 700,
+        "effect": {
+          "directed_auto": true
+        }
+      },
+      {
+        "name": "Wider Weave",
+        "cost": 3000,
+        "effect": {
+          "extra_tension": 1
+        }
+      },
+      {
+        "name": "Knotwork",
+        "cost": 6000,
+        "effect": {
+          "knots": true
+        }
+      },
+      {
+        "name": "Self-Weaving Patterns",
+        "cost": 10000,
+        "effect": {
+          "self_weave": true
+        }
+      },
+      {
+        "name": "Thermal Inertia",
+        "cost": 15000,
+        "effect": {
+          "line_shift": 0.05
+        }
+      },
+      {
+        "name": "Deep Time",
+        "cost": 25000,
+        "effect": {
+          "offline_scale": 2.5
+        }
+      },
+      {
+        "name": "Braid",
+        "cost": 70000,
+        "effect": {
+          "constants_mult": 1.5
+        }
+      },
+      {
+        "name": "Deep Time II",
+        "cost": 110000,
+        "effect": {
+          "offline_scale": 3.0
+        }
+      },
+      {
+        "name": "Archives",
+        "cost": 170000,
+        "effect": {
+          "archives": true
+        }
+      },
+      {
+        "name": "Dimensions",
+        "cost": 210000,
+        "effect": {
+          "dimensions": true
+        }
+      },
+      {
+        "name": "Arrow of Time",
+        "cost": 225000,
+        "effect": {
+          "arrow": true
+        }
+      },
+      {
+        "name": "Conservation of Memory",
+        "cost": 240000,
+        "effect": {
+          "memory": true
+        }
+      }
+    ],
+    "free_invariants": 2,
+    "schedules": {
+      "casual": [
+        [
+          8,
+          6
+        ],
+        [
+          20,
+          6
+        ]
+      ],
+      "steady": [
+        [
+          8,
+          8
+        ],
+        [
+          12,
+          8
+        ],
+        [
+          17,
+          8
+        ],
+        [
+          21,
+          8
+        ]
+      ],
+      "engaged": [
+        [
+          8,
+          10
+        ],
+        [
+          10,
+          10
+        ],
+        [
+          12,
+          10
+        ],
+        [
+          14,
+          10
+        ],
+        [
+          16,
+          10
+        ],
+        [
+          18,
+          10
+        ],
+        [
+          20,
+          10
+        ],
+        [
+          22,
+          10
+        ]
+      ]
+    },
+    "dimension_choice": {
+      "casual": 2,
+      "steady": 3,
+      "engaged": 4
+    },
+    "miss_rate": 0.15,
+    "seeds": {
+      "casual": 11,
+      "steady": 12,
+      "engaged": 13
+    },
+    "attend_horizon": 130,
+    "journey_seeds": 5,
+    "offer_min_attended": 60,
+    "install_min": null,
+    "brief_unlock": null,
+    "brief_weekdays": [
+      0,
+      2,
+      4
+    ],
+    "unshaped_weight": 0.25,
+    "shape_ref": 0.25,
+    "size_per_invariant": 0.25,
+    "cosmos_c": 0.051,
+    "cosmos_c2": 0.108,
+    "install_t": 28800,
+    "afterlight": {
+      "cap_mult": 0.97,
+      "line_shift": -0.05,
+      "ember": true,
+      "cost_mult": 0.5
+    }
+  }
+}
