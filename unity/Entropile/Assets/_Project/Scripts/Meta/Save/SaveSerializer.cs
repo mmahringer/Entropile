@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Entropile.Core.Json;
+using Entropile.Core.Universe;
 
 namespace Entropile.Meta.Save
 {
@@ -55,6 +56,14 @@ namespace Entropile.Meta.Save
             var a = new JsonObject();
             a["observatory"] = Records(g.Archive.Observatory);
             a["settings"] = g.Archive.Settings;
+            a["patterns"] = g.Archive.Patterns.ConvertAll(pt =>
+            {
+                var j = new JsonObject();
+                j["name"] = pt.Name;
+                j["chains"] = pt.Chains.ConvertAll(ch => (object)new List<object>(System.Array.ConvertAll(ch, f => (object)f.Key())));
+                j["knots"] = pt.Knots;
+                return (object)j;
+            });
             o["archive"] = a;
             return JsonWriter.Write(o);
         }
@@ -105,6 +114,14 @@ namespace Entropile.Meta.Save
             var a = o.Obj("archive");
             g.Archive.Observatory = ReadRecords(a.Arr("observatory"));
             g.Archive.Settings = a.Obj("settings");
+            if (a.Has("patterns"))                     // added in version 1 without a migration: absent = none saved
+                foreach (JsonObject j in a.Arr("patterns"))
+                {
+                    var pt = new WeavePattern { Name = j.Str("name"), Knots = j.Int("knots") };
+                    foreach (List<object> ch in j.Arr("chains"))
+                        pt.Chains.Add(ch.ConvertAll(k => Forms.Parse((string)k)).ToArray());
+                    g.Archive.Patterns.Add(pt);
+                }
             return g;
         }
 

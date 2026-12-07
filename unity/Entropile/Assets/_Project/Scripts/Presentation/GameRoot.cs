@@ -46,9 +46,13 @@ namespace Entropile.Presentation
         CascadeSheet _sheet;
         HeatDeathScreen _heatDeath;
         ReturnScreen _return;
+        Dock _dock;
+        MenuSheet _menu;
+        InvariantsView _invariants;
+        PatternsSheet _patterns;
 
         int _eventsSeen;
-        double _lastSave, _hudAt, _pausedAtUnix = double.NaN, _attendedSeconds;
+        double _lastSave, _hudAt, _dockAt, _pausedAtUnix = double.NaN, _attendedSeconds;
         bool _wasHaze, _wasFever, _boughtOnce, _wovenOnce, _catchingUp;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -138,10 +142,18 @@ namespace Entropile.Presentation
             _sheet = new CascadeSheet();
             _heatDeath = new HeatDeathScreen();
             _return = new ReturnScreen();
+            _dock = new Dock();
+            _menu = new MenuSheet(() => _session) { Available = Available, Clarity = Clarity };
+            _invariants = new InvariantsView();
+            _patterns = new PatternsSheet(() => _session);
+            _sheet.AddFooter(_dock.Root);
             root.Add(_sky);
             root.Add(_hud.Root);
             _hud.AttachOverlays(root);
             root.Add(_sheet.Root);
+            root.Add(_menu.Root);           // places open over the Sky; Heat Death and the return cover them
+            root.Add(_patterns.Root);
+            root.Add(_invariants.Root);
             root.Add(_heatDeath.Root);
             root.Add(_return.Root);
 
@@ -155,6 +167,69 @@ namespace Entropile.Presentation
             _heatDeath.OfferTapped = () => _store.Purchase("unlock.full", _ => _analytics.Track("offer_tapped"));
             _heatDeath.BigBang = DoBigBang;
             _return.Closed = () => _presence.Input(Now);
+
+            _dock.Open = Open;
+            _menu.Open = Open;
+            _menu.ShowCascade = _sheet.Expand;
+            _invariants.Inscribe = name => _session.Inscribe(name);
+            _invariants.Queue = name => _session.Queue(name);
+            _invariants.OfferTapped = _heatDeath.OfferTapped;
+            _patterns.Apply = cmds => { _presence.Input(Now); foreach (var c in cmds) _human?.Enqueue(c); };
+            _patterns.Note = why => _hud.Soft(why, Now);
+            _invariants.Closed = _menu.Closed = _patterns.Closed = Touch;
+        }
+
+        void Touch() => _presence.Input(Now);
+
+        // ---- places (dock and menu) ------------------------------------------------------------------
+
+        /// <summary>Which places are open yet: dock entries appear as the journey unlocks them (implementation concept 4).</summary>
+        bool Available(Place p)
+        {
+            var s = _session?.State;
+            if (s == null) return p == Place.Menu;
+            switch (p)
+            {
+                case Place.Menu: return true;
+                case Place.Invariants: return s.Universes.Count > 0 || s.Inscribed.Count > 0;
+                case Place.Patterns: return s.Universes.Count > 0 || _session.Patterns.Count > 0;    // weaving is known by universe 2
+                default: return false;          // built in later steps
+            }
+        }
+
+        bool InPlace => _menu.Shown || _invariants.Shown || _patterns.Shown;
+
+        void CloseAll()
+        {
+            _menu.Hide();
+            _invariants.Hide();
+            _patterns.Hide();
+        }
+
+        /// <summary>Tests and debug tools: open a place even if the journey has not unlocked it yet.</summary>
+        public void OpenPlace(Place p) => Open(p, force: true);
+        public bool PlaceOpen => InPlace;
+        public void ClosePlaces() => CloseAll();
+
+        void Open(Place p) => Open(p, force: false);
+
+        void Open(Place p, bool force)
+        {
+            _presence.Input(Now);
+            if (!force && !Available(p)) return;
+            CloseAll();
+            switch (p)
+            {
+                case Place.Menu: _menu.Show(); break;
+                case Place.Invariants: _invariants.Show(_session); break;
+                case Place.Patterns: _patterns.Show(); break;
+            }
+        }
+
+        void RefreshDock()
+        {
+            foreach (var (place, _) in Dock.Entries) _dock.SetAvailable(place, Available(place));
+            _dock.SetLit(Place.Invariants, InvariantsModel.Build(_session.Rules, _session.State).Exists(e => e.Status == InvariantStatus.Affordable));
         }
 
         static void ApplySafeArea(VisualElement root)
@@ -176,7 +251,7 @@ namespace Entropile.Presentation
             double dt = Time.unscaledDeltaTime * timeScale;
             _presence.Evaluate(now);
             if (_human != null) _human.Present = _presence.State == PresenceState.Present;
-            bool inMenu = _heatDeath.Shown || _return.Shown;
+            bool inMenu = _heatDeath.Shown || _return.Shown || InPlace;
             if (_presence.State == PresenceState.Present && !inMenu)
             {
                 _attendedSeconds += dt;
@@ -194,6 +269,7 @@ namespace Entropile.Presentation
                 _hud.Refresh(sim, now);
                 _sheet.Refresh(sim);
             }
+            if (now - _dockAt > 1.0) { _dockAt = now; RefreshDock(); }
             if (now - _lastSave > AutosaveSeconds) Save();
         }
 
@@ -248,6 +324,7 @@ namespace Entropile.Presentation
                 _analytics.OfferShown(_attendedSeconds / 60, _session.Clock / 86400, 0);
             }
             Say("heat_death");
+            CloseAll();
             _heatDeath.Show(_session, rec, epitaph, offer);
             Save();
         }
@@ -318,6 +395,7 @@ namespace Entropile.Presentation
             _sky.NewUniverse(_session.State.Universes.Count + 1);
             if (awaySeconds >= _presence.ReturnScreenAfterSeconds)
             {
+                CloseAll();
                 _return.Show(sum);
                 _analytics.ReturnScreen(sum);
                 if (awaySeconds > 6 * 3600) Say("return_long", true);

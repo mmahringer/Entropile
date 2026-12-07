@@ -25,7 +25,7 @@ namespace UnityEngine {
  public class RuntimeInitializeOnLoadMethodAttribute:Attribute{public RuntimeInitializeOnLoadMethodAttribute(RuntimeInitializeLoadType t){}}
 }
 namespace UnityEngine.UIElements {
- public enum PickingMode{Position,Ignore} public enum DisplayStyle{Flex,None}
+ public enum PickingMode{Position,Ignore} public enum DisplayStyle{Flex,None} public enum Position{Relative,Absolute}
  public enum PanelScaleMode{ConstantPixelSize,ConstantPhysicalSize,ScaleWithScreenSize} public enum PanelScreenMatchMode{MatchWidthOrHeight,Shrink,Expand}
  public enum ArcDirection{Clockwise,CounterClockwise}
  public class StyleSheet:Object{} public class ThemeStyleSheet:StyleSheet{}
@@ -38,7 +38,7 @@ namespace UnityEngine.UIElements {
  public struct StyleColor{ public static implicit operator StyleColor(Color v)=>default; }
  public struct StyleEnum<T> where T:struct,IConvertible{ public static implicit operator StyleEnum<T>(T v)=>default; }
  public interface IStyle{ StyleFloat opacity{get;set;} StyleLength width{get;set;} StyleEnum<DisplayStyle> display{get;set;} StyleColor backgroundColor{get;set;}
-   StyleLength paddingTop{get;set;} StyleLength paddingBottom{get;set;} StyleLength paddingLeft{get;set;} StyleLength paddingRight{get;set;} StyleFloat flexGrow{get;set;} }
+   StyleLength left{get;set;} StyleLength top{get;set;} StyleEnum<Position> position{get;set;} StyleLength paddingTop{get;set;} StyleLength paddingBottom{get;set;} StyleLength paddingLeft{get;set;} StyleLength paddingRight{get;set;} StyleFloat flexGrow{get;set;} }
  public class VisualElementStyleSheetSet{ public void Add(StyleSheet s){} }
  public delegate void EventCallback<in T>(T evt);
  public interface IEventHandler{}

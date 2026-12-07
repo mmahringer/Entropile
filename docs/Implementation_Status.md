@@ -84,6 +84,18 @@ beats on would need that margin back, for example a slightly hotter Dusk.
 - **Cascade sheet** (mockup 08): share per tier and the Forms to buy; collapses to the grab handle.
 - **Heat Death / Big Bang** (mockups 17, 22): epitaph, Meaning and Constants, Invariants to
   inscribe, the unlock offer as a fake door (taps are counted, nothing is sold), Big Bang.
+- **Dock and menu** (mockups 06, 45): a dock under the Cascade sheet (Invariants, Patterns,
+  Observatory, Side slot, Menu; entries appear as the journey opens them) and the menu sheet with
+  every place as a tile, and Clarity once the Braid has named it. The Big Rip is left out of the
+  menu until its rule exists (Q4).
+- **Invariants** (mockups 31, 32): the constellation (gold inscribed, outlined affordable, faint
+  ahead, dimmed beyond the free tier), and a sheet per Invariant with both costs of inscribing
+  (tuning steps before → after, universe size before → after). An Invariant the budget does not
+  cover yet can be made "the next one" (the queue). Logic in `PresentationLogic/InvariantsModel`.
+- **Weave Patterns** (mockup 11): save the Threads and Knots on the Sky (up to 6), re-apply them
+  with Apply. Applying costs Tension like weaving by hand; Threads over tiers that are not alive
+  yet are left out. Patterns sit in the save's Archive section and survive Afterlight. The
+  "draw the first stroke" gesture is not built yet; Apply covers it (and sequential selection).
 - **Return** (mockup 27): time away, universes that ran their course, Constants, best Meaning.
 - **Lifecycle**: save on pause, quit and every 30 s; catch-up on resume and at launch; Witness
   notifications planned on pause (logged in the editor, Unity Mobile Notifications on device
@@ -96,7 +108,7 @@ exists in the core), and the Afterlight/Letting Go screens.
 
 ## Not built yet
 
-- Art pass on the Sky (URP, particles, bloom), menus (Invariants, Patterns, Observatory, settings)
+- Art pass on the Sky (URP, particles, bloom), menus (Observatory, settings)
 - Audio and haptics; cinematics; share images
 - Side slot (Brief Universes and Trials as a second sim), Braid, Letting Go, Afterlight content
 - Real epitaph fragments (150+) and Witness lines (~30): the starter set is marked `source: starter`
