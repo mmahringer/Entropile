@@ -8,4 +8,5 @@ become life. Prestige is the heat death, followed by a new Big Bang with differe
 constants.
 
 - Concept: [docs/Entropile_Concept.md](docs/Entropile_Concept.md)
+- Implementation concept (tech stack, architecture, roadmap): [docs/Implementation_Concept.md](docs/Implementation_Concept.md)
 - Claude Code skills for Unity idle game development: [.claude/skills](.claude/skills)
