@@ -1,0 +1,105 @@
+name: unity
+
+# Unity in CI with GameCI (https://game.ci): EditMode + PlayMode tests, then an Android APK and a
+# WebGL build as downloadable artifacts. Needs three repository secrets (Settings > Secrets and
+# variables > Actions): UNITY_LICENSE (contents of a Personal license .ulf file), UNITY_EMAIL and
+# UNITY_PASSWORD (the Unity account that owns the license). Without them the jobs skip.
+on:
+  push:
+    branches: [claude/blissful-goodall-bgzzy9]
+    paths: ["unity/**", "balance/**", "tools/parity/fixtures/**", ".github/workflows/unity.yml"]
+  pull_request:
+    paths: ["unity/**", "balance/**", "tools/parity/fixtures/**", ".github/workflows/unity.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: unity-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PROJECT_PATH: unity/Entropile
+  IMAGE_VERSION: "4"          # unityci/editor images for Unity 6.3 exist from image version 4
+
+jobs:
+  license:
+    runs-on: ubuntu-latest
+    outputs:
+      present: ${{ steps.check.outputs.present }}
+    steps:
+      - id: check
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          if [ -n "$UNITY_LICENSE" ]; then echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::UNITY_LICENSE secret is not set; Unity jobs are skipped. See .github/workflows/unity.yml."
+          fi
+
+  test:
+    needs: license
+    if: needs.license.outputs.present == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.PROJECT_PATH }}/Library
+          key: Library-test-${{ hashFiles('unity/Entropile/Packages/manifest.json', 'unity/Entropile/ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: Library-test-
+      - uses: game-ci/unity-test-runner@v4
+        id: tests
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: ${{ env.PROJECT_PATH }}
+          containerRegistryImageVersion: ${{ env.IMAGE_VERSION }}
+          testMode: all
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+          checkName: Unity test results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unity-test-results
+          path: ${{ steps.tests.outputs.artifactsPath }}
+
+  build:
+    needs: [license, test]
+    if: needs.license.outputs.present == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        targetPlatform: [Android, WebGL]
+    steps:
+      - name: Free disk space (the Android editor image is large)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.PROJECT_PATH }}/Library
+          key: Library-${{ matrix.targetPlatform }}-${{ hashFiles('unity/Entropile/Packages/manifest.json', 'unity/Entropile/ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: Library-${{ matrix.targetPlatform }}-
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: ${{ env.PROJECT_PATH }}
+          containerRegistryImageVersion: ${{ env.IMAGE_VERSION }}
+          targetPlatform: ${{ matrix.targetPlatform }}
+          buildMethod: Entropile.EditorTools.CiBuild.Build
+          buildName: Entropile
+          versioning: None
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Entropile-${{ matrix.targetPlatform }}
+          path: build/${{ matrix.targetPlatform }}
+          retention-days: 14

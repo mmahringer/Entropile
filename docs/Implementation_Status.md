@@ -102,5 +102,7 @@ exists in the core), and the Afterlight/Letting Go screens.
 - Real epitaph fragments (150+) and Witness lines (~30): the starter set is marked `source: starter`
 - Unity Mobile Notifications, Unity IAP and UGS packages (code paths exist behind defines or interfaces)
 
-Unity code is written without a Unity install and is compile-checked against stubs only. The first
+Unity code is written without a Unity install and is compile-checked against stubs here. The
+`unity` workflow (GameCI) runs it in real Unity 6.3 once the license secrets are set: EditMode and
+PlayMode tests, Android and WebGL builds as artifacts (see `unity/Entropile/README.md`). The first
 open in Unity 6.3 creates the project settings and `.meta` files; please commit those.

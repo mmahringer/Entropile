@@ -60,6 +60,11 @@ namespace Entropile.Presentation
             go.AddComponent<GameRoot>();
         }
 
+        /// <summary>The running game (tests, debug tools).</summary>
+        public GameSession Session => _session;
+        /// <summary>Fast-forward (editor and tests): universe seconds per real second.</summary>
+        public float TimeScale { get => timeScale; set => timeScale = Mathf.Max(1f, value); }
+
         static string Definition(string name) => Resources.Load<TextAsset>("Definitions/" + name).text;
         static double Now => Time.realtimeSinceStartupAsDouble;
 

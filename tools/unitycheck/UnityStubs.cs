@@ -19,7 +19,7 @@ namespace UnityEngine {
  public struct Vector3{ public float x,y,z; public static implicit operator Vector2(Vector3 v)=>new Vector2(v.x,v.y); }
  public struct Vector2Int{ public Vector2Int(int x,int y){} }
  public struct Color{ public float r,g,b,a; public Color(float r,float g,float b,float a){this.r=r;this.g=g;this.b=b;this.a=a;} public static Color Lerp(Color a,Color b,float t)=>a; }
- public static class Mathf{ public static float Clamp01(float v)=>v; public static int Min(int a,int b)=>a; public static float Min(float a,float b)=>a; }
+ public static class Mathf{ public static float Clamp01(float v)=>v; public static int Min(int a,int b)=>a; public static float Min(float a,float b)=>a; public static float Max(float a,float b)=>a; }
  public class SerializeField:Attribute{} public class MinAttribute:Attribute{public MinAttribute(float f){}}
  public enum RuntimeInitializeLoadType{AfterSceneLoad,BeforeSceneLoad}
  public class RuntimeInitializeOnLoadMethodAttribute:Attribute{public RuntimeInitializeOnLoadMethodAttribute(RuntimeInitializeLoadType t){}}
@@ -62,7 +62,23 @@ namespace UnityEngine.UIElements {
  public class Button:TextElement{ public event Action clicked; public Button(){} }
  public class ScrollView:VisualElement{}
 }
+namespace UnityEditor.Build { public struct NamedBuildTarget{ public static readonly NamedBuildTarget Android=default, iOS=default; } }
+namespace UnityEditor.Build.Reporting { public enum BuildResult{Unknown,Succeeded,Failed,Cancelled} public class BuildSummary{ public BuildResult result; public ulong totalSize; public int totalErrors; } public class BuildReport{ public BuildSummary summary=>null; } }
+namespace UnityEditor.SceneManagement { public enum NewSceneSetup{EmptyScene,DefaultGameObjects} public enum NewSceneMode{Single,Additive}
+ public static class EditorSceneManager{ public static UnityEngine.SceneManagement.Scene NewScene(NewSceneSetup s,NewSceneMode m)=>default; public static bool SaveScene(UnityEngine.SceneManagement.Scene s,string p)=>true; } }
+namespace UnityEngine.SceneManagement { public struct Scene{} }
 namespace UnityEditor {
+ public enum BuildTarget{Android,iOS,WebGL,StandaloneLinux64} [System.Flags] public enum BuildOptions{None=0}
+ public enum UIOrientation{Portrait,LandscapeLeft} public enum WebGLCompressionFormat{Brotli,Gzip,Disabled}
+ public struct BuildPlayerOptions{ public string[] scenes; public string locationPathName; public BuildTarget target; public BuildOptions options; }
+ public static class BuildPipeline{ public static Build.Reporting.BuildReport BuildPlayer(BuildPlayerOptions o)=>null; }
+ public static class EditorUserBuildSettings{ public static BuildTarget activeBuildTarget; }
+ public static class EditorApplication{ public static void Exit(int code){} }
+ public class EditorBuildSettingsScene{ public EditorBuildSettingsScene(string path,bool enabled){} }
+ public static class EditorBuildSettings{ public static EditorBuildSettingsScene[] scenes; }
+ public static class PlayerSettings{ public static string companyName, productName; public static UIOrientation defaultInterfaceOrientation;
+   public static void SetApplicationIdentifier(Build.NamedBuildTarget t,string id){}
+   public static class WebGL{ public static WebGLCompressionFormat compressionFormat; } }
  public class MenuItem:System.Attribute{public MenuItem(string s){}} public class InitializeOnLoadMethodAttribute:System.Attribute{}
  public static class AssetDatabase{public static void ImportAsset(string s){}}
 }
