@@ -335,5 +335,119 @@ namespace Entropile.Core.Tests
             Assert.Equal(1, g2.Archive.Atlas.Briefs);
             Assert.Single(g2.Archive.Atlas.Worlds);
         }
+            // ---- the Letting Go and Afterlight -----------------------------------------------------------
+
+        static GameSession FinaleSession()
+        {
+            var rules = Rules();
+            var st = new JourneyState { Paid = true, OfferOk = true, Budget = 50000, Scars = 1 };
+            st.Inscribed.AddRange(rules.Config.Invariants.Take(10).Select(i => i.Name));
+            var s = new GameSession(Repo.Balance, rules, st, rules.Config.InstallT + 77 * 86400, () => new Entropile.Core.Bots.BotPlayer(Repo.Balance.Policies["active"]));
+            for (int i = 1; i <= 30; i++)
+            {
+                var r = new UniverseRecord { Number = i, Shaped = i % 2 == 0, Meaning = 0.5 + i / 30.0, NewScars = i == 7 ? 1 : 0, Epitaph = $"here lay universe {i}, quiet." };
+                s.Observatory.Add(r);
+                st.Universes.Add(r);
+            }
+            s.Observatory.Add(new UniverseRecord { Number = 31, Kind = "brief", Meaning = 9, Epitaph = "brief, and bright." });
+            s.Patterns.Add(new WeavePattern { Name = "Pair", Chains = { new[] { Form.S, Form.P } } });
+            return s;
+        }
+
+        [Fact]
+        public void The_Letting_Go_is_offered_only_at_full_Clarity_between_universes()
+        {
+            var s = FinaleSession();
+            Assert.True(s.WaitingForBigBang);
+            Assert.False(s.LettingGoOffered(0.99));
+            Assert.True(s.LettingGoOffered(1.0));
+            s.State.Paid = false;
+            Assert.False(s.LettingGoOffered(1.0));
+            s.State.Paid = true;
+            s.BigBang(present: true);
+            Assert.False(s.LettingGoOffered(1.0));
+        }
+
+        [Fact]
+        public void The_final_universe_waits_in_the_Last_Light_and_ends_only_with_the_player()
+        {
+            var s = FinaleSession();
+            FinaleState ended = null;
+            s.FinaleEnded += f => ended = f;
+            Assert.True(s.BeginLettingGo());
+            Assert.Equal(GameSession.MaxMemories, s.State.Finale.Memories.Count);
+            Assert.DoesNotContain(31, s.State.Finale.Memories);                 // side universes are not memories
+            Assert.Equal(30, s.State.Finale.Memories[0]);                       // best first
+            Assert.Equal(120, s.Current.Setup.Order0);
+            Assert.Equal(1, s.Current.Setup.Scars);
+
+            int track = s.State.Universes.Count;
+            double clock = s.Clock;
+            s.CatchUp(3 * 86400);                                               // three days away
+            Assert.Null(ended);
+            Assert.NotNull(s.Current);
+            Assert.True(s.InLastLight);
+            Assert.InRange(s.FinalEpoch, 9.0, 10.0);
+            Assert.Equal(track, s.State.Universes.Count);                       // no Auto Big Bang after the final universe
+            Assert.Equal(clock + 3 * 86400, s.Clock, 6);
+
+            var g = SaveSerializer.Read(SaveSerializer.Write(s.ToSave(0)));
+            var back = GameSession.FromSave(Repo.Balance, s.Rules, g, () => new Entropile.Core.Bots.BotPlayer(Repo.Balance.Policies["active"]));
+            Assert.True(back.InFinale);
+            back.FinaleEnded += f => ended = f;
+            back.Resume();
+            back.Play(1);
+            Assert.Null(ended);                                                 // the Last Light is not skipped on return
+            for (int i = 0; i < 20000 && ended == null; i++) back.Play(1);
+            Assert.NotNull(ended);
+            Assert.True(ended.Ended);
+            Assert.True(ended.Meaning > 0);
+            Assert.Equal("final", back.Observatory[back.Observatory.Count - 1].Kind);
+            Assert.True(back.WaitingForBigBang);
+
+            var words = new List<string> { "it", "was", "enough" };
+            back.BeginAfterlight(words);
+            Assert.Equal(2, back.State.Cosmos);
+            Assert.Equal(0, back.State.Budget);
+            Assert.Equal(0, back.State.Scars);
+            Assert.Empty(back.State.Inscribed);
+            Assert.Equal(10, back.State.Echoes.Count);
+            Assert.Equal(words, back.State.FirstLaw);
+            Assert.Null(back.State.Finale);
+            Assert.True(back.Current.Setup.Ember);
+            Assert.Equal(120, back.Current.Setup.Order0);
+            Assert.Equal(back.Rules.Config.Invariants[0].Cost * back.Rules.Config.AfterlightCostMult,
+                         InvariantsModel.Build(back.Rules, back.State)[0].Cost);
+            Assert.True(InvariantsModel.Build(back.Rules, back.State)[0].Echo);
+
+            var g2 = SaveSerializer.Read(SaveSerializer.Write(back.ToSave(0)));
+            Assert.Equal(words, g2.Meta.FirstLaw);
+            Assert.Equal(10, g2.Meta.Echoes.Count);
+            Assert.Single(g2.Archive.Patterns);                                 // Patterns persist through Afterlight
+            Assert.Equal(back.Observatory.Count, g2.Archive.Observatory.Count);
+        }
+
+        [Fact]
+        public void The_Last_Light_speaks_clearly_in_the_Witness_voice_and_the_words_come_from_the_epitaphs()
+        {
+            var s = FinaleSession();
+            var lines = FinaleText.LastLight(s.Observatory, 77);
+            Assert.Equal(10, lines.Count);
+            foreach (var l in lines)
+            {
+                Assert.True(l.Split(' ').Length <= 12, l);
+                Assert.Equal(l.ToLowerInvariant(), l);
+                Assert.DoesNotContain("!", l);
+            }
+            Assert.Equal(lines[0], FinaleText.LineFor(lines, 10));
+            Assert.Equal(FinaleText.FinalLine, FinaleText.LineFor(lines, 1));
+            Assert.Null(FinaleText.LineFor(lines, 11));
+            Assert.Contains("30 universes", lines[0]);
+            Assert.Equal("one small one, beside the rest.", lines[6]);
+
+            var pool = FinaleText.WordPool(new[] { "Here lay a universe, quiet.", "here lay the long-lived worlds. it's enough." });
+            Assert.Equal(new[] { "here", "lay", "a", "universe", "quiet", "the", "long-lived", "worlds", "it's", "enough" }, pool);
+            Assert.Equal("it was enough.", FinaleText.Sentence(new[] { "it", "was", "enough" }));
+        }
     }
 }

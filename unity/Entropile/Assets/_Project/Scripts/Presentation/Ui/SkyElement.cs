@@ -29,6 +29,47 @@ namespace Entropile.Presentation.Ui
         /// <summary>A gesture that did nothing, with a soft reason ("the light only falls one way").</summary>
         public System.Action<string> Declined;
 
+        readonly List<Label> _memoryLabels = new List<Label>();
+        IReadOnlyList<(string text, bool hot)> _memories;
+
+        /// <summary>
+        /// The final universe (concept 5.14): its nodes are past universes, labelled with their epitaphs;
+        /// Scars return as hot nodes. Null for an ordinary universe.
+        /// </summary>
+        public void SetMemories(IReadOnlyList<(string text, bool hot)> memories)
+        {
+            _memories = memories;
+            foreach (var l in _memoryLabels) Remove(l);
+            _memoryLabels.Clear();
+            if (memories == null) return;
+            foreach (var (text, hot) in memories)
+            {
+                var l = new Label(text);
+                l.AddToClassList("memory");
+                l.EnableInClassList("memory--hot", hot);
+                l.pickingMode = PickingMode.Ignore;
+                l.style.position = Position.Absolute;
+                _memoryLabels.Add(l);
+                Add(l);
+            }
+        }
+
+        void PlaceMemories()
+        {
+            if (_memories == null) return;
+            var nodes = _layout.Nodes;
+            for (int i = 0; i < _memoryLabels.Count; i++)
+            {
+                var l = _memoryLabels[i];
+                if (i >= nodes.Count || nodes[i].Leaving) { l.style.display = DisplayStyle.None; continue; }
+                l.style.display = DisplayStyle.Flex;
+                l.style.left = (float)(nodes[i].X * contentRect.width) + 8f;
+                l.style.top = (float)(nodes[i].Y * contentRect.height) - 6f;
+            }
+        }
+
+        bool MemoryHot(int i) => _memories != null && i < _memories.Count && _memories[i].hot;
+
         public SkyElement(int seed)
         {
             _layout = new NodeLayout(seed);
@@ -53,6 +94,7 @@ namespace Entropile.Presentation.Ui
             _clock = clock;
             if (sim != null) _layout.Update(sim.LiveTiers(), sim.ShareOf, dt);
             RebuildThreadLines();
+            PlaceMemories();
             MarkDirtyRepaint();
         }
 
@@ -168,9 +210,11 @@ namespace Entropile.Presentation.Ui
 
             // nodes
             float r0 = Mathf.Min(w, h) * 0.018f;
-            foreach (var n in _layout.Nodes)
+            for (int ni = 0; ni < _layout.Nodes.Count; ni++)
             {
+                var n = _layout.Nodes[ni];
                 var c = Color.Lerp(Palette.Tier(n.Tier), tint, 0.35f);
+                if (MemoryHot(ni)) c = Palette.Red;
                 c = Color.Lerp(c, Palette.Red, (float)heatT * 0.4f);
                 var at = ToPx(n.X, n.Y);
                 p.fillColor = Palette.WithAlpha(c, 0.12f * (float)n.Fade);

@@ -126,12 +126,99 @@ namespace Entropile.Meta
 
         public bool WaitingForBigBang => Current == null;
 
+        // ---- the Letting Go and Afterlight (concept 5.14) ----------------------------------------------
+
+        /// <summary>Most memories a final universe holds (its nodes).</summary>
+        public const int MaxMemories = 24;
+        /// <summary>Away time runs the final universe down to this Epoch, then it waits for the player.</summary>
+        public const double LastLightEpoch = 10;
+        /// <summary>Raised when the final universe ends: the Last Light is over, the twelve words come next.</summary>
+        public event Action<FinaleState> FinaleEnded;
+
+        public bool InFinale => State.Finale != null;
+
+        /// <summary>At 100 % Clarity, between universes, the Letting Go is offered (opt-in). Cosmos I only: later Cosmoi are not built.</summary>
+        public bool LettingGoOffered(double clarity) =>
+            State.Cosmos == 1 && State.Paid && !InFinale && WaitingForBigBang && clarity >= 1.0 - 1e-9;
+
+        /// <summary>The player's best past universes, best first: the final universe's nodes.</summary>
+        public List<UniverseRecord> Memories()
+        {
+            var main = Observatory.FindAll(r => r.Kind == null);
+            main.Sort((a, b) => b.Meaning.CompareTo(a.Meaning));
+            if (main.Count > MaxMemories) main.RemoveRange(MaxMemories, main.Count - MaxMemories);
+            return main;
+        }
+
+        /// <summary>Begins the final universe at 10^120 with the player present; Scars carry in as hot nodes.</summary>
+        public bool BeginLettingGo()
+        {
+            if (!WaitingForBigBang || InFinale) return false;
+            var mem = Memories();
+            State.Finale = new FinaleState { Memories = mem.ConvertAll(r => r.Number) };
+            ApplyPendingBalance();
+            var setup = Rules.BuildSetup(State, out double cmult);
+            setup.Order0 = 120.0;                         // it mirrors the first universe
+            ConstantsMult = cmult;
+            Current = new UniverseSim(Balance.Universe, setup, PresentPlayer(), Clock, DtAway);
+            return true;
+        }
+
+        /// <summary>The final universe is in the Last Light (Epoch 10 or below): it only moves with the player here.</summary>
+        public bool InLastLight => InFinale && Current != null && FinalEpoch <= LastLightEpoch;
+
+        /// <summary>The final universe's Epoch from its Order (also before its first step).</summary>
+        public double FinalEpoch => Current == null ? 0 : 120.0 * Current.LogOrder / Current.Setup.Order0;
+
+        void EndFinale()
+        {
+            var r = Current.Result();
+            State.Finale.Ended = true;
+            State.Finale.Meaning = r.Meaning;
+            var rec = new UniverseRecord
+            {
+                Number = Observatory.Count + 1, Day = (Clock - Rules.Config.InstallT) / 86400, Meaning = r.Meaning, Shaped = r.Shaped,
+                Present = true, Fever = r.FeverSeen, Extinctions = r.Extinctions.Count, Scars = State.Scars, Size = 1, Kind = "final",
+            };
+            Observatory.Add(rec);                          // the sealed last page of the Observatory
+            Current = null;
+            FinaleEnded?.Invoke(State.Finale);
+        }
+
+        /// <summary>
+        /// Afterlight: a new Cosmos (II, Ember). The twelve words become the first law; Invariants become
+        /// Echoes (re-inscribe at half cost); budget, Scars, size and the Cosmos track start over. Patterns,
+        /// the Observatory, the Atlas and settings stay (concept 5.12).
+        /// </summary>
+        public void BeginAfterlight(List<string> words)
+        {
+            if (State.Finale == null || !State.Finale.Ended) throw new InvalidOperationException("the Letting Go has not ended");
+            var echoes = new List<string>(State.Echoes);
+            foreach (var n in State.Inscribed) if (!echoes.Contains(n)) echoes.Add(n);
+            State = new JourneyState
+            {
+                Cosmos = State.Cosmos + 1, Paid = State.Paid, OfferOk = true, Dimension = State.Dimension, LastHealDay = State.LastHealDay,
+                Echoes = echoes, FirstLaw = new List<string>(words),
+            };
+            ConstantsMult = 1.0;
+            BigBang(present: true);
+        }
+
         /// <summary>Present play: advance the running universe by <paramref name="seconds"/> of real time.</summary>
         public void Play(double seconds)
         {
             double target = Clock + seconds;
             AdvanceSide(target);
             if (Current == null) { Clock = target; return; }
+            if (InFinale)
+            {
+                // the final universe keeps its own time: it waited in the Last Light while the player was away
+                double simTarget = Current.StartTime + Current.T + seconds;
+                while (!Current.Ended && Current.StartTime + Current.T < simTarget) Current.Step();
+                Clock = target;
+                if (Current.Ended) EndFinale();
+                return;
+            }
             while (!Current.Ended && Current.StartTime + Current.T < target) Current.Step();
             if (Current.Ended)
             {
@@ -156,6 +243,18 @@ namespace Entropile.Meta
             int hits0 = Rules.Ashfall.Hits, misses0 = Rules.Ashfall.Misses;
             int guard = 0;
 
+            if (InFinale)
+            {
+                // the final universe falls to the Last Light and waits there; no Auto Big Bang after it
+                if (Current != null)
+                {
+                    Current = UniverseSim.Restore(Balance.Universe, Current.Snapshot(), Nobody);
+                    while (!Current.Ended && FinalEpoch > LastLightEpoch && Current.StartTime + Current.T < target) Current.Step();
+                }
+                Clock = Math.Max(Clock, target);
+                sum.UniverseRunning = Current != null;
+                return sum;
+            }
             // 1. finish the running universe with nobody present
             if (Current != null)
             {

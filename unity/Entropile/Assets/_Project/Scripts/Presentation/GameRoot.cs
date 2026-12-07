@@ -57,6 +57,11 @@ namespace Entropile.Presentation
         SideView _sideView;
         HumanPlayer _sideHuman;
         SideSlotDefs _sideDefs;
+        LettingGoInvitation _invite;
+        TwelveWordsScreen _words;
+        AfterlightScreen _afterlight;
+        List<string> _lastLight;
+        int _lastLightSaid = 99;
         GameSettings _settings = new GameSettings();
 
         int _eventsSeen;
@@ -114,6 +119,7 @@ namespace Entropile.Presentation
             _sideDefs = SideSlotDefs.FromJson(Definition("sideslot"));
             _session.AttachSide(new SideSlot(balance, rules, _sideDefs), save);
             _session.SideEnded += OnSideEnded;
+            _session.FinaleEnded += OnFinaleEnded;
             _settings = GameSettings.From(_session.Settings);
             ApplySettings();
             _analytics.Track("session_start");
@@ -121,6 +127,7 @@ namespace Entropile.Presentation
 
         void Start()
         {
+            if (_session.InFinale) ResumeFinale();
             if (!double.IsNaN(_pausedAtUnix)) Return(SaveService.NowUnix - _pausedAtUnix);
             _sky.NewUniverse(_session.State.Universes.Count + 1);
         }
@@ -164,6 +171,9 @@ namespace Entropile.Presentation
             _sideSheet = new SideSlotSheet(() => _session);
             _atlas = new AtlasSheet(() => _session);
             _sideView = new SideView();
+            _invite = new LettingGoInvitation();
+            _words = new TwelveWordsScreen();
+            _afterlight = new AfterlightScreen();
             _sheet.AddFooter(_dock.Root);
             root.Add(_sky);
             root.Add(_hud.Root);
@@ -179,6 +189,9 @@ namespace Entropile.Presentation
             root.Add(_invariants.Root);
             root.Add(_heatDeath.Root);
             root.Add(_return.Root);
+            root.Add(_invite.Root);
+            root.Add(_words.Root);
+            root.Add(_afterlight.Root);
 
             _sky.Touched = () => _presence.Input(Now);
             _sky.Commanded = cmd => { _human?.Enqueue(cmd); if (cmd is Command.WeaveChain && !_wovenOnce) { _wovenOnce = true; Say("first_thread"); } };
@@ -206,6 +219,11 @@ namespace Entropile.Presentation
             _sideSheet.Enter = EnterSide;
             _sideSheet.OpenAtlas = () => Open(Place.Atlas);
             _sideView.Leave = LeaveSide;
+            _heatDeath.LetGo = () => { Touch(); _invite.Show(); };
+            _invite.Begin = BeginLettingGo;
+            _invite.NotYet = () => { _invite.Hide(); DoBigBang(); };
+            _words.LetGo = BeginAfterlight;
+            _afterlight.BigBang = AfterlightBigBang;
             _sideView.Sky.Touched = Touch;
             _sideView.Sky.Commanded = cmd => _sideHuman?.Enqueue(cmd);
             _sideView.Sky.Inspected = tier => _sideView.Sheet.Focus(tier);
@@ -214,6 +232,87 @@ namespace Entropile.Presentation
         }
 
         void Touch() => _presence.Input(Now);
+
+        // ---- the Letting Go and Afterlight ----------------------------------------------------------
+
+        void BeginLettingGo()
+        {
+            _invite.Hide();
+            _heatDeath.Hide();
+            if (!_session.BeginLettingGo()) return;
+            _sky.NewUniverse(_session.State.Universes.Count + 1);
+            ResumeFinale();
+            Save();
+        }
+
+        /// <summary>The final universe on the Sky: its nodes are past universes with their epitaphs.</summary>
+        void ResumeFinale()
+        {
+            var f = _session.State.Finale;
+            _lastLight = FinaleText.LastLight(_session.Observatory, _session.Clock / 86400);
+            if (f.Ended) { _words.Show(WordPool(), f.Meaning); return; }
+            var mem = new List<(string, bool)>();
+            foreach (var n in f.Memories)
+            {
+                var r = _session.Observatory.Find(x => x.Number == n);
+                if (r != null) mem.Add((string.IsNullOrEmpty(r.Epitaph) ? $"universe {r.Number}" : r.Epitaph, r.NewScars > 0));
+            }
+            _sky.SetMemories(mem);
+            _lastLightSaid = 99;
+        }
+
+        /// <summary>In the Last Light the Witness speaks one clear line per Epoch, counting back (concept 5.13).</summary>
+        void LastLight(UniverseSim sim)
+        {
+            int ep = (int)Math.Ceiling(_session.FinalEpoch);
+            if (ep > GameSession.LastLightEpoch || ep >= _lastLightSaid || _lastLight == null) return;
+            _lastLightSaid = ep;
+            var line = FinaleText.LineFor(_lastLight, ep);
+            if (line != null && _settings.Witness != WitnessSetting.Off) _hud.Say(line, true, Now);
+        }
+
+        List<string> WordPool()
+        {
+            var eps = new List<string>();
+            foreach (var n in _session.State.Finale.Memories)
+            {
+                var r = _session.Observatory.Find(x => x.Number == n);
+                if (r?.Epitaph != null) eps.Add(r.Epitaph);
+            }
+            foreach (var r in _session.Observatory) if (r.Epitaph != null) eps.Add(r.Epitaph);
+            return FinaleText.WordPool(eps);
+        }
+
+        void OnFinaleEnded(FinaleState f)
+        {
+            _sky.SetMemories(null);
+            CloseAll();
+            if (_sideView.Shown) LeaveSide();
+            _words.Show(WordPool(), f.Meaning);
+            Save();
+        }
+
+        List<string> _law;
+
+        void BeginAfterlight(List<string> words)
+        {
+            _words.Hide();
+            _law = words;
+            _session.BeginAfterlight(words);
+            _afterlight.Show(words);
+            Save();
+        }
+
+        void AfterlightBigBang()
+        {
+            _afterlight.Hide();
+            _sky.NewUniverse(_session.State.Universes.Count + 1);
+            _wasHaze = _wasFever = false;
+            _eventsSeen = 0;
+            var words = _law ?? _session.State.FirstLaw;
+            if (words != null && _settings.Witness != WitnessSetting.Off) _hud.Say(FinaleText.Sentence(words), false, Now);   // the new voice, faint
+            Save();
+        }
 
         // ---- side slot -----------------------------------------------------------------------------
 
@@ -352,15 +451,16 @@ namespace Entropile.Presentation
             bool here = _presence.State == PresenceState.Present;
             if (_human != null) _human.Present = here && !_sideView.Shown;      // time in the side slot is instead of the main chain
             if (_sideHuman != null) _sideHuman.Present = here && _sideView.Shown;
-            bool inMenu = _heatDeath.Shown || _return.Shown || InPlace;
+            bool inMenu = _heatDeath.Shown || _return.Shown || InPlace || _invite.Shown || _words.Shown || _afterlight.Shown;
             if (_presence.State == PresenceState.Present && !inMenu)
             {
                 _attendedSeconds += dt;
                 _witness.ActiveTime(dt);
             }
 
-            if (!_heatDeath.Shown) _session.Play(dt);
+            if (!_heatDeath.Shown && !_words.Shown && !_afterlight.Shown && !_invite.Shown) _session.Play(dt);
             var sim = _session.Current;
+            if (_session.InFinale && sim != null) LastLight(sim);
             if (sim != null) ReadEvents(sim, inMenu);
 
             _sky.Tick(sim, dt, now);
@@ -419,6 +519,7 @@ namespace Entropile.Presentation
                 Extinctions = rec.Extinctions, Witnessed = rec.Present, Seed = _session.State.Universes.Count,
             });
             if (_catchingUp) return;           // away Heat Deaths are told by the return screen
+            bool lettingGo = _session.LettingGoOffered(Clarity());
             bool offer = OfferRule.ShouldShow(OfferRule.Screen.BigBang, _session.State.Paid, DirectedAffordable(),
                                               _attendedSeconds / 60, rec.Present, _session.Rules.Config.OfferMinAttended);
             if (offer)
@@ -429,7 +530,7 @@ namespace Entropile.Presentation
             Say("heat_death");
             CloseAll();
             if (_sideView.Shown) LeaveSide();
-            _heatDeath.Show(_session, rec, epitaph, offer);
+            _heatDeath.Show(_session, rec, epitaph, offer, lettingGo);
             Save();
         }
 
@@ -493,7 +594,12 @@ namespace Entropile.Presentation
             finally { _catchingUp = false; }
             double ms = (Now - t0) * 1000;
             if (ms > 500) Debug.LogWarning($"Entropile: catch-up of {awaySeconds / 3600:0.0} h took {ms:0} ms");
-            if (_session.WaitingForBigBang) _session.BigBang(present: true);
+            if (_session.InFinale)
+            {
+                if (_session.State.Finale.Ended) { if (!_words.Shown) _words.Show(WordPool(), _session.State.Finale.Meaning); }
+                else _session.Resume();
+            }
+            else if (_session.WaitingForBigBang) _session.BigBang(present: true);
             else _session.Resume();
             _eventsSeen = _session.Current?.Events.Count ?? 0;
             if (_sideView.Shown)
