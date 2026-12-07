@@ -1,6 +1,6 @@
 # Entropile — Unity project
 
-Unity **6.3 LTS** (`ProjectSettings/ProjectVersion.txt`). Only the code skeleton is checked in so far:
+Unity **6.3 LTS**, 6000.3.30f1 (`ProjectSettings/ProjectVersion.txt`; the newest 6.3 patch with GameCI editor images). Only the code skeleton is checked in so far:
 open the folder with Unity Hub and Unity creates the missing project settings, the package
 manifest and the `.meta` files (commit those after the first open). Add URP when the Sky renderer
 starts (grey box, roadmap phase 3).
@@ -31,3 +31,25 @@ TextAsset import. Edit the root file, then sync; CI fails if the copy is stale.
 Not yet verified in the Unity editor: the code was written without a Unity install. Every script
 compiles against minimal Unity API stubs (`dotnet build tools/unitycheck/UnityCheck.csproj`, also in
 CI); that catches C# errors, not differences between the stubs and Unity.
+
+## Unity in CI (GitHub Actions)
+
+`.github/workflows/unity.yml` runs the project in Unity with [GameCI](https://game.ci): EditMode
+tests (core parity smoke test), PlayMode tests (the game boots in an empty scene and a universe
+decays, with no errors logged), then an Android APK (debug-signed) and a WebGL build, uploaded as
+workflow artifacts. The build entry point is `Entropile.EditorTools.CiBuild.Build`; it creates the
+empty scene `Assets/_Project/Scenes/Main.unity` if the project has none.
+
+It needs three repository secrets (Settings > Secrets and variables > Actions):
+
+| Secret | What |
+|---|---|
+| `UNITY_LICENSE` | the full contents of a Unity Personal license file (`Unity_lic.ulf`) |
+| `UNITY_EMAIL` | the Unity account's email |
+| `UNITY_PASSWORD` | the Unity account's password |
+
+To get the `.ulf`: sign in to Unity Hub, Preferences > Licenses > Add > "Get a free personal
+license". The file is then at `C:\ProgramData\Unity\Unity_lic.ulf` (Windows),
+`/Library/Application Support/Unity/Unity_lic.ulf` (macOS) or
+`~/.local/share/unity3d/Unity/Unity_lic.ulf` (Linux). Without the secrets the Unity jobs skip
+with a warning. iOS needs a Mac runner and signing; not set up yet.
