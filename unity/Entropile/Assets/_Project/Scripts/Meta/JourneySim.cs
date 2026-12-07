@@ -66,8 +66,13 @@ namespace Entropile.Meta
                 if (res.Offer == null && s.Inscribed.Count >= c.FreeInvariants && s.OfferOk
                     && s.Budget >= c.Invariants[c.FreeInvariants].Cost * costMult)
                     res.Offer = (day, plan.AttendedUntil(T));
+                if (c.Inscribe == InscribeRule.Queued && !sawApp)
+                {
+                    string q = s.Queued;
+                    if (_rules.InscribeQueued(s)) res.Log.Add((day, q));
+                }
                 bool mayInscribe = c.Inscribe == InscribeRule.Auto
-                                   || (c.Inscribe == InscribeRule.NextCheckin && sawApp)
+                                   || ((c.Inscribe == InscribeRule.NextCheckin || c.Inscribe == InscribeRule.Queued) && sawApp)
                                    || (c.Inscribe == InscribeRule.PresentBigBang && plan.Present(T - 30));
                 if (mayInscribe)
                     for (int i = 0; i < limit; i++)
@@ -76,6 +81,8 @@ namespace Entropile.Meta
                         if (!s.Inscribed.Contains(inv.Name) && _rules.Inscribe(s, inv.Name)) res.Log.Add((day, inv.Name));
                         if (!s.Inscribed.Contains(inv.Name)) break;
                     }
+                if (c.Inscribe == InscribeRule.Queued && sawApp)    // the player queues the next one at every check-in
+                    s.Queued = c.Invariants.Find(inv => !s.Inscribed.Contains(inv.Name))?.Name;
                 if (c.BriefUnlock != null && s.Inscribed.Contains(c.BriefUnlock)) plan.BriefOpen = true;
                 s.PrevMeaning = r.Meaning;
                 s.Universes.Add(rec);

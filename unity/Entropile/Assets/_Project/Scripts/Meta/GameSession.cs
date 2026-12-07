@@ -15,7 +15,8 @@ namespace Entropile.Meta
         public double ConstantsBanked;
         public double BestMeaning;            // the best Ashfall universe: witnessed on return (Cosmos weight 1)
         public int CacheHits, FreshRuns;      // Ashfall lookups vs. headless runs
-        public bool UniverseRunning;          // a universe is mid-way when the player looks again
+        public bool UniverseRunning;
+        public List<string> Inscribed = new List<string>();   // the queued Invariant, if it was inscribed while away          // a universe is mid-way when the player looks again
     }
 
     /// <summary>
@@ -84,7 +85,15 @@ namespace Entropile.Meta
         }
 
         /// <summary>The player's command on the Big Bang screen or the Invariants view.</summary>
-        public bool Inscribe(string invariant) => Rules.Inscribe(State, invariant);
+        public bool Inscribe(string invariant)
+        {
+            if (!Rules.Inscribe(State, invariant)) return false;
+            if (State.Queued == invariant) State.Queued = null;
+            return true;
+        }
+
+        /// <summary>The player's command: this Invariant comes next, inscribed while away once affordable (null clears).</summary>
+        public bool Queue(string invariant) => Rules.Queue(State, invariant);
 
         public bool WaitingForBigBang => Current == null;
 
@@ -184,6 +193,8 @@ namespace Entropile.Meta
             State.Universes.Add(rec);
             Observatory.Add(rec);
             if (sum == null) return;
+            string q = State.Queued;
+            if (Rules.InscribeQueued(State)) sum.Inscribed.Add(q);    // away: only what the player queued
             sum.UniversesEnded++;
             sum.ConstantsBanked += rec.Constants;
             sum.BestMeaning = Math.Max(sum.BestMeaning, rec.Meaning);

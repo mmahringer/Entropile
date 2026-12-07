@@ -118,6 +118,37 @@ namespace Entropile.Core.Tests
         }
 
         [Fact]
+        public void Absence_inscribes_only_the_queued_Invariant_once_affordable()
+        {
+            var s = LateSession(Rules());
+            string last = s.State.Inscribed[s.State.Inscribed.Count - 1];
+            s.State.Inscribed.RemoveAt(s.State.Inscribed.Count - 1);
+            double cost = s.Rules.Config.Invariant(last).Cost * s.Rules.CostMult(s.State);
+            s.State.Budget = cost - 1;                            // not affordable now; one away universe covers it
+            Assert.False(s.Inscribe(last));
+            Assert.True(s.Queue(last));
+            int n = s.State.Inscribed.Count;
+            var sum = s.CatchUp(48 * 3600);
+            Assert.Contains(last, s.State.Inscribed);
+            Assert.Equal(n + 1, s.State.Inscribed.Count);         // nothing else
+            Assert.Equal(new[] { last }, sum.Inscribed);
+            Assert.Null(s.State.Queued);
+            Assert.False(s.Queue(last));                          // already inscribed
+        }
+
+        [Fact]
+        public void The_queue_survives_a_save()
+        {
+            var s = LateSession(Rules());
+            s.State.Inscribed.RemoveAt(s.State.Inscribed.Count - 1);
+            var name = s.Rules.Config.Invariants.Find(i => !s.State.Inscribed.Contains(i.Name)).Name;
+            Assert.True(s.Queue(name));
+            var json = Entropile.Meta.Save.SaveSerializer.Write(s.ToSave(0));
+            var back = Entropile.Meta.Save.SaveSerializer.Read(json);
+            Assert.Equal(name, back.Meta.Queued);
+        }
+
+        [Fact]
         public void A_two_day_absence_late_in_the_journey_is_cheap()
         {
             foreach (var t in new[] { TuningSteps.Whole, TuningSteps.Tenths })

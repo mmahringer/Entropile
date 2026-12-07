@@ -25,8 +25,8 @@ the journey takes 26 ms (whole tuning steps) to 103 ms (tenths).
 
 Both proposals of implementation concept section 13 are now switches in `balance.json`
 (`journey.tuning_steps`, `journey.inscribe`) and on the command line
-(`--tuning-steps whole|tenths`, `--inscribe auto|next_checkin|present_big_bang`). 5-seed journey
-runs, 15 checks each:
+(`--tuning-steps whole|tenths`, `--inscribe auto|next_checkin|present_big_bang|queued`). 5-seed
+journey runs, 15 checks each:
 
 | Setting | Checks | Casual unlock offer | Casual finale | Steady finale | Engaged finale |
 |---|---|---|---|---|---|
@@ -34,6 +34,7 @@ runs, 15 checks each:
 | Q2 only (tenths, inscribe at a check-in) | 13/15 | day 8.0 (6.5–8.5) | day 98.8 | day 77.9 | day 64.5 |
 | Q1 + Q2 (whole steps, inscribe at a check-in) | 13/15 | day 8.0 (6.5–8.5) | day 99.1 | day 78.2 | day 64.9 |
 | Inscribe only at a watched Heat Death (1 seed) | 11/15 | day 8.0 | day 103.1 | day 78.8 | day 67.5 |
+| **Decided: the player queues the next Invariant** (tenths) | **15/15** | day 3.5 (3.5–8.0) | day 95.8 | day 77.5 | day 64.8 |
 
 Failing checks with Q2: **O5** (casual unlock offer median day 8 instead of 1–5) and **S1** (on some
 seed one gap between late Invariants exceeds 16 days).
@@ -43,8 +44,13 @@ Findings:
   takes ~0.1 s. Whole steps change pacing by less than a day. Recommendation: keep tenths.
 - **Q2 is what costs pacing**, mainly for casual players: when the game no longer inscribes on its
   own, a casual player's next Invariant waits for a check-in, and the unlock offer moves from day 3.5
-  to day 8. This needs a decision (asked in the project thread). The game code never inscribes on
-  its own either way; `journey.inscribe` only changes the simulation.
+  to day 8.
+- **Decision (Martin, 2026-12-07): the player queues the next Invariant.** At a check-in the player
+  inscribes what they can afford and picks the next one; while away, only that one is inscribed,
+  as soon as the budget covers it. This keeps v0.8 pacing (15/15, casual offer day 3.5) without
+  the game choosing for the player. `journey.inscribe` is now `queued`; the game implements it in
+  `GameSession.Queue` and the catch-up, and the Heat Death screen offers "next" on an Invariant the
+  player can't afford yet. Two parity journeys cover it.
 
 `balance.json` keeps the v0.8 values (`tenths`, `auto`) until that decision, so all checks stay green.
 

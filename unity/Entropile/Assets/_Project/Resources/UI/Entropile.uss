@@ -56,3 +56,4 @@
 .btn--pri { background-color: #ece6d8; color: #06070c; }
 .btn--gold { background-color: #f2c46d; color: #06070c; }
 .btn--ghost { background-color: rgba(0, 0, 0, 0); border-width: 1px; border-color: #3a3a46; color: #ece6d8; }
+.invariant--queued { border-color: rgba(242, 196, 109, 0.5); }
