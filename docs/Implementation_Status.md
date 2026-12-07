@@ -54,6 +54,19 @@ Findings:
 
 `balance.json` keeps the v0.8 values (`tenths`, `auto`) until that decision, so all checks stay green.
 
+## Provisional: Trials (flagged for Martin)
+
+The concept names Trials ("no Planets", "Λ fixed at maximum", Re-shaping) but gives no rules. The
+game ships three provisional Trials built only from existing setup keys, so the core is unchanged:
+**Λ at maximum** (Λ ×2.5), **Three Scars** (Λ ×1.5, 3 Scars carried), **Thin light** (Λ ×1.5,
+capture ×0.8). A Trial pays no Constants; its **seal** needs Meaning at least 1.75× what the same
+Trial reaches unattended (the Ashfall baseline). Checked on the bots early (6 Invariants) and late
+(12): the active bot earns every seal, the idle bot none. "No Planets" (Stars feed Life) and
+Re-shaping a past seed need core rules and are left out.
+
+Measured: a Brief Universe takes ~21 min for a present player early in the journey and ~15 min
+late (Deep Time). The concept's "≤ 15 min" holds only late.
+
 ## Provisional rules (design gap Q3, flagged for Martin)
 
 The comet, Supernovae, Vent Threads and Black Holes had no rules. Proposed rules, **off by default**
@@ -105,6 +118,17 @@ beats on would need that margin back, for example a slightly hotter Dusk.
   battery saver (30 → 20 fps), weaving by tapping nodes in turn (tap the last node again to weave;
   the same Thread as drawing). Music and haptics are stored but do nothing until the sound pass;
   cloud save is not connected. Settings live in the Archive and never reset.
+- **Side slot** (mockups 35–38): Brief Universes (10^120, Λ ×1.5, open after the first Heat Death,
+  on demand, one at a time, no bank) and Trials (open with *Knotwork*) as a second `UniverseSim`
+  beside the main chain (`Meta/SideSlot`). The side universe has its own Sky, HUD and Cascade sheet
+  and a chip back to the main chain; leaving it lets it go on unattended, and an absence finishes
+  it. Time in the side view counts instead of main-chain presence, never on top. Cosmos weight 0:
+  an ended side universe goes to the Observatory (filter "Brief"), never onto the Cosmos track. A
+  Brief pays Constants scaled to the main universe's size and Braid (the journey simulation's
+  rule), a world for the Atlas, a Witness memory and a palette fragment (three make a palette),
+  and a one-line epitaph from its own fragment set. Content: `Definitions/sideslot.json`
+  (starter set).
+- **Atlas** (mockup 38): worlds, palettes, memories, seals. Permanent (save Archive).
 - **Return** (mockup 27): time away, universes that ran their course, Constants, best Meaning.
 - **Lifecycle**: save on pause, quit and every 30 s; catch-up on resume and at launch; Witness
   notifications planned on pause (logged in the editor, Unity Mobile Notifications on device
@@ -119,7 +143,7 @@ exists in the core), and the Afterlight/Letting Go screens.
 
 - Art pass on the Sky (URP, particles, bloom), sharing a past universe as an image
 - Audio and haptics; cinematics; share images
-- Side slot (Brief Universes and Trials as a second sim), Braid, Letting Go, Afterlight content
+- Braid, Letting Go, Afterlight content
 - Real epitaph fragments (150+) and Witness lines (~30): the starter set is marked `source: starter`
 - Unity Mobile Notifications, Unity IAP and UGS packages (code paths exist behind defines or interfaces)
 

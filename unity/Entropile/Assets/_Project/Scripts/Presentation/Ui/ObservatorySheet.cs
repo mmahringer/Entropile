@@ -13,7 +13,7 @@ namespace Entropile.Presentation.Ui
     /// </summary>
     public sealed class ObservatorySheet : Sheet
     {
-        static readonly string[] Filters = { "All", "Shaped", "Ashfall", "Scars" };
+        static readonly string[] Filters = { "All", "Shaped", "Ashfall", "Brief", "Scars" };
         readonly Func<GameSession> _session;
         /// <summary>Local calendar date of the install day and the day index of "now".</summary>
         public Func<(DateTime installDay, int today)> Calendar = () => (DateTime.Today, 0);
@@ -29,7 +29,7 @@ namespace Entropile.Presentation.Ui
             Body.Clear();
             if (_open != null) { Detail(_open); return; }
             int shaped = 0;
-            foreach (var r in s.Observatory) if (r.Shaped) shaped++;
+            foreach (var r in s.Observatory) if (r.Shaped && r.Kind == null) shaped++;
             Aside.text = "";
             Body.Add(El.Label($"{s.Observatory.Count} UNIVERSES · {shaped} SHAPED", "lab"));
             Body.Add(El.Segmented(Filters, (int)_filter, k => { _filter = (ObservatoryFilter)k; Refresh(); }));
@@ -83,7 +83,7 @@ namespace Entropile.Presentation.Ui
             var dot = El.Box("obs-dot", "obs-dot--big");
             dot.style.backgroundColor = Tint(r);
             Body.Add(dot);
-            Body.Add(El.Label($"UNIVERSE {r.Number} · {(r.Shaped ? "SHAPED" : "ASHFALL")}", "lab", "lab--gold"));
+            Body.Add(El.Label(ObservatoryModel.Title(r).ToUpperInvariant(), "lab", "lab--gold"));
             Body.Add(El.Label(string.IsNullOrEmpty(r.Epitaph) ? "the Witness was not there." : r.Epitaph, "epitaph"));
             Body.Add(El.KeyValue("Meaning", new Label(NumberFormatter.Percent(r.Meaning))));
             Body.Add(El.KeyValue("Constants", new Label(NumberFormatter.ShortNumber(r.Constants))));

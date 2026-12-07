@@ -57,6 +57,8 @@ namespace Entropile.Meta.Save
         {
             public List<UniverseRecord> Observatory = new List<UniverseRecord>(); // every universe ever
             public List<WeavePattern> Patterns = new List<WeavePattern>();         // saved weaves (5.8), forever
+            public AtlasState Atlas = new AtlasState();                             // what the side slot gave, forever
+            public SideRun SideRun;                                                 // a Brief Universe or Trial in progress
             public JsonObject Settings = new JsonObject();
         }
 

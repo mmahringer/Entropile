@@ -45,6 +45,30 @@ namespace Entropile.Meta
         public readonly List<UniverseRecord> Observatory = new List<UniverseRecord>();
         /// <summary>Saved weaves (Archive): never reset.</summary>
         public readonly List<WeavePattern> Patterns = new List<WeavePattern>();
+        /// <summary>The side slot (Brief Universes, Trials); null until the presentation attaches it.</summary>
+        public SideSlot Side { get; private set; }
+        /// <summary>Raised when a side universe ends, present or away.</summary>
+        public event Action<SideResult> SideEnded;
+
+        /// <summary>Attaches the side slot, restoring its Atlas and a side universe in progress from a save.</summary>
+        public void AttachSide(SideSlot side, SaveGame g = null)
+        {
+            Side = side;
+            if (g != null) side.Restore(g.Archive.Atlas, g.Archive.SideRun, Nobody);
+        }
+
+        /// <summary>Opens a Brief Universe or a Trial with the player at it.</summary>
+        public bool StartSide(string kind, string trialId, IUniversePlayer player) => Side != null && Side.Start(kind, trialId, State, Clock, player);
+
+        void AdvanceSide(double target)
+        {
+            if (Side == null || !Side.Busy) return;
+            var res = Side.Play(target, State, Observatory.Count + 1);
+            if (res == null) return;
+            Observatory.Add(res.Record);              // the archive, never the Cosmos track (weight 0)
+            SideEnded?.Invoke(res);
+        }
+
         /// <summary>Player settings (Archive): never reset. Read and written by the presentation.</summary>
         public JsonObject Settings = new JsonObject();
         public Func<IUniversePlayer> PresentPlayer;
@@ -106,6 +130,7 @@ namespace Entropile.Meta
         public void Play(double seconds)
         {
             double target = Clock + seconds;
+            AdvanceSide(target);
             if (Current == null) { Clock = target; return; }
             while (!Current.Ended && Current.StartTime + Current.T < target) Current.Step();
             if (Current.Ended)
@@ -123,6 +148,11 @@ namespace Entropile.Meta
         {
             var sum = new ReturnSummary { AwaySeconds = Math.Max(0, seconds) };
             double target = Clock + sum.AwaySeconds;     // a clock that went backwards grants nothing
+            if (Side != null && Side.Busy)
+            {
+                Side.Hand(Nobody);                       // the side universe ends unattended, beside the main chain
+                AdvanceSide(target);
+            }
             int hits0 = Rules.Ashfall.Hits, misses0 = Rules.Ashfall.Misses;
             int guard = 0;
 
@@ -217,6 +247,11 @@ namespace Entropile.Meta
             g.Archive.Observatory = new List<UniverseRecord>(Observatory);
             g.Archive.Patterns = new List<WeavePattern>(Patterns);
             g.Archive.Settings = Settings;
+            if (Side != null)
+            {
+                g.Archive.Atlas = Side.Atlas;
+                g.Archive.SideRun = Side.Capture();
+            }
             return g;
         }
 

@@ -1,0 +1,54 @@
+{
+  "_doc": "Side slot content (concept 5.11): Brief Universes, Trials, the Atlas. Cosmos weight 0. Trials and their seal rule are PROVISIONAL: a seal needs Meaning at least (1 + seal_lift) times what the same Trial reaches unattended (the Ashfall baseline); names, worlds, memories and brief epitaphs are a starter set.",
+  "brief": { "order0": 120.0 },
+  "palette_fragments": 3,
+  "trials": [
+    { "id": "lambda_max", "name": "Λ at maximum", "line": "everything falls too fast", "setup": { "lam_mult": 2.5 }, "seal_lift": 0.75, "source": "provisional" },
+    { "id": "three_scars", "name": "Three Scars", "line": "a universe that remembers every burn", "setup": { "lam_mult": 1.5, "scars": 3 }, "seal_lift": 0.75, "source": "provisional" },
+    { "id": "thin_light", "name": "Thin light", "line": "every tier holds a little less", "setup": { "lam_mult": 1.5, "k_mult": 0.8 }, "seal_lift": 0.75, "source": "provisional" }
+  ],
+  "worlds": [
+    { "id": "glass_rain", "name": "glass rain", "color": "#7fe0c4" },
+    { "id": "violet_hour", "name": "violet hour", "color": "#b9a6ff" },
+    { "id": "slow_gold", "name": "the slow gold", "color": "#f2c46d" },
+    { "id": "first_frost", "name": "first frost", "color": "#cfe3ff" },
+    { "id": "ember_sea", "name": "ember sea", "color": "#e8893a" },
+    { "id": "crystal_shore", "name": "crystal shore", "color": "#a9c7d6" },
+    { "id": "pink_dusk", "name": "pink dusk", "color": "#e6a6d6" },
+    { "id": "salt_moon", "name": "salt moon", "color": "#e6dcc0" },
+    { "id": "deep_teal", "name": "deep teal", "color": "#3f9f9a" },
+    { "id": "red_harbour", "name": "red harbour", "color": "#c4412f" },
+    { "id": "white_noon", "name": "white noon", "color": "#ece6d8" },
+    { "id": "moss_light", "name": "moss light", "color": "#8fbf6a" }
+  ],
+  "palettes": [
+    { "id": "aurora", "name": "aurora", "colors": ["#7fe0c4", "#b9a6ff", "#cfe3ff"] },
+    { "id": "kiln", "name": "kiln", "colors": ["#f2c46d", "#e8893a", "#c4412f"] },
+    { "id": "tide", "name": "tide", "colors": ["#a9c7d6", "#3f9f9a", "#06070c"] },
+    { "id": "bloom", "name": "bloom", "colors": ["#e6a6d6", "#e6dcc0", "#8fbf6a"] }
+  ],
+  "memories": [
+    { "id": "m1", "text": "i remember a universe that was all morning.", "source": "starter" },
+    { "id": "m2", "text": "there was one that hummed. i never learned why.", "source": "starter" },
+    { "id": "m3", "text": "some of them were so quick. i liked them anyway.", "source": "starter" },
+    { "id": "m4", "text": "one of them kept its planets close, like a secret.", "source": "starter" },
+    { "id": "m5", "text": "i was smaller then. so was the light.", "source": "starter" },
+    { "id": "m6", "text": "a whole sky, and it fit in a held breath.", "source": "starter" },
+    { "id": "m7", "text": "they all end. not all of them end the same.", "source": "starter" },
+    { "id": "m8", "text": "i keep the bright ones. you keep the rest.", "source": "starter" }
+  ],
+  "brief_epitaphs": [
+    "brief, and bright. like a held breath.",
+    "it ran fast and did not mind.",
+    "a quick sky, mostly light.",
+    "small, and it knew it.",
+    "over before it got cold.",
+    "it burned the way matches do.",
+    "a short sky with long shadows.",
+    "here and gone, warm the whole time.",
+    "it hurried. it was still lovely.",
+    "a little universe, spent well.",
+    "too quick to remember, so i will.",
+    "it fell quickly and landed softly."
+  ]
+}
