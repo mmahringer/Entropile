@@ -140,7 +140,9 @@ If values stay below 1e300 a plain `double` is fine; prefer it for simplicity wh
 - Apply offline time via **step simulation with event detection** (unlocks, Fever Lines,
   Thread fraying, auto-buy) using coarse adaptive sub-steps (10–60 s, smaller near events);
   use closed forms (Bateman chain, see math skill) only for event-free, linear segments.
-  Entropile: while offline, clamp Temperature just below Scorch and disable Fever fraying. Cap the CPU budget (< 200 ms on low-end); show a "while you were away" screen
+  Entropile: rules are identical online and away (Fever, aging); only Scorch is suppressed while
+  away (Temperature clamped just below it). An app idle > 60 s counts as away. When a universe
+  ends while away, run an auto Big Bang with the last tuning and keep simulating. Cap the CPU budget (< 200 ms on low-end); show a "while you were away" screen
   that animates the result instead of real-time replay.
 - Entropile: offline time runs at an accelerated rate (`offlineTimeScale`) — apply that
   multiplier before simulating, and record a summary (epochs passed, peak life, echo gained)

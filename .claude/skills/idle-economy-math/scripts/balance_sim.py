@@ -1,217 +1,394 @@
 #!/usr/bin/env python3
-"""Entropile balance simulator (concept v0.2).
+"""Entropile balance simulator — concept v0.3 (cascade rework).
 
-Models one universe: Order -> Stars -> Planets -> Life, with
-  * Light       : the purchase currency (gate). Light/s = shape quality, not stock size.
-  * Forms       : cost Light (geometric) + a small sacrifice of the paying stock.
-  * Temperature : h = smoothed share of current flux that becomes Waste Heat.
-  * Fever Lines : armed once Life exists; Fever frays Forms, Scorch = Extinction (+Scar).
-  * Weaving     : threads accelerate source decay and add capture.
-  * Meaning     : epoch-average share of current flux that reaches Life (0..1). Order decays
-                  exponentially, so absolute energy is ~all released in the first Epoch;
-                  a scale-free measure makes every Epoch count equally.
-  * Constants   : prestige reward = C0 * Meaning^0.7; the player optimizes Constants/hour.
+Single universe model (flow model, all measures are shares of the current Order flux):
+  * Tiers live on Epoch timescales (each Epoch's stars burn out within it), so the cascade is
+    quasi-steady: share reaching Stars = eS, Planets = eS*eP, Life = eS*eP*eL.
+    Every Epoch's flux must be shaped again — there are no long-lived stocks to coast on.
+  * eta_i = cap_i * (1 - exp(-k_i * F_i / D(epoch))) + thread bonus, then heat penalty.
+      D(epoch) = 1 + (120 - epoch) * slope      the universe grows colder/thinner: structure is harder
+      cap_L    = cap - 0.04 * Scars             Scars always cost something
+  * Forms age: F_i loses `aging` per Epoch (x2 in Fever) -> maintenance economy.
+  * Light (per universe-second) = (base + weighted shares) * (1 + 6 % per Form).
+    Light per Epoch = Light/s * seconds per Epoch -> faster universes leave less to shape with.
+  * Temperature h = smoothed waste share * radiator cooling. Graded penalty above Fever
+    (capture * (1 - 0.5 * over)); Forms age faster in Fever (online and offline alike).
+    Scorch (Extinction, Scar) only while the player is present and active, after a 2-min fuse;
+    while away h is held below Scorch. An idle screen (> 60 s without action) counts as away.
+  * Weaving: Tension (cap 3, +1 per 90 real s). A Thread costs 1 Tension per link, frays
+    (half-life 10 universe-min) and adds capture to the tiers it links. Threads starting at a
+    Nebula also accelerate Order (+10 %), which costs Light per Epoch. Smart weaving targets the
+    weakest tiers; naive weaving always draws Nebula -> Cluster.
+  * Meaning = Epoch-average share of flux reaching Life; Constants = C0 * Meaning^0.7.
 
-Policies: active (checks every 60 s, weaves), casual (every 15 min, weaves),
-idle (every 2 h, never weaves). Between checks casual/idle players are away: time runs at
-OFFLINE_SCALE and Temperature is clamped below Scorch, so absence never causes an Extinction.
+Policies: active, checkin (2 min every 15 min), idle (first 10 min, then 2 min every 2 h, never
+weaves), sloppy (app open, acts every 5 min, never weaves), noweave, naive, stop20 (stops all
+buying after 20 min).
 
-Targets (universe 1, bonus 1.0): active 55-90 min, casual >= active > idle in Constants/h,
-idle >= ~25 % of casual, active stays below Fever, nobody suffers an Extinction while away.
-
-Usage:  python3 balance_sim.py [--policy all|active|casual|idle] [--bonus 1.0] [--verbose]
-Illustrative pacing tool: compare outputs before/after a change.
+Usage:
+  python3 balance_sim.py                 # all policies + unlock timeline
+  python3 balance_sim.py --checks        # pass/fail against the design targets
+  python3 balance_sim.py --meta 8        # universes 1..8 with Constants, tuning and Invariants
 """
 import argparse
 import math
 
 LN10 = math.log(10)
+
 C = {
-    "log10_order0": 120.0,
-    "lamO": 0.032,                      # ~144 min unshaped universe
-    "lam": {"S": 0.02, "P": 0.010, "L": 0.03},
-    "unlock_epoch": {"S": 120, "P": 115, "L": 105},
-    "k": 0.08,                         # capture per Form: eta = 1 - exp(-k*forms)
-    "sens": {"S": 1, "P": 2, "L": 3},   # heat sensitivity exponent
-    "cost0": {"S": 3.0, "P": 12.0, "L": 30.0},
-    "cost_r": 1.16,
-    "sacrifice": {"S": 0.004, "P": 0.004, "L": 0.004},  # fraction of paying stock per Form
+    "lamO": 0.07,                 # Order decay (1/universe-s): ~33 s per Epoch, ~66 min unshaped
+    # vents and comet are timeline-only here (content beats; mechanics not modelled yet)
+    "unlock": {"P": 116, "L": 104, "threads": 113, "supernovae": 92, "selforg": 86,
+               "radiators": 80, "vents": 68, "comet": 55, "reddwarfs": 40, "blackholes": 25,
+               "lastlight": 10},
+    "k": {"S": 0.18, "P": 0.144, "L": 0.126},
+    "cap": 0.97,
+    "scar_cap": 0.04,
+    "slope": 1 / 120,              # difficulty: D = 1 + (120 - epoch) * slope
+    "aging": 0.015,               # Forms lost per Epoch (fraction)
+    "fever_aging_mult": 2.0,
+    "cost0": {"S": 4.0, "P": 14.0, "L": 40.0, "R": 80.0, "RD": 60.0},
+    "cost_r": 1.11,
+    "light_base": 0.5,
     "light_w": {"S": 1.0, "P": 1.5, "L": 2.5},
-    "light_per_form": 0.04,             # +4 % Light per Form owned
-    "light_base": 0.5,                  # starlight: base Light/s so a cold universe can start
-    "start_forms": {"S": 3},            # primordial seeds
-    "unlock_forms": 4,                  # free Forms granted when a tier unlocks
-    "penalty_from": "fever",            # heat starts to cut capture above this line
-    "tau_h": 300.0,                     # Temperature smoothing (s)
-    "lines": {"haze": 0.25, "fever": 0.50, "scorch": 0.70, "boil": 0.85},
-    "fever_fray_s": 180.0,
-    "threads_max": 3,
+    "light_per_form": 0.06,
+    "start_forms": {"S": 3.0},
+    "unlock_forms": 3.0,
+    "lines": {"haze": 0.25, "fever": 0.50, "scorch": 0.70},
+    "heat_penalty": 0.5,
+    "tau_h": 120.0,
+    "radiator_k": 0.15,
+    "scorch_fuse": 120.0,
+    "tension_cap": 3,
+    "tension_regen_s": 90.0,
+    "thread_bonus": 0.04,
     "thread_half_life": 600.0,
-    "thread_accel": 1.5,                # +60 % source decay per full-strength thread
-    "thread_capture": 0.08,             # +eta per full-strength thread
+    "thread_accel": 0.10,
     "offline_scale": 2.0,
-    "autobuy_epoch": 106,               # "Self-Organization": auto-buys cheapest affordable Form
+    "autobuy_interval": 30.0,
     "constants_c0": 100.0,
+    "idle_after": 60.0,           # seconds without action -> counts as away
 }
-# (check interval s, weaves, active first session s)
-POLICIES = {"active": (60, True, 0), "casual": (900, True, 600), "idle": (7200, False, 600)}
+
+# name: (present schedule, act interval s, weave mode, extra)
+POLICIES = {
+    "active":  ("always", 30, "smart", {}),
+    "checkin": ("checkin", 30, "smart", {}),
+    "idle":    ("idle", 30, None, {}),
+    "sloppy":  ("always", 300, None, {}),
+    "noweave": ("always", 30, None, {}),
+    "naive":   ("always", 30, "naive", {}),
+    "stop20":  ("always", 30, "smart", {"stop_buying_min": 20}),
+}
 
 
-def simulate(policy, bonus=1.0, verbose=False):
-    check_every, weaves, first_session = POLICIES[policy]
-    O0 = 10 ** C["log10_order0"]
-    O, st = O0, {"S": 0.0, "P": 0.0, "L": 0.0}
-    forms = {"S": 0, "P": 0, "L": 0}
-    forms.update(C["start_forms"])
-    light, echo, h = 0.0, 0.0, 0.0
-    threads = []                        # strengths 0..1, decaying
-    t_sim = t_real = 0.0
-    dt = 1.0
-    last_check, fray_timer = -1e9, 0.0
-    armed = {"fever": True, "scorch": True}
-    extinctions, scars, max_h = [], 0, 0.0
-    first_cross = {}
-    buys_by_era = {}
-    k = C["k"] * bonus
+def present(schedule, t):
+    m = t / 60
+    if schedule == "always":
+        return True
+    if schedule == "checkin":
+        return m < 10 or (m % 15) < 2
+    if schedule == "idle":
+        return m < 10 or (m % 120) < 2
+    raise ValueError(schedule)
 
-    def epoch():
-        return math.log10(O) if O > 0 else -1
 
-    def era(e):
-        return ("Primordial" if e > 115 else "Stellar" if e > 105 else "Worlds" if e > 40
-                else "LongDusk" if e > 10 else "LastLight")
+def simulate(policy="active", setup=None, params=None):
+    p = dict(C)
+    if params:
+        p.update(params)
+    setup = setup or {}
+    schedule, act_every, weave, extra = POLICIES[policy]
+    lamO_base = p["lamO"] * setup.get("lam_mult", 1.0)
+    kmult = setup.get("k_mult", 1.0)
+    scars = setup.get("scars", 0)
+    line_shift = setup.get("line_shift", 0.0)
+    offline = setup.get("offline_scale", p["offline_scale"])
+    tension_cap = p["tension_cap"] + setup.get("extra_tension", 0)
+    lines = {n: v + line_shift for n, v in p["lines"].items()}
 
-    unlocked = lambda tier: epoch() <= C["unlock_epoch"][tier]
-    granted = {"S"}
+    F = {"S": 0.0, "P": 0.0, "L": 0.0, "R": 0.0, "RD": 0.0}
+    for t_, v in p["start_forms"].items():
+        F[t_] += v
+    for t_, v in setup.get("start_forms", {}).items():
+        F[t_] += v
+    logO, light, h = 120.0, 0.0, 0.0
+    tension = float(tension_cap)
+    threads = []                       # dicts: tiers covered, strength, accel
+    meaning_acc = 0.0
+    t = 0.0                            # real seconds
+    last_act = -1e9
+    last_auto = -1e9
+    hot_timer = 0.0
+    granted, unlock_times = set(), {}
+    extinctions, max_h, scar_new = [], 0.0, 0
+    stop_min = extra.get("stop_buying_min")
 
-    while O >= 1:
-        e = epoch()
-        in_first = t_real < first_session
-        checking = in_first and t_real - last_check >= 60 or t_real - last_check >= check_every
-        online = in_first or checking or policy == "active"
-        scale = 1.0 if online else C["offline_scale"]
-        for tier in ("P", "L"):
-            if tier not in granted and unlocked(tier):
-                granted.add(tier)
-                forms[tier] += C["unlock_forms"]
-        # ---- player turn ----------------------------------------------------
-        autobuy = e <= C["autobuy_epoch"] and int(t_real) % 30 == 0
-        if checking:
-            last_check = t_real
-            if weaves:
-                threads = [1.0] * C["threads_max"]
-        if checking or autobuy:
-            bought = True
-            while bought:
-                bought = False
-                for tier in ("L", "P", "S"):
-                    if not unlocked(tier):
-                        continue
-                    cost = C["cost0"][tier] * C["cost_r"] ** forms[tier]
-                    if light >= cost:
-                        light -= cost
-                        frac = C["sacrifice"][tier]
-                        if tier == "S":
-                            O *= 1 - frac
-                        elif tier == "P":
-                            st["S"] *= 1 - frac
-                        else:
-                            st["P"] *= 1 - frac
-                        forms[tier] += 1
-                        buys_by_era[era(e)] = buys_by_era.get(era(e), 0) + 1
-                        bought = True
-        # ---- dynamics (sim time advances dt*scale) ----------------------------
-        step = dt * scale
-        tw = sum(threads)
-        eta = {}
+    def unlocked(name, e):
+        return e <= p["unlock"][name]
+
+    def etas(e, Fx, thr):
+        D = 1 + (120 - e) * p["slope"]
+        out = {}
         for tier in ("S", "P", "L"):
-            base = 1 - math.exp(-k * forms[tier]) + C["thread_capture"] * tw
-            pen0 = C["lines"][C["penalty_from"]]
-            over = max(0.0, h - pen0) / (1 - pen0)  # continuous capture penalty above this line
-            eta[tier] = min(0.98, base) * (1 - over) ** C["sens"][tier]
-        lamO = C["lamO"] * (1 + C["thread_accel"] * tw / C["threads_max"])
-        fO = lamO * O
-        fS = C["lam"]["S"] * st["S"]
-        fP = C["lam"]["P"] * st["P"]
-        fL = C["lam"]["L"] * st["L"]
-        inflow = {"S": eta["S"] * fO,
-                  "P": eta["P"] * fS if unlocked("P") else 0.0,
-                  "L": eta["L"] * fP if unlocked("L") else 0.0}
-        # the decay of the last unlocked tier is ash/fossils, not waste
-        total = fO + (fS if unlocked("P") else 0) + (fP if unlocked("L") else 0)
-        waste = (fO - inflow["S"]) + ((fS - inflow["P"]) if unlocked("P") else 0) \
-            + ((fP - inflow["L"]) if unlocked("L") else 0)
-        x = waste / total if total > 0 else 0.0
-        O *= math.exp(-lamO * step)
-        st["S"] = max(0.0, st["S"] + (inflow["S"] - fS) * step)
-        st["P"] = max(0.0, st["P"] + (inflow["P"] - fP) * step)
-        st["L"] = max(0.0, st["L"] + (inflow["L"] - fL) * step)
-        boil = h >= C["lines"]["boil"]
-        # Meaning is scale-free: share of current flux reaching Life, integrated per Epoch
-        d_epoch = lamO * step / LN10
-        echo += (inflow["L"] / total if total else 0.0) * d_epoch * (0.5 if boil else 1.0)
-        h += (x - h) * min(1.0, step / C["tau_h"])
-        if not online:
-            h = min(h, C["lines"]["scorch"] - 0.01)   # absence never causes Extinction
-        max_h = max(max_h, h)
-        for name, v in C["lines"].items():
-            if h >= v and name not in first_cross:
-                first_cross[name] = round(e, 1)
-        # Light income: shape quality, Forms and threads multiply it
-        light_rate = sum(C["light_w"][tr] * (inflow[tr] / total if total else 0) for tr in inflow)
-        light_rate = (light_rate + C["light_base"]) * (1 + C["light_per_form"] * sum(forms.values()))
-        light += light_rate * step
-        # ---- Fever Lines (armed once Life exists, off in Last Light) -----------
-        if unlocked("L") and e > 10:
-            if h >= C["lines"]["fever"]:
-                fray_timer += step if online else 0.0   # no fraying while away
-                if fray_timer >= C["fever_fray_s"]:
-                    fray_timer = 0.0
-                    for tier in ("L", "P", "S"):
-                        if forms[tier] > 0:
-                            forms[tier] -= 1
-                            break
-            if h >= C["lines"]["scorch"] and armed["scorch"]:
-                armed["scorch"] = False
-                st["L"] *= 0.4
-                forms["L"] = int(forms["L"] * 0.75)
-                threads = [0.0 for _ in threads]
-                extinctions.append(round(e, 1))
-                scars = min(3, scars + 1)
-            if h < C["lines"]["scorch"] - 0.1:
-                armed["scorch"] = True
-        threads = [s * math.exp(-math.log(2) * step / C["thread_half_life"]) for s in threads]
-        t_sim += step
-        t_real += dt
-        if verbose and int(t_real) % 600 == 0:
-            print(f"  {t_real/60:5.0f}m epoch {e:6.1f} h={h:.2f} forms {forms} light {light:,.0f}")
+            f = Fx[tier] / D
+            if tier == "S" and e <= p["unlock"]["reddwarfs"]:
+                f += Fx["RD"]                     # Red Dwarfs ignore difficulty
+            cap = p["cap"] - (p["scar_cap"] * scars if tier == "L" else 0.0)
+            base = cap * (1 - math.exp(-p["k"][tier] * kmult * f))
+            base += sum(th["strength"] * p["thread_bonus"] for th in thr if tier in th["tiers"])
+            out[tier] = min(cap, base)
+        return out
 
-    meaning = echo / C["log10_order0"]   # epoch-average life share, 0..1
-    constants = C["constants_c0"] * meaning ** 0.7
-    hours = t_real / 3600
-    return {
-        "policy": policy, "real_min": t_real / 60, "meaning": meaning,
-        "constants": constants, "constants_per_h": constants / hours,
-        "max_h": max_h, "first_cross_epoch": first_cross, "extinctions": extinctions,
-        "scars": scars, "forms": dict(forms), "buys_by_era": buys_by_era,
-    }
+    def shares(eta, e):
+        sS = eta["S"]
+        sP = sS * eta["P"] if unlocked("P", e) else 0.0
+        sL = sP * eta["L"] if unlocked("L", e) else 0.0
+        return sS, sP, sL
+
+    def depth_share(Fx, e):
+        s = shares(etas(e, Fx, threads), e)
+        return s[2] if unlocked("L", e) else (s[1] if unlocked("P", e) else s[0])
+
+    def product_gain(tier, e):
+        F2 = dict(F)
+        F2[tier] += 1
+        return depth_share(F2, e) - depth_share(F, e)
+
+    def cost(tier):
+        return p["cost0"][tier] * p["cost_r"] ** F[tier]
+
+    while logO > 0:
+        e = logO
+        for name in p["unlock"]:
+            if name not in unlock_times and unlocked(name, e):
+                unlock_times[name] = round(t / 60, 1)
+        for tier in ("P", "L"):
+            if tier not in granted and unlocked(tier, e):
+                granted.add(tier)
+                F[tier] += p["unlock_forms"]
+
+        is_present = present(schedule, t)
+        acting = is_present and t - last_act >= act_every
+        if acting:
+            last_act = t
+        active_now = is_present and (t - last_act) < p["idle_after"]
+        scale = 1.0 if active_now else offline
+        buying_allowed = not (stop_min and t / 60 >= stop_min)
+
+        # ---- player actions --------------------------------------------------
+        if acting and buying_allowed:
+            for _ in range(50):
+                opts = [tr for tr in ("S", "P", "L") if tr == "S" or unlocked(tr, e)]
+                if unlocked("reddwarfs", e):
+                    opts.append("RD")
+                best, best_val = None, 0.0
+                for tr in opts:
+                    if light >= cost(tr):
+                        g = product_gain(tr, e) / cost(tr)
+                        if g > best_val:
+                            best, best_val = tr, g
+                if unlocked("radiators", e) and h > lines["haze"] and light >= cost("R"):
+                    best = "R"
+                if best is None:
+                    break
+                light -= cost(best)
+                F[best] += 1
+        if acting and weave and unlocked("threads", e):
+            if weave == "naive" and tension >= 1:
+                tension -= 1
+                threads.append({"tiers": ("S",), "strength": 1.0, "accel": True})
+            elif weave == "smart" and tension >= 2:
+                et = etas(e, F, threads)
+                pairs = [("S", "P")]
+                if unlocked("L", e):
+                    pairs.append(("P", "L"))
+                pair = min(pairs, key=lambda pr: et[pr[0]] * et[pr[1]])
+                tension -= 2
+                threads.append({"tiers": pair, "strength": 1.0, "accel": pair[0] == "S"})
+        # Self-Organization: cheapest affordable Form, also while away
+        if unlocked("selforg", e) and buying_allowed and t - last_auto >= p["autobuy_interval"]:
+            last_auto = t
+            opts = [tr for tr in ("S", "P", "L") if tr == "S" or unlocked(tr, e)]
+            tr = min(opts, key=cost)
+            if light >= cost(tr):
+                light -= cost(tr)
+                F[tr] += 1
+
+        # ---- dynamics -----------------------------------------------------------
+        step = scale                                  # dt = 1 real second
+        eta = etas(e, F, threads)
+        over = max(0.0, (h - lines["fever"]) / (1 - lines["fever"]))
+        for tr in eta:
+            eta[tr] *= 1 - p["heat_penalty"] * over
+        sS, sP, sL = shares(eta, e)
+        total = 1 + (sS if unlocked("P", e) else 0) + (sP if unlocked("L", e) else 0)
+        waste = (1 - sS) + ((sS - sP) if unlocked("P", e) else 0) + ((sP - sL) if unlocked("L", e) else 0)
+        x = waste / total
+        x *= math.exp(-p["radiator_k"] * F["R"])
+        h += (x - h) * min(1.0, step / p["tau_h"])
+        if not active_now:
+            h = min(h, lines["scorch"] - 0.01)
+        max_h = max(max_h, h)
+
+        accel = sum(th["strength"] * p["thread_accel"] for th in threads if th["accel"])
+        lam = lamO_base * (1 + accel)
+        d_epoch = lam * step / LN10
+        logO -= d_epoch
+        meaning_acc += sL * d_epoch
+        light += (p["light_base"] + p["light_w"]["S"] * sS + p["light_w"]["P"] * sP
+                  + p["light_w"]["L"] * sL) * (1 + p["light_per_form"] * (F["S"] + F["P"] + F["L"])) * step
+        aging = p["aging"] * (p["fever_aging_mult"] if h >= lines["fever"] else 1.0)
+        for tr in ("S", "P", "L", "R", "RD"):
+            F[tr] *= math.exp(-aging * d_epoch)
+        fray = math.exp(-math.log(2) * step / p["thread_half_life"])
+        for th in threads:
+            th["strength"] *= fray
+        threads = [th for th in threads if th["strength"] > 0.15]
+        tension = min(tension_cap, tension + 1 / p["tension_regen_s"])
+
+        # Scorch: only while present and active, after a fuse, not in the Last Light
+        if active_now and h >= lines["scorch"] and unlocked("L", e) and e > p["unlock"]["lastlight"]:
+            hot_timer += 1
+            if hot_timer >= p["scorch_fuse"]:
+                hot_timer = -600                     # re-arm only after a while
+                F["L"] *= 0.6
+                threads = [th for th in threads if "L" not in th["tiers"]]
+                extinctions.append(round(e, 1))
+                scar_new += 1
+        elif hot_timer > 0:
+            hot_timer = 0
+        elif hot_timer < 0:
+            hot_timer += 1
+        t += 1
+
+    meaning = meaning_acc / 120
+    constants = p["constants_c0"] * meaning ** 0.7
+    return {"policy": policy, "real_min": t / 60, "meaning": meaning, "constants": constants,
+            "constants_per_h": constants / (t / 3600), "max_h": max_h, "extinctions": extinctions,
+            "new_scars": scar_new, "unlock_times": unlock_times,
+            "forms": {k: round(v, 1) for k, v in F.items()}}
+
+
+def fmt(r):
+    return (f"[{r['policy']:8}] {r['real_min']:5.1f} min | Meaning {r['meaning']*100:5.1f} % | "
+            f"Constants {r['constants']:5.1f} ({r['constants_per_h']:6.1f}/h) | max h {r['max_h']:.2f}"
+            f" | extinctions {r['extinctions']}")
+
+
+# ---------------------------------------------------------------------------------------------
+def checks():
+    res = {pol: simulate(pol) for pol in POLICIES}
+    m = {k: v["meaning"] for k, v in res.items()}
+    ch = {k: v["constants_per_h"] for k, v in res.items()}
+    out = []
+
+    def check(name, ok, detail):
+        out.append((name, ok, detail))
+
+    a = res["active"]
+    check("U1 active length 55-90 min", 55 <= a["real_min"] <= 90, f"{a['real_min']:.1f} min")
+    spread = max(m.values()) - min(m.values())
+    check("Meaning spans >= 30 points across profiles", spread >= 0.30,
+          " / ".join(f"{k} {v*100:.0f}%" for k, v in m.items()))
+    check("Stopping purchases at 20 min costs >= 25 % Meaning", m["stop20"] <= 0.75 * m["active"],
+          f"{m['stop20']/m['active']*100:.0f} % of active")
+    check("Check-in >= active > idle (Constants/h)", ch["checkin"] >= ch["active"] > ch["idle"],
+          f"{ch['checkin']:.0f} / {ch['active']:.0f} / {ch['idle']:.0f}")
+    gain = ch["active"] / ch["noweave"] - 1
+    check("Weaving adds 15-50 % Constants/h", 0.15 <= gain <= 0.50, f"+{gain*100:.0f} %")
+    check("Smart weaving beats naive weaving (Meaning)", m["active"] > m["naive"],
+          f"{m['active']*100:.1f} vs {m['naive']*100:.1f} %")
+    sl = m["sloppy"] / m["active"]
+    check("Sloppy play loses 10-35 % Meaning (graded, no collapse)", 0.65 <= sl <= 0.90,
+          f"{sl*100:.0f} % of active")
+    vals = [simulate("idle", {"k_mult": kb})["meaning"] for kb in (0.8, 0.9, 1.0, 1.1, 1.2)]
+    jumps = [abs(vals[i + 1] - vals[i]) / max(vals[i], 1e-9) for i in range(len(vals) - 1)]
+    check("No cliff: idle Meaning changes < 25 % per 10 % capture step", max(jumps) < 0.25,
+          " -> ".join(f"{v*100:.0f}" for v in vals))
+    dt3 = simulate("idle", {"offline_scale": 3.0})
+    check("Deep Time x3: active still beats fully idle (Constants/h)", ch["active"] > dt3["constants_per_h"],
+          f"{ch['active']:.0f} vs {dt3['constants_per_h']:.0f}")
+    sc = simulate("active", {"scars": 3})
+    loss = 1 - sc["meaning"] / m["active"]
+    check("3 Scars cost an engaged player >= 5 % Meaning", loss >= 0.05, f"-{loss*100:.0f} %")
+    fast = simulate("active", {"lam_mult": 1.5})
+    check("High Lambda trades quality for speed", fast["meaning"] < m["active"] and
+          fast["constants_per_h"] > ch["active"] * 0.9,
+          f"Meaning {fast['meaning']*100:.0f} vs {m['active']*100:.0f} %, "
+          f"{fast['constants_per_h']:.0f} vs {ch['active']:.0f} /h")
+    ut = sorted(a["unlock_times"].values())
+    ut = [0.0] + [u for u in ut if u <= 60]
+    gap = max(ut[i + 1] - ut[i] for i in range(len(ut) - 1))
+    check("No unlock gap > 15 min in the first hour", gap <= 15, f"max gap {gap:.1f} min; {a['unlock_times']}")
+    check("No Extinction for away-heavy profiles", not res["idle"]["extinctions"] and not res["checkin"]["extinctions"],
+          f"idle {res['idle']['extinctions']}, checkin {res['checkin']['extinctions']}")
+    return out, res
+
+
+# ---------------------------------------------------------------------------------------------
+INVARIANTS = [  # (name, cost, effect)
+    ("Stellar Nurseries", 40, {"start_forms": {"S": 4, "P": 2}}),
+    ("Wider Weave", 60, {"extra_tension": 1}),
+    ("Thermal Inertia", 80, {"line_shift": 0.05}),
+    ("Deep Time", 120, {"offline_scale": 2.5}),
+]
+
+
+def simulate_meta(n=8, policy="checkin"):
+    """Universes 1..n. Uninscribed Constants are the tuning budget (split between alpha -> capture
+    and Lambda -> speed, both with diminishing returns); an Invariant is inscribed when the budget
+    covers it and the last universe earned at least half its cost."""
+    budget, inscribed, scars = 0.0, [], 0
+    rows, hours = [], 0.0
+    for u in range(1, n + 1):
+        setup = {"scars": scars, "start_forms": {}}
+        for name, _, eff in INVARIANTS:
+            if name in inscribed:
+                for key, val in eff.items():
+                    if key == "start_forms":
+                        for tr, v in val.items():
+                            setup["start_forms"][tr] = setup["start_forms"].get(tr, 0) + v
+                    else:
+                        setup[key] = val
+        tune = math.sqrt(budget / 50)
+        setup["k_mult"] = 1 + 0.15 * tune
+        setup["lam_mult"] = 1 + 0.12 * tune
+        r = simulate(policy, setup)
+        hours += r["real_min"] / 60
+        scars = max(0, min(3, scars + r["new_scars"] - (1 if not r["extinctions"] else 0)))
+        budget += r["constants"]
+        for name, c, _ in INVARIANTS:
+            if name not in inscribed and r["constants"] >= c * 0.5 and budget >= c:
+                inscribed.append(name)
+                budget -= c
+                break
+        rows.append((u, r["real_min"], r["meaning"], r["constants"], r["constants_per_h"], budget,
+                     list(inscribed), hours))
+    return rows
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--policy", default="all")
-    ap.add_argument("--bonus", type=float, default=1.0)
-    ap.add_argument("--verbose", action="store_true")
+    ap.add_argument("--checks", action="store_true")
+    ap.add_argument("--meta", type=int, default=0)
     a = ap.parse_args()
+    if a.checks:
+        out, _ = checks()
+        for name, ok, detail in out:
+            print(f"{'PASS' if ok else 'FAIL'}  {name:58} {detail}")
+        print(f"\n{sum(ok for _, ok, _ in out)}/{len(out)} checks passed")
+        return
+    if a.meta:
+        print(" U   min  Meaning  Const   C/h  budget  hours  inscribed")
+        for u, mins, mean, c, ch, b, ins, hrs in simulate_meta(a.meta):
+            print(f"{u:2} {mins:5.1f} {mean*100:7.1f}% {c:6.1f} {ch:5.0f} {b:7.0f} {hrs:6.1f}  {', '.join(ins)}")
+        return
     pols = list(POLICIES) if a.policy == "all" else [a.policy]
-    for p in pols:
-        r = simulate(p, a.bonus, a.verbose)
-        print(f"[{p:6}] heat death after {r['real_min']:5.1f} real min | "
-              f"Meaning {r['meaning']*100:5.1f} % | Constants {r['constants']:5.1f} "
-              f"({r['constants_per_h']:5.1f}/h) | max h {r['max_h']:.2f}")
-        print(f"         lines first crossed at epoch {r['first_cross_epoch']} | "
-              f"extinctions at {r['extinctions']} | scars {r['scars']}")
-        print(f"         final forms {r['forms']} | buys per era {r['buys_by_era']}")
+    for pol in pols:
+        print(fmt(simulate(pol)))
+    print("unlock timeline (active, real min):", simulate("active")["unlock_times"])
 
 
 if __name__ == "__main__":

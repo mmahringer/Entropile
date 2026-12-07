@@ -113,6 +113,8 @@ designing for it (full concept: `docs/Entropile_Concept.md`):
 - **Idle accelerates decay.** Leaving the game is a deliberate act: "set the shape,
   then let it fall." Offline must still be rewarding when the shape is decent.
 - **Heat death = prestige.** It must feel like a beautiful ending, not a game over.
+- **Every Epoch must be shaped again.** Tiers live on Epoch timescales and Forms age, so the
+  cascade never coasts on old stock; late decisions must keep moving Meaning.
 - **Every Epoch counts equally.** Light, Meaning and Temperature are shares of the current
   flux, never absolute amounts. The objective is Meaning per universe and Constants per hour.
 - **Light is the only wallet.** Forms cost Light (gate) plus a small sacrifice of the paying
@@ -125,7 +127,7 @@ designing for it (full concept: `docs/Entropile_Concept.md`):
   Always telegraph a line before it is crossed, always offer a cooling tool, never cause an
   Extinction while the player is away, never monetize protection from it.
 - **Be explicit about reset vs. persist.** Every new element must be classified in the
-  concept's reset matrix (§5.11): resets at Heat Death, resets at Multiverse, or never.
+  concept's reset matrix (§5.12): resets at Heat Death, resets at Multiverse, or never.
   Persisting things can be gifts (Invariants, Patterns) or wounds (Heat Scars).
 - **The Witness stays faint.** Narrator lines: ≤ 12 words, lowercase, no exclamation marks,
   never instructions, max ~1 line / 3 min, remembers past universes. Legibility grows with

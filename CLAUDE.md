@@ -13,5 +13,5 @@ decays from 10^120 Order to heat death, and the player shapes what the decay bec
 Core invariants: decay is progress (never a fail state); upgrades shape decay, they don't stop it;
 idle/offline time accelerates decay; prestige = heat death + new Big Bang with new constants;
 active play is Weaving (gestures, no tapping); Waste Heat punishes via Fever Lines and
-cross-reset Heat Scars; every element is classified as resetting or persisting (concept §5.11);
+cross-reset Heat Scars; every element is classified as resetting or persisting (concept §5.12);
 the faint narrator (the Witness) never instructs.

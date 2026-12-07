@@ -9,7 +9,7 @@
 | Session | 2–7 min check-ins; universes of ~45–75 min early, multi-hour *Deep Universes* late |
 | Audience | Idle/incremental fans (Antimatter Dimensions, Universal Paperclips, Cell to Singularity players), ambient/cozy game players, science-curious adults |
 | Business model | Free to start, one-time unlock of the full Multiverse, cosmetic packs, no ads |
-| Status | Concept v0.2 + final goal. Reviewed in `docs/Independent_Review_v0.2.md` — open critical issues listed in §16 |
+| Status | Concept v0.3 — cascade rework after `docs/Independent_Review_v0.2.md`; 13/13 simulator checks pass |
 
 ---
 
@@ -94,160 +94,172 @@ represents a share of its tier:
 
 ### 5.3 The Cascade — shaping the decay
 
-Decay flows down a cascade of tiers. Each tier is itself a **decaying stock** that feeds
-the next. Nothing lasts; everything passes its energy on.
+Decay flows down a cascade of tiers. **Every tier lives on the timescale of an Epoch**: the
+stars born from an Epoch's gas burn out within that Epoch, its worlds erode, its life passes.
+Nothing carries over from Epoch to Epoch except what the player has built — so **every
+Epoch's flux has to be shaped again**. (v0.2 let Stars and Planets outlive Order; the cascade
+then ran on old stock and nothing after minute 13 mattered — review N1.)
 
-| Tier | Captures flux from | Unlocks | Decays into |
+| Tier | Captures flux from | Unlocks (universe 1) | Decays into |
 |---|---|---|---|
 | **Stars** | Order (primordial gas) | start (3 free Forms) | Stellar ash |
-| **Planets** | Dying stars | Epoch 115 (≈ 3 min), 4 free Forms | Eroded worlds |
-| **Life** | Planets | Epoch 105 (≈ 9 min), 4 free Forms | Fossils |
+| **Planets** | Dying stars | Epoch 116 (≈ 2 min), 3 free Forms | Eroded worlds |
+| **Life** | Planets | Epoch 104 (≈ 8 min), 3 free Forms | Fossils |
 | **Minds** | Life | Epoch 80, from universe 2 (Invariant *Emergence*) | Memories |
 | **Archives** | Minds | Deep Universes | — (preserve memory past Heat Death) |
 
-- Each tier's capture efficiency is `η = 1 − e^(−k·Forms)` (plus Thread bonuses). Flux a tier
-  doesn't capture becomes **Waste Heat** (5.9). The decay of the *last unlocked* tier is
-  natural ash/fossils, not waste.
-- Special Forms change behavior: *Red Dwarfs* (low capture, very long-lived — the Long Dusk
-  engine), *Supernovae* (burst capture, seed Systems fast), *Black Holes* (Long Dusk: absorb
-  heat, return Hawking flux).
+The share of the falling Order that reaches each tier is the product of the capture
+efficiencies above it: Stars `ηS`, Planets `ηS·ηP`, Life `ηS·ηP·ηL`. The weakest tier is the
+bottleneck — that is where shaping matters.
+
+```
+η_tier = cap × (1 − e^(−k · Forms / D(epoch)))  + Thread bonus,  then heat penalty
+D(epoch) = 1 + (120 − epoch) / 120      the universe grows colder and thinner: structure gets harder
+cap      = 0.97  (Life: −0.04 per Heat Scar)
+```
+
+- **Forms age.** Like everything, Forms fade: each loses ~1.5 % per Epoch (×2 in Fever). Together
+  with rising difficulty this creates a gentle **maintenance economy** — a cascade left alone
+  slowly degrades and must be re-shaped. Stopping all purchases at minute 20 costs ~30 % Meaning.
+- Flux a tier doesn't capture becomes **Waste Heat** (5.9). The decay of the *last unlocked* tier
+  is natural ash/fossils, not waste.
+- Special Forms: *Supernovae* (burst capture, seed Systems fast), *Red Dwarfs* (Long Dusk: star
+  capture that ignores difficulty — the late-game engine), *Black Holes* (absorb heat, return
+  Hawking flux), *Radiators* (cooling).
 
 ### 5.4 Light and Forms — the economy
 
-**Light** is the currency. It is the glow of captured flux, and its income measures *how well
+**Light** is the only wallet. It is the glow of captured flux; its income measures *how well
 the universe is shaped*, not how big it is:
 
 ```
-Light/s = (base starlight + Σ_tier weight × share of current flux this tier captures)
-          × (1 + 4 % per Form owned)
+Light per universe-second = (base starlight + Σ_tier weight × share reaching the tier)
+                            × (1 + 6 % per Form owned)
+Light per Epoch           = Light/s × seconds per Epoch
 ```
 
-Every Form costs **Light** (the gate) **and a small sacrifice of its paying stock** (the theme):
+Because Light is earned per *universe* second, a faster universe (high Λ, accelerating
+Threads) leaves less Light per Epoch to shape with — speed has a quality cost.
 
-- Light cost grows ×1.16 per Form owned in that tier — the classic idle "wait → buy" rhythm.
-- Sacrifice: 0.4 % of the paying stock — Star Forms burn Order, Planet Forms burn Stars, Life
-  Forms burn Planets. Buying is still literally spending the universe. (Numerically this is
-  only ~0.002 Epochs per Form, so the dip must be sold by VFX, or the sacrifice made larger —
-  see review N-items.)
-- **Self-Organization** (≈ Epoch 106, ~7 min into universe 1): the first automation —
-  the cheapest affordable Form is bought automatically every 30 s. Manual buying stays
-  better for targeted shaping.
-
-Simulated universe 1: purchases spread over the whole run (≈ 12 in the Primordial Light,
-20 in the Stellar Age, 55 in the Age of Worlds, 10 in the Long Dusk) — no dead phases.
+- Every Form costs Light, growing ×1.11 per Form owned in that tier: the "wait → buy" rhythm.
+  Aging makes owned Forms slowly cheaper again, so the economy settles into a maintenance
+  equilibrium instead of running dry or running away.
+- **Paying in what remains — as theme, not ledger.** Buying a Star Form visibly draws a wisp out
+  of a Nebula and the falling exponent flickers. (v0.2's 0.4 % Order sacrifice was numerically
+  invisible — 0.002 Epochs — so it is now presentation only.)
+- **Self-Organization** (≈ Epoch 86, ~17 min into universe 1): automation buys the *cheapest*
+  affordable Form every 30 s, also while away. Manual buying targets the bottleneck and is
+  clearly better (it is the difference between the check-in and the rarely-checking player).
 
 ### 5.5 Meaning, Echo and the prestige reward
 
-- **Echo** is the only number that only goes up: in every moment it grows by the *share of
-  current flux that reaches Life* (Minds count extra from universe 2). Because it is
-  scale-free, every Epoch contributes equally.
-- **Meaning** = Echo ÷ 120 Epochs, shown as a percentage: *"31 % of this universe became
-  life."* It is the run's score, readable at a glance, and the narrator speaks of it.
-- At Heat Death, **Constants = C₀ × Meaning^0.7 × multipliers**. The exponent keeps a strong
-  but fair gradient: a universe with 4× the Meaning yields ~2.6× the Constants.
-- During the run the UI shows **projected Constants** and **Constants per hour**, so the player
-  can judge pace vs. quality and the moment for an early Big Rip.
+- **Echo** is the only number that only goes up: it grows by the *share of current flux that
+  reaches Life* (Minds count extra from universe 2), per Epoch passed. Scale-free: every Epoch
+  contributes equally.
+- **Meaning** = Echo ÷ 120 Epochs, shown as a percentage: *"62 % of this universe became life."*
+  The ceiling in universe 1 is ≈ 79 % (capture cap, and no Life in the first 16 Epochs); later
+  content (Minds, Knots, Invariants) raises it.
+- Simulated universe 1 Meaning by play style: active 78 % · check-in every 15 min 62 % · app
+  open but acting every 5 min 57 % · stops buying at minute 20 53 % · checks every 2 h 27 %.
+  Quality now has a 50-point range (v0.2: 7 points — review M4).
+- At Heat Death, **Constants = C₀ × Meaning^0.7 × multipliers**. Constants per hour is shown
+  only after the first Heat Death (onboarding, review N6).
 
-### 5.6 Eras
+### 5.6 Eras and the first hour
 
-Universe 1 runs ~60 min of active play (≈ 0.5 min per Epoch).
+Universe 1 runs ~55 min of active play (≈ 0.5 min per Epoch). Something new arrives at least
+every ~7 minutes (simulated, active play):
 
-| Era | Epochs | New content |
-|---|---|---|
-| Primordial Light | 120–115 | Tutorial: Nebulae, Stars, first Forms, first Thread (Nebula → Cluster) |
-| Stellar Age | 115–105 | Planets, 2-node Threads, Supernovae, Haze becomes visible |
-| Age of Worlds | 105–80 | Life, Fever Lines armed, Self-Organization, 3-node Threads |
-| Age of Minds *(universe 2+)* | 80–40 | Minds, Vent Threads, the Witness speaks more |
-| The Long Dusk | 40–10 | Red Dwarfs, Black Holes (cooling + Hawking flux); in universe 1 the Age of Worlds runs until here |
-| The Last Light | 10–0 | Fever Lines disarmed, final choices, Heat Death sequence |
+| Min | Epoch | New | Era |
+|---|---|---|---|
+| 0 | 120 | Nebulae, Stars, Light, first Forms | Primordial Light |
+| 2 | 116 | Planets | Stellar Age |
+| 4 | 113 | First Thread (guided), Tension | Stellar Age |
+| 8 | 104 | Life — first living world | Age of Worlds |
+| 14 | 92 | Supernovae | Age of Worlds |
+| 17 | 86 | Self-Organization; Fever Lines explained when first approached | Age of Worlds |
+| 20 | 80 | Radiators | Age of Worlds |
+| 25 | 68 | Vent Threads | Age of Worlds |
+| 31 | 55 | A comet (one-time event: a free burst of Order to shape) | Age of Worlds |
+| 37 | 40 | Red Dwarfs | The Long Dusk |
+| 44 | 25 | Black Holes | The Long Dusk |
+| 51 | 10 | Last Light — Fever Lines disarmed, Heat Death sequence | The Last Light |
 
-### 5.7 Idle accelerates decay — and absence is safe
+From universe 2 the *Age of Minds* (Epochs 80–40) replaces the late Age of Worlds.
 
-- **While the player is away, universe time runs ×2** (upgradable via *Deep Time*). Leaving is
-  a decision: a well-shaped cascade converts deep time into Meaning; a poor one wastes it.
-- **Absence never causes an Extinction.** Offline, the Temperature can rise into Haze and
-  Fever (lower Meaning) but is held just below the Scorch line, and Fever does not fray
-  Forms while away. A notification warns when Fever is approaching.
-- Threads keep working offline and fray at the offline rate, so the last thing a player
-  usually does before leaving is **weave the shape they want the universe to fall into**.
-- Because away-time runs faster, the most efficient pattern is **check in, shape, leave** —
-  exactly the play pattern the game wants (pillar 5). Simulated universe 1, Constants/hour:
-  check-in every 15 min with Weaving ≈ 114 · constant active play ≈ 90 · active without
-  Weaving ≈ 69 · checking only every 2 h ≈ 65.
+### 5.7 Idle accelerates decay — presence and absence are both fair
+
+- **While the player is away, universe time runs ×2** (upgradable via *Deep Time*). An app that is
+  open but untouched for 60 s counts as away — leaving the sky on screen as ambient art is
+  treated exactly like closing the app (review N3).
+- **The same rules apply online and away**: Temperature, Fever penalties and Form aging work
+  identically. Only **Scorch** differs: while away, Temperature is held just below the Scorch line —
+  absence never causes an Extinction. Present players get a 2-minute fuse with a visible warning
+  before an Extinction, so they can always react.
+- **Auto Big Bang**: when a universe dies while the player is away, the next one begins with the
+  last tuning (and, with *Self-Weaving Patterns*, the saved Threads). A night chains several
+  universes instead of ending one and idling for hours. Their epitaphs wait in the Observatory.
+- Simulated universe 1, Constants per hour: check-in every 15 min 111 · constant active play 91 ·
+  active without Weaving 70 · checks every 2 h 63 (80 with *Deep Time* ×3 — still below active).
 - **Return screen — "While you looked away…"**: a short time-lapse of the sky with Epochs
-  passed, structures born and died, Meaning gained — and one line from the Witness (5.13).
+  passed, universes ended, Meaning gained — and one line from the Witness (5.13).
 
 ### 5.8 Weaving — active play without tapping
 
-Active play accelerates progress through **Weaving**: the player draws **Threads** of bent
+Active play shapes the universe through **Weaving**: the player draws **Threads** of bent
 spacetime through the sky, linking nodes into chains. It is a calm, deliberate gesture —
-closer to drawing a constellation than to tapping a button. A session typically has 2–6
-weaving decisions, not hundreds of taps.
+closer to drawing a constellation than to tapping. The question is ***where*** to weave, not
+*whether*.
 
 **The gesture**
-- Press on a node, drag through other nodes, release. The ordered chain becomes a Thread
-  (a luminous filament along the drawn path). Snap-to-node with generous hit areas.
-- Swipe *across* a Thread to cut it (returns part of its Tension).
+- Press on a node, drag through other nodes, release. The ordered chain becomes a Thread.
+  Snap-to-node with generous hit areas; the sky pans with one thumb so every node is reachable.
+- **Cut**: long-press a Thread and drag it off the sky. (Crossing a Thread while drawing never
+  cuts — it creates a Knot from universe 3 on. This resolves the v0.2 gesture conflict, N5.)
 - Pinch on a Thread to tighten it (faster, shorter-lived) or loosen it (slower, longer-lived).
 
 **What a Thread does**
-- **Accelerates decay** of the nodes it starts from. Threads may start at **Nebulae**, so they
-  speed up Order itself — Epochs pass faster. Three fresh Threads ≈ 2.5× the base pace.
-- **Pipes flux down the chain** with a capture bonus (+0.08 η per Thread), so the accelerated
-  decay becomes structure, not heat.
-- **Resonance**: a Thread that follows the cascade order (Nebula → Cluster → System →
-  Biosphere → Mind) gains a multiplier per correct link. Skipping a tier works but **leaks
-  Waste Heat**.
-- **Knots** *(universe 3+)*: where two Threads cross, a Knot forms — periodic flux bursts plus
-  heat. High risk, high reward; Knots are the main way an active player can overheat.
+- **Adds capture** (+0.04 η at full strength) to every tier it links. A Thread through the two
+  weakest tiers lifts the bottleneck — weaving where the cascade is weakest beats weaving
+  anywhere (simulated: 78 % vs. 65 % Meaning).
+- **Threads that start at a Nebula accelerate Order** (+10 % each): Epochs pass faster, but less
+  Light is earned per Epoch. Speed is a choice with a cost, not a free fast-forward.
+- **Resonance**: Threads that follow the cascade order (Nebula → Cluster → System → Biosphere →
+  Mind) gain a multiplier per correct link; skipping a tier **leaks Waste Heat**.
+- **Knots** *(universe 3+)*: crossing Threads form a Knot — periodic flux bursts plus heat.
 
-**Limits**
-- **Tension** is the weaving resource; each link costs Tension, regenerates slowly and is
-  capped (both upgradable, affected by the constant τ). Max 3 Threads at start.
-- Threads **fray** (half-life ~10 min). Nothing is permanent.
-- Weaving never stops decay; it only speeds it up and directs it.
+**Limits**: **Tension** — each link costs 1, cap 3 (+1 per 90 s, upgradable). Threads **fray**
+(half-life ~10 universe-minutes). Weaving never stops decay.
 
-Simulated value: +30 % Constants/hour vs. always-online play without Weaving, but +76–158 % vs.
-no Weaving at all, and the simulator gives Threads for free (no Tension, no layout) — Weaving
-currently acts mostly as a fast-forward (review N5).
-Patterns (saved Weave layouts) re-apply a design in one gesture. Accessibility: an
-alternative input selects nodes one after another and confirms; the effect is identical.
+Simulated value: Weaving adds ~29 % Constants/hour over the same active play without it.
+Patterns (saved layouts) re-apply a design in one gesture. Accessibility: sequential node
+selection gives the identical effect.
 
 ### 5.9 Waste Heat — the punishment
 
-All flux a tier fails to capture becomes **Waste Heat**. The universe's **Temperature** is the
-smoothed share of current flux that is turning into heat:
+All flux a tier fails to capture becomes **Waste Heat**. **Temperature** is the smoothed share of
+current flux turning into heat, reduced by cooling:
 
 ```
-h = smoothed( waste flux / total flux )        0 … 1, smoothing ≈ 5 min
+h = smoothed( waste flux / total flux ) × radiator cooling        0 … 1, smoothing ≈ 2 min
 ```
 
-So Temperature reflects *how well the universe is shaped right now*: a well-shaped universe
-stays cool all run; neglect, tier-skipping Threads and Knots heat it up. (Version 0.1 used a
-heat stock that inevitably reached 100 % every run; see review C1.)
-
-**Fever Lines** are armed once Life exists and disarmed in the Last Light:
-
-| Line | Temperature | Penalty |
+| Line | Temperature | Effect (identical online and away, except Scorch) |
 |---|---|---|
-| **Haze** | h ≥ 0.25 | Sky dims, red haze, the Witness notices. Purely a warning |
-| **Fever** | h ≥ 0.50 | Capture of every tier falls with heat (Life ×(1−x)³, Planets ², Stars ¹, x = how far above Fever); the most heat-sensitive tier loses 1 Form every 3 min (online only); Tension regen halved |
-| **Scorch** | h ≥ 0.70 | **Extinction Event**: 60 % of Life and Minds die, 25 % of their Forms are lost, Threads touching Life snap |
-| **Boil** | h ≥ 0.85 | Minds cannot form; Echo gain halved; Knots detonate |
+| **Haze** | h ≥ 0.25 | Sky dims, red haze, the Witness notices. A warning |
+| **Fever** | h ≥ 0.50 | Capture falls gradually with heat (up to −50 % at h = 1); Forms age twice as fast; Tension regen halved |
+| **Scorch** | h ≥ 0.70 for 2 min while present | **Extinction Event**: 40 % of Life Forms lost, Threads touching Life snap, a Heat Scar. Never while away |
 
-- Capture penalties start only at Fever: below it, heat is information. (Penalties from
-  Haze upwards created a runaway spiral in simulation — heat → less capture → more heat.)
-- Lines re-arm only after cooling 0.1 below them (hysteresis): repeated neglect means
-  repeated Extinctions.
-
-**Heat Scars — punishment that survives the reset.** Every Extinction Event leaves a **Scar**
-that persists through Heat Death: each Scar adds +0.03 to the Temperature of the following
-universes and shows as a faint red wound in the next Big Bang. Max 3 Scars. A **clean universe**
-(no Extinction) heals one Scar; the *Annealing* Invariant heals one more. Scars are never sold
-away.
-
-**Cooling tools**: Vent Threads (radiate heat into the void, costs Tension), Radiator Forms
-(paid with Light and an Order sacrifice), higher Λ (cools passively), Black Holes (Long Dusk).
+- **Graded, not a cliff**: the capture penalty is linear and capped, so heat cannot run away. In
+  simulation every ±20 % parameter change moves results smoothly (v0.2: a 5 % change dropped
+  idle Meaning from 74 % to 17 % — review N2).
+- **Heat Scars**: each Extinction leaves a Scar that persists through Heat Death and lowers the
+  Life capture cap by 0.04 — it hurts every player, engaged or not (3 Scars ≈ −12 % Meaning).
+  Max 3; a clean universe heals one; *Annealing* heals one more. Never sold.
+- **Cooling tools**: Radiator Forms, Vent Threads, higher Λ, Black Holes.
+- Simulated: engaged play stays below Haze; an app left open with rare actions sits in Fever and
+  loses ~27 % Meaning; nobody suffers an Extinction without ignoring a 2-minute warning.
+  Extinctions are reserved for risky play — Knots, tier-skipping, aggressive constants.
 
 ### 5.10 Heat Death — prestige
 
@@ -330,7 +342,8 @@ and with Archives. A player who invests in memory literally hears the voice more
 - Max ~12 words. No exclamation marks. No numbers except in epitaphs.
 - Speaks of the universe as something loved and passing; gentle, occasionally dry humor.
 - Remembers across resets (past constants, extinctions, scars, epitaphs) and refers to them.
-- Never tells the player what to do — but its observations are reliable hints.
+- Never tells the player what to do. Hints only ever appear in fully legible lines, so nobody
+  has to catch fading fragments.
 - Can be turned off or set to "clear" (full legibility) in settings.
 
 | Trigger | Sample line |
@@ -342,8 +355,8 @@ and with Archives. A player who invests in memory literally hears the voice more
 | Haze reached | *"it's getting warm. warmth forgets things."* |
 | Extinction Event | *"they were small. they were trying."* |
 | Scar carried into new universe | *"this one remembers being burned."* |
-| Returning after a long absence | *"you were gone a long time. so were they."* |
-| Clean universe (Scar healed) | *"cool, quiet, whole. thank you."* |
+| Returning after a long absence | *"so much happened. let me show you."* |
+| Clean universe (Scar healed) | *"cool, quiet, whole."* |
 | Big Rip (early prestige) | *"too soon. but you knew that."* |
 | High Λ chosen | *"you like them brief."* |
 | Last Light | *"nearly everyone has gone home."* |
@@ -392,23 +405,23 @@ Full design: `docs/Final_Goal_and_Stages.md` (result of a two-designer brainstor
 
 ## 6. Progression & pacing targets
 
-Checked with `.claude/skills/idle-economy-math/scripts/balance_sim.py` (universe 1):
+Checked with `.claude/skills/idle-economy-math/scripts/balance_sim.py` — run `--checks` (13 design
+targets, all passing) and `--meta 10` (universes 1–10):
 
 | Milestone | Target | Simulated |
 |---|---|---|
 | First Form bought | < 10 s | ✔ (starlight + 3 free Forms) |
-| Planets unlocked | ~3 min | Epoch 115 ≈ 2.5–3 min |
-| Life unlocked / first living world | ~8–12 min | Epoch 105 ≈ 9 min |
-| First automation (Self-Organization) | ~20 min | Epoch 106 ≈ 7 min — too early, retune |
-| First Heat Death | 60–90 min | Active 59 min · check-in 45 min · rare checks 77 min |
-| Universe 2 | 40–50 min | — (needs meta model) |
-| Minds / Invariants meaningful | universe 2–4 | — |
-| Multiverse layer | ~2–3 weeks of normal play | — |
+| Planets / first Thread / Life | ~2 / ~4 / 8–12 min | 2.2 / 3.9 / 8.2 min |
+| First automation (Self-Organization) | ~15–20 min | 16.9 min |
+| Largest gap between new content, first hour | ≤ 15 min | 7 min |
+| First Heat Death | 55–90 min | active 56 · check-in 39 · rare checks 38 min (auto-chained) |
+| Universe 2 → 10 (check-in play) | faster each time | 36 → 25 min; Constants/h 122 → 172 |
+| Minds / Invariants meaningful | universe 2–4 | 4 Invariants inscribed by universe 5 |
+| The Letting Go | ~10–12 weeks | — (Cosmos model pending) |
 
-Simulated Temperature: active play peaks ≈ 0.22 (below Haze); rare-check play ≈ 0.43 (Haze);
-no simulated profile reaches Scorch without neglect. Extinctions therefore come from
-neglect while online, Knots, tier-skipping Threads and aggressive constants — to be verified
-once those are modelled.
+**Meta caveat (simulated):** universes get *faster*, not *richer* — Meaning stays ~60 % across
+universes 1–10 because tuning budget goes into Λ and capture equally. Content that raises the
+Meaning ceiling (Minds, Knots, Archives) is needed for the "richer" step of 5.11.
 
 ## 7. UX & screens
 
@@ -440,9 +453,9 @@ One-hand portrait layout; all buttons in the lower 40 % of the screen.
 
 An ad-free, contemplative game: ads would break the tone (review M6).
 
-- **Free to start**: Spark, The Fall and Clay are free — the universe-1 epitaph and the "it
-  remembers" hook are the free player's landing (the review recommends unlocking after the
-  2nd–3rd Heat Death).
+- **Free to start**: universes 1–3 are free. The unlock is offered after the 2nd–3rd Heat Death
+  (day 1–2), when universes have shown they differ and the Witness has first "remembered";
+  tested as a fake door in the closed test (review N7).
 - **One-time unlock — "The Multiverse"** (€5–8): the full meta game, Deep Universes, Observatory.
 - **Cosmetic packs**: palettes, node styles, soundscapes, Heat Death cinematics.
 - **Supporter pack**: optional, cosmetic only.
@@ -518,6 +531,12 @@ good / beautiful", ≥ 70 % of players weave at least one Thread per session.
 - **Reset vs. persist**: explicit split; tuning resets, inscribed Invariants and Scars persist (5.11, 5.12).
 - **Narrative**: a faint narrator, the Witness, growing clearer with memory (5.13).
 - **Final goal**: bring the Cosmos to rest (= Witness Clarity 100 %), then the opt-in Letting Go; Afterlight endless (5.14).
+- **v0.3 (cascade rework, after the independent review)**:
+  - Tiers live on Epoch timescales; Forms age; difficulty rises with age → decisions matter all run (N1, M4).
+  - Light earned per universe-second → speed costs quality; Threads add capture, acceleration optional (N4, N5).
+  - Graded heat penalty; Scars lower the Life cap; Fever identical online/away; Scorch only when present, with a fuse (N2, N3).
+  - Idle screen counts as away; auto Big Bang chains universes overnight (N3).
+  - Unlock curve without gaps > 7 min; unlock purchase after the 2nd–3rd Heat Death (N6, N7).
 - **v0.2 (review fixes)**:
   - Temperature is the smoothed waste share of current flux, not a heat stock (C1).
   - Light is the purchase gate; Forms cost Light plus a stock sacrifice (C2).
@@ -528,22 +547,13 @@ good / beautiful", ≥ 70 % of players weave at least one Thread per session.
 
 ## 16. Open questions
 
-From `docs/Independent_Review_v0.2.md` (critical, block the grey-box prototype):
-- **N1 — late decisions don't matter.** Stars/Planets decay slower than Order, so the cascade
-  runs on built-up stocks; an active player who stops buying after Epoch 90 gets the identical
-  result (confirmed). Rework tier decay rates / Meaning so purchases matter all run.
-- **M4 — Meaning saturates (77–85 % for everyone)**, so Constants/hour rewards only speed. With
-  *Deep Time* ×3, idle beats active.
-- **N2 — heat is binary**: weavers never get hot (Scars irrelevant), others fall off a cliff.
-  Add cooling that scales with heat so a sloppy run loses 10–25 %, not everything.
-- **N3 — being in the app is punished** (fraying/Extinctions only online, offline ×2); one
-  universe per night. Treat idle screen as away, apply Fever symmetrically, chain universes
-  automatically overnight.
-- Model Weaving properly (Tension, layout, Resonance) and universes 2–5 + the Cosmos in the simulator.
-- Move the paid unlock earlier (after the 2nd–3rd Heat Death); onboarding density (≈15 concepts
-  in 7 min, then nothing until ~min 39).
-
-Further:
-- Fever Line thresholds and Scar strength once Knots and tier-skipping are simulated.
+- **Speed still dominates the meta.** High Λ (×1.5) costs only ~2 points of Meaning but gives
+  +40 % Constants/hour, and universes 1–10 get faster but not richer. Options: Light per Epoch
+  more sensitive to speed, Clarity/Cosmos fall ∝ Meaning (5.14) so quality has its own track.
+- **Active play sits at the Meaning ceiling (~78 %)** in universe 1 — the skill ceiling must come
+  from Minds, Knots and Invariants. Not yet simulated.
+- **Not yet in the simulator**: Minds, Knots, Resonance/tier-skip leaks, Vents, Black Holes, the
+  comet, Supernovae, the Cosmos/Clarity track and the 10–12-week pacing of the final goal.
+- Fever is rarely reached by engaged play; confirm in playtests that heat is felt as a real threat.
 - Is the premium-unlock model viable on mobile, or is a light F2P variant needed?
 - Should epitaphs be fully template-driven or hand-written for special runs?
