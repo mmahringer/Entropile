@@ -33,5 +33,6 @@ namespace Entropile.Meta
         public int Number;                     // the universe's number over the whole game (Observatory)
         public int NewScars;                   // Scars this universe left
         public string Epitaph;                 // the Witness's epitaph (null until written)
+        public string Kind;                    // null: the main chain; "brief" or "trial": the side slot (Cosmos weight 0)
     }
 }

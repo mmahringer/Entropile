@@ -52,6 +52,11 @@ namespace Entropile.Presentation
         PatternsSheet _patterns;
         ObservatorySheet _observatory;
         SettingsSheet _settingsSheet;
+        SideSlotSheet _sideSheet;
+        AtlasSheet _atlas;
+        SideView _sideView;
+        HumanPlayer _sideHuman;
+        SideSlotDefs _sideDefs;
         GameSettings _settings = new GameSettings();
 
         int _eventsSeen;
@@ -106,6 +111,9 @@ namespace Entropile.Presentation
                 _pausedAtUnix = save.SavedAtUnix;
             }
             _session.HeatDeath += OnHeatDeath;
+            _sideDefs = SideSlotDefs.FromJson(Definition("sideslot"));
+            _session.AttachSide(new SideSlot(balance, rules, _sideDefs), save);
+            _session.SideEnded += OnSideEnded;
             _settings = GameSettings.From(_session.Settings);
             ApplySettings();
             _analytics.Track("session_start");
@@ -153,6 +161,9 @@ namespace Entropile.Presentation
             _patterns = new PatternsSheet(() => _session);
             _observatory = new ObservatorySheet(() => _session) { Calendar = Calendar };
             _settingsSheet = new SettingsSheet(() => _settings);
+            _sideSheet = new SideSlotSheet(() => _session);
+            _atlas = new AtlasSheet(() => _session);
+            _sideView = new SideView();
             _sheet.AddFooter(_dock.Root);
             root.Add(_sky);
             root.Add(_hud.Root);
@@ -162,6 +173,9 @@ namespace Entropile.Presentation
             root.Add(_patterns.Root);
             root.Add(_observatory.Root);
             root.Add(_settingsSheet.Root);
+            root.Add(_sideView.Root);
+            root.Add(_sideSheet.Root);
+            root.Add(_atlas.Root);
             root.Add(_invariants.Root);
             root.Add(_heatDeath.Root);
             root.Add(_return.Root);
@@ -187,9 +201,54 @@ namespace Entropile.Presentation
             _patterns.Note = why => _hud.Soft(why, Now);
             _invariants.Closed = _menu.Closed = _patterns.Closed = _observatory.Closed = _settingsSheet.Closed = Touch;
             _settingsSheet.Changed = s => { _settings = s; ApplySettings(); Save(); };
+            _sideSheet.Closed = _atlas.Closed = Touch;
+            _sideSheet.Begin = BeginSide;
+            _sideSheet.Enter = EnterSide;
+            _sideSheet.OpenAtlas = () => Open(Place.Atlas);
+            _sideView.Leave = LeaveSide;
+            _sideView.Sky.Touched = Touch;
+            _sideView.Sky.Commanded = cmd => _sideHuman?.Enqueue(cmd);
+            _sideView.Sky.Inspected = tier => _sideView.Sheet.Focus(tier);
+            _sideView.Sky.Declined = why => _sideView.Hud.Soft(why, Now);
+            _sideView.Sheet.Buy = f => { Touch(); _sideHuman?.Enqueue(new Command.BuyForm { Form = f }); };
         }
 
         void Touch() => _presence.Input(Now);
+
+        // ---- side slot -----------------------------------------------------------------------------
+
+        void BeginSide(string kind, string trialId)
+        {
+            _sideHuman = new HumanPlayer { Present = true };
+            if (!_session.StartSide(kind, trialId, _sideHuman)) return;
+            if (kind == "brief") Say("brief_universe", false);
+            EnterSide();
+        }
+
+        void EnterSide()
+        {
+            if (_session.Side == null || !_session.Side.Busy) return;
+            if (_sideHuman == null) _sideHuman = new HumanPlayer { Present = true };
+            _session.Side.Hand(_sideHuman);
+            CloseAll();
+            _sideView.Show(_session.Side.Atlas.Briefs + _session.Side.Atlas.Trials + 7);
+            Touch();
+        }
+
+        void LeaveSide()
+        {
+            _sideView.Hide();
+            _session.Side?.Hand(new HumanPlayer { Present = false });    // it goes on beside the main chain, unattended
+            _sideHuman = null;
+            Touch();
+        }
+
+        void OnSideEnded(SideResult r)
+        {
+            if (_sideView.Shown) _sideView.Ended(r, _sideDefs);
+            else if (!_catchingUp) _hud.Soft(r.Kind == "brief" ? "a brief universe ended" : "a trial ended", Now);
+            Save();
+        }
 
         void ApplySettings()
         {
@@ -222,11 +281,13 @@ namespace Entropile.Presentation
                 case Place.Patterns: return s.Universes.Count > 0 || _session.Patterns.Count > 0;    // weaving is known by universe 2
                 case Place.Observatory: return _session.Observatory.Count > 0;
                 case Place.Settings: return true;
+                case Place.SideSlot: return SideSlot.BriefOpen(_session.Observatory.Count);
+                case Place.Atlas: return _session.Side != null && _session.Side.Found.found > 0;
                 default: return false;          // built in later steps
             }
         }
 
-        bool InPlace => _menu.Shown || _invariants.Shown || _patterns.Shown || _observatory.Shown || _settingsSheet.Shown;
+        bool InPlace => _menu.Shown || _invariants.Shown || _patterns.Shown || _observatory.Shown || _settingsSheet.Shown || _sideSheet.Shown || _atlas.Shown;
 
         void CloseAll()
         {
@@ -235,6 +296,8 @@ namespace Entropile.Presentation
             _patterns.Hide();
             _observatory.Hide();
             _settingsSheet.Hide();
+            _sideSheet.Hide();
+            _atlas.Hide();
         }
 
         /// <summary>Tests and debug tools: open a place even if the journey has not unlocked it yet.</summary>
@@ -256,12 +319,15 @@ namespace Entropile.Presentation
                 case Place.Patterns: _patterns.Show(); break;
                 case Place.Observatory: _observatory.ShowClosed(); break;
                 case Place.Settings: _settingsSheet.Show(); break;
+                case Place.SideSlot: _sideSheet.Show(); break;
+                case Place.Atlas: _atlas.Show(); break;
             }
         }
 
         void RefreshDock()
         {
             foreach (var (place, _) in Dock.Entries) _dock.SetAvailable(place, Available(place));
+            _dock.SetLit(Place.SideSlot, _session.Side != null && !_session.Side.Busy && Available(Place.SideSlot));
             _dock.SetLit(Place.Invariants, InvariantsModel.Build(_session.Rules, _session.State).Exists(e => e.Status == InvariantStatus.Affordable));
         }
 
@@ -283,7 +349,9 @@ namespace Entropile.Presentation
             double now = Now;
             double dt = Time.unscaledDeltaTime * timeScale;
             _presence.Evaluate(now);
-            if (_human != null) _human.Present = _presence.State == PresenceState.Present;
+            bool here = _presence.State == PresenceState.Present;
+            if (_human != null) _human.Present = here && !_sideView.Shown;      // time in the side slot is instead of the main chain
+            if (_sideHuman != null) _sideHuman.Present = here && _sideView.Shown;
             bool inMenu = _heatDeath.Shown || _return.Shown || InPlace;
             if (_presence.State == PresenceState.Present && !inMenu)
             {
@@ -296,6 +364,7 @@ namespace Entropile.Presentation
             if (sim != null) ReadEvents(sim, inMenu);
 
             _sky.Tick(sim, dt, now);
+            if (_sideView.Shown) _sideView.Tick(_session.Side?.Current, sim, dt, now);
             if (now - _hudAt > 0.1)
             {
                 _hudAt = now;
@@ -359,6 +428,7 @@ namespace Entropile.Presentation
             }
             Say("heat_death");
             CloseAll();
+            if (_sideView.Shown) LeaveSide();
             _heatDeath.Show(_session, rec, epitaph, offer);
             Save();
         }
@@ -426,6 +496,11 @@ namespace Entropile.Presentation
             if (_session.WaitingForBigBang) _session.BigBang(present: true);
             else _session.Resume();
             _eventsSeen = _session.Current?.Events.Count ?? 0;
+            if (_sideView.Shown)
+            {
+                if (_session.Side != null && _session.Side.Busy) _session.Side.Hand(_sideHuman ??= new HumanPlayer());
+                else _sideView.Hide();
+            }
             _sky.NewUniverse(_session.State.Universes.Count + 1);
             if (awaySeconds >= _presence.ReturnScreenAfterSeconds)
             {

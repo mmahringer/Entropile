@@ -6,7 +6,7 @@ using Entropile.Meta;
 
 namespace Entropile.PresentationLogic
 {
-    public enum ObservatoryFilter { All, Shaped, Ashfall, Scars }
+    public enum ObservatoryFilter { All, Shaped, Ashfall, Brief, Scars }
 
     /// <summary>One line of the Observatory: a universe, or a run of Ashfall universes told as one.</summary>
     public sealed class ObservatoryItem
@@ -46,11 +46,11 @@ namespace Entropile.PresentationLogic
                 double absT = r.Day * 86400 + installT;
                 int day = (int)Math.Floor(absT / 86400);
                 double hour = (absT - day * 86400) / 3600;
-                if (!r.Shaped && filter != ObservatoryFilter.Scars)
+                if (!r.Shaped && r.Kind == null && filter != ObservatoryFilter.Scars)
                 {
                     // an absence: unattended universes in a row, newest first
                     var group = new List<UniverseRecord> { r };
-                    while (i - 1 >= 0 && !all[i - 1].Shaped && Keeps(all[i - 1], filter)) group.Add(all[--i]);
+                    while (i - 1 >= 0 && !all[i - 1].Shaped && all[i - 1].Kind == null && Keeps(all[i - 1], filter)) group.Add(all[--i]);
                     group.Reverse();
                     if (group.Count > 1)
                     {
@@ -91,8 +91,9 @@ namespace Entropile.PresentationLogic
         {
             switch (f)
             {
-                case ObservatoryFilter.Shaped: return r.Shaped;
-                case ObservatoryFilter.Ashfall: return !r.Shaped;
+                case ObservatoryFilter.Shaped: return r.Shaped && r.Kind == null;
+                case ObservatoryFilter.Ashfall: return !r.Shaped && r.Kind == null;
+                case ObservatoryFilter.Brief: return r.Kind != null;
                 case ObservatoryFilter.Scars: return r.NewScars > 0 || r.Extinctions > 0;
                 default: return true;
             }
@@ -107,7 +108,9 @@ namespace Entropile.PresentationLogic
         }
 
         /// <summary>"Universe 212 · shaped" / "Universe 88 · ashfall".</summary>
-        public static string Title(UniverseRecord r) => $"Universe {r.Number} · {(r.Shaped ? "shaped" : "ashfall")}";
+        public static string Title(UniverseRecord r) =>
+            r.Kind == "brief" ? $"Brief Universe · {r.Number}" : r.Kind == "trial" ? $"Trial · {r.Number}"
+            : $"Universe {r.Number} · {(r.Shaped ? "shaped" : "ashfall")}";
 
         public static string GroupTitle(ObservatoryItem g) =>
             $"{g.Ashfall.Count} universes passed while you were away";

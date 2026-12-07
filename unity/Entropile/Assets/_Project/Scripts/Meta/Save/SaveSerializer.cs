@@ -64,6 +64,24 @@ namespace Entropile.Meta.Save
                 j["knots"] = pt.Knots;
                 return (object)j;
             });
+            var at = new JsonObject();
+            at["worlds"] = Strings(g.Archive.Atlas.Worlds);
+            at["memories"] = Strings(g.Archive.Atlas.Memories);
+            at["seals"] = Strings(g.Archive.Atlas.Seals);
+            at["palette_fragments"] = g.Archive.Atlas.PaletteFragments;
+            at["briefs"] = g.Archive.Atlas.Briefs;
+            at["trials"] = g.Archive.Atlas.Trials;
+            a["atlas"] = at;
+            if (g.Archive.SideRun != null)
+            {
+                var sr = new JsonObject();
+                sr["kind"] = g.Archive.SideRun.Kind;
+                sr["trial"] = g.Archive.SideRun.TrialId;
+                sr["constants_scale"] = g.Archive.SideRun.ConstantsScale;
+                sr["baseline"] = g.Archive.SideRun.Baseline;
+                sr["universe"] = g.Archive.SideRun.Universe;
+                a["side_run"] = sr;
+            }
             o["archive"] = a;
             return JsonWriter.Write(o);
         }
@@ -114,6 +132,21 @@ namespace Entropile.Meta.Save
             var a = o.Obj("archive");
             g.Archive.Observatory = ReadRecords(a.Arr("observatory"));
             g.Archive.Settings = a.Obj("settings");
+            if (a.Has("atlas"))                        // added in version 1 without a migration
+            {
+                var at = a.Obj("atlas");
+                g.Archive.Atlas = new AtlasState
+                {
+                    Worlds = StringList(at.Arr("worlds")), Memories = StringList(at.Arr("memories")), Seals = StringList(at.Arr("seals")),
+                    PaletteFragments = at.Int("palette_fragments"), Briefs = at.Int("briefs"), Trials = at.Int("trials"),
+                };
+            }
+            if (a.Has("side_run") && a["side_run"] is JsonObject sr)
+                g.Archive.SideRun = new SideRun
+                {
+                    Kind = sr.Str("kind"), TrialId = sr["trial"] as string, ConstantsScale = sr.Num("constants_scale"), Baseline = sr.Num("baseline", 0),
+                    Universe = sr["universe"] as JsonObject,
+                };
             if (a.Has("patterns"))                     // added in version 1 without a migration: absent = none saved
                 foreach (JsonObject j in a.Arr("patterns"))
                 {
@@ -135,6 +168,7 @@ namespace Entropile.Meta.Save
             j["constants"] = r.Constants; j["shaped"] = r.Shaped; j["fever"] = r.Fever; j["present"] = r.Present;
             j["extinctions"] = r.Extinctions; j["scars"] = r.Scars;
             j["number"] = r.Number; j["new_scars"] = r.NewScars; j["epitaph"] = r.Epitaph;
+            if (r.Kind != null) j["kind"] = r.Kind;
             return (object)j;
         });
 
@@ -149,6 +183,7 @@ namespace Entropile.Meta.Save
                 // added in version 1 without a migration: absent in older saves
                 Number = j.Has("number") ? j.Int("number") : 0, NewScars = j.Has("new_scars") ? j.Int("new_scars") : 0,
                 Epitaph = j.Has("epitaph") ? j["epitaph"] as string : null,
+                Kind = j.Has("kind") ? j["kind"] as string : null,
             };
         });
     }

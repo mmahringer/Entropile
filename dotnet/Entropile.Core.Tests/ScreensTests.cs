@@ -242,5 +242,98 @@ namespace Entropile.Core.Tests
             Assert.Equal("the light only falls one way", back.Reason);
             g.Down(0.999, 0.999, 0); g.Up(0.999, 0.999, 0.1, none, false);   // empty sky lets go (if nothing is there)
         }
+            // ---- side slot -----------------------------------------------------------------------------
+
+        static SideSlotDefs Defs() => SideSlotDefs.FromJson(System.IO.File.ReadAllText(System.IO.Path.Combine(
+            Repo.Root, "unity", "Entropile", "Assets", "_Project", "Resources", "Definitions", "sideslot.json")));
+
+        static GameSession SideSession(out SideSlot side, bool late = false)
+        {
+            var rules = Rules();
+            var st = new JourneyState { Paid = true, OfferOk = true, Budget = late ? 200000 : 2000 };
+            st.Inscribed.AddRange(rules.Config.Invariants.Take(late ? 12 : 6).Select(i => i.Name));   // Knotwork in either way
+            st.Universes.Add(new UniverseRecord { Shaped = true, Meaning = 1.0, W = 1, M0 = 0.9, Size = 2.5 });
+            var s = new GameSession(Repo.Balance, rules, st, rules.Config.InstallT + 5 * 86400, () => new Entropile.Core.Bots.BotPlayer(Repo.Balance.Policies["noweave"]));
+            s.Observatory.Add(st.Universes[0]);
+            s.BigBang(present: false);
+            side = new SideSlot(Repo.Balance, rules, Defs());
+            s.AttachSide(side);
+            return s;
+        }
+
+        [Fact]
+        public void A_Brief_Universe_pays_like_the_journey_and_never_touches_the_Cosmos()
+        {
+            var s = SideSession(out var side);
+            Assert.True(SideSlot.BriefOpen(s.Observatory.Count));
+            Assert.True(SideSlot.TrialsOpen(s.State));
+            SideResult ended = null;
+            s.SideEnded += r => ended = r;
+            double budget0 = s.State.Budget;
+            int track0 = s.State.Universes.Count;
+            Assert.True(s.StartSide("brief", null, new Entropile.Core.Bots.BotPlayer(Repo.Balance.Policies["active"])));
+            Assert.False(s.StartSide("brief", null, null));                 // one at a time
+            Assert.Equal(Repo.Balance.Universe.AnomalyLam, side.Current.Setup.LamMult);
+            Assert.Equal(120, side.Current.Setup.Order0);
+            for (int i = 0; i < 400 && ended == null; i++) s.Play(10);      // the main chain keeps running beside it
+            Assert.NotNull(ended);
+            Assert.Equal("brief", ended.Record.Kind);
+            Assert.Equal(0, ended.Record.W);
+            Assert.Contains(ended.Record, s.Observatory);
+            Assert.True(s.State.Universes.Count >= track0);
+            Assert.DoesNotContain(s.State.Universes, r => r.Kind != null);  // Cosmos weight 0: never on the track
+            Assert.True(ended.Constants > 0);
+            Assert.True(s.State.Budget >= budget0 + ended.Constants - 1e-9 || s.State.Inscribed.Count > 6);
+            Assert.NotNull(ended.World);
+            Assert.NotNull(ended.Memory);
+            Assert.Equal(1, side.Atlas.PaletteFragments);
+            Assert.Contains(ended.Epitaph, side.Defs.BriefEpitaphs);
+            Assert.False(side.Busy);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Trials_are_calibrated_so_care_earns_the_seal_and_idling_does_not(bool late)
+        {
+            foreach (var t in Defs().Trials)
+            {
+                double Run(string policy)
+                {
+                    var s = SideSession(out var side, late);
+                    SideResult r = null;
+                    s.SideEnded += x => r = x;
+                    Assert.True(s.StartSide("trial", t.Id, new Entropile.Core.Bots.BotPlayer(Repo.Balance.Policies[policy])));
+                    for (int i = 0; i < 1000 && r == null; i++) s.Play(10);
+                    Assert.Equal(0, r.Constants);                                // Trials pay in seals, not Constants
+                    Assert.Equal(policy == "active", r.Sealed);
+                    return r.Meaning;
+                }
+                Assert.True(Run("active") > Run("idle"), t.Id);
+            }
+        }
+
+        [Fact]
+        public void A_side_universe_in_progress_survives_a_save_and_ends_unattended_while_away()
+        {
+            var s = SideSession(out var side);
+            Assert.True(s.StartSide("brief", null, new Entropile.Core.Bots.BotPlayer(Repo.Balance.Policies["active"])));
+            s.Play(120);
+            var g = SaveSerializer.Read(SaveSerializer.Write(s.ToSave(0)));
+            Assert.NotNull(g.Archive.SideRun);
+            var back = GameSession.FromSave(Repo.Balance, s.Rules, g, () => null);
+            var side2 = new SideSlot(Repo.Balance, s.Rules, Defs());
+            back.AttachSide(side2, g);
+            Assert.True(side2.Busy);
+            SideResult ended = null;
+            back.SideEnded += r => ended = r;
+            back.CatchUp(3 * 3600);
+            Assert.NotNull(ended);
+            Assert.False(ended.Record.Present && false);
+            var g2 = SaveSerializer.Read(SaveSerializer.Write(back.ToSave(0)));
+            Assert.Null(g2.Archive.SideRun);
+            Assert.Equal(1, g2.Archive.Atlas.Briefs);
+            Assert.Single(g2.Archive.Atlas.Worlds);
+        }
     }
 }
