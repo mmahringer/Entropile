@@ -35,7 +35,7 @@ Rules of thumb:
 - First "wow" moment (visual/system change): < 5 min.
 - First prestige available: 20–45 min; first prestige *recommended*: 45–90 min.
 - Second prestige should be ~40–60 % faster than the first (players must *feel* the meta).
-- Session length design target: 3–7 min; check-in cadence: 4–8 per day for engaged players.
+- Session length design target: 2–10 min check-ins (Entropile: ≤ 10 min, 3 min must already count); check-in cadence: 4–8 per day for engaged players.
 - Day-1 retention goal for the genre: 35–45 %; D7: 12–18 %; D30: 5–8 %.
 
 ## 3. Growth, walls and the "hit the wall → prestige" rhythm
@@ -121,7 +121,13 @@ designing for it (full concept: `docs/Entropile_Concept.md`):
 - **Light is the only wallet.** Forms cost Light; the "sacrifice" of a Nebula is presentation
   only. New spendables need a strong reason.
 - **Reward acts, not logins.** Presence pays through what the player does (a shaped, attuned
-  universe), never through a flag for opening the app; no "you missed …" notifications.
+  universe), never through a flag for opening the app; no "you missed …" notifications. Rewards
+  for presence are continuous (Attunement level, Cosmos weight by Meaning lifted): a 3-min
+  check-in must already shape, and longer check-ins pay smoothly, without steps.
+- **Check-ins stay ≤ 10 min.** Extra playtime comes as optional side-slot sessions (Brief
+  Universes, Trials) with Cosmos weight 0, on demand — never a bank that fills or expires.
+- **Late Constants need a sink and a decision.** Tuning (α vs. G) must not saturate; late
+  Invariants are choices with costs, not multipliers.
 - **No tapping for progress.** Active play is *Weaving* — drawing Threads between structures
   that accelerate and direct decay. New active mechanics should be deliberate gestures or
   decisions (few per session), never tap-spam.

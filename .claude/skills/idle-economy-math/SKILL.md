@@ -108,21 +108,24 @@ Use `scripts/balance_sim.py` (in this skill folder) to simulate a run and print 
 
 ```bash
 python3 .claude/skills/idle-economy-math/scripts/balance_sim.py            # all play profiles
-python3 .claude/skills/idle-economy-math/scripts/balance_sim.py --checks   # 27 design targets, PASS/FAIL (~2 s)
-python3 .claude/skills/idle-economy-math/scripts/balance_sim.py --journey  # 16 weeks x 3 profiles, 11 targets (~2.5 min)
+python3 .claude/skills/idle-economy-math/scripts/balance_sim.py --checks   # 33 design targets + ±20 % sweep of 10 parameters, PASS/FAIL (~1 min)
+python3 .claude/skills/idle-economy-math/scripts/balance_sim.py --journey  # 16 weeks x 3 profiles + Cosmos II, 13 targets (~5 min)
 ```
 
-It models Entropile's concept v0.6: a flow cascade (Order → Stars → Planets → Life → Minds →
+It models Entropile's concept v0.7: a flow cascade (Order → Stars → Planets → Life → Minds →
 Archives) whose tiers live on Epoch timescales, Forms that age, rising difficulty, Light earned per
 universe-second, Constants ∝ Meaning^1.5 × size, Temperature with a graded Fever penalty, Dusk /
 acceleration / skip / Knot heat and a fuse that idling cannot dodge, Heat Scars, Tension-limited
 Weaving with Resonance chains, Self-Organization and automation Invariants (Self-Weaving at half
-strength unless the universe is attuned), Time Flow, offline ×2 with idle screens counting as away.
+strength unless the universe is attuned; Attunement is a level that copies the player's own chain),
+Flares, Time Flow, α/G tuning on a non-saturating budget, the late Invariants (Dimensions, Arrow of
+Time, Conservation of Memory), Afterlight Cosmos II *Ember*, offline ×2 with idle screens counting as away.
 Profiles: `active`, `checkin`, `idle`, `sloppy`, `noweave`, `naive`, `stop20`, `knotter`,
 `reckless`, `dodger`, `shortcut`; `LATE` is a week-8+ setup for the presence checks.
 `--journey` plays three daily check-in schedules for 16 weeks from install (15 % missed check-ins,
-one missed day a week) with Invariant purchases, auto Big Bangs, Daily Anomalies, shaped universes
-and the Cosmos/Clarity track.
+one missed day a week) with Invariant purchases, auto Big Bangs, Brief Universes (Cosmos weight 0),
+a continuous Cosmos weight against a cached unattended baseline, the Cosmos/Clarity track and an
+attended-hours ledger. `checks()` reruns the core pillars at ×0.8 / ×1.2 of each `SWEEP_PARAMS` entry.
 **Run `--checks` before and after every balance change**; add a check when you add a target.
 
 Lessons from tuning it (keep in mind for decay economies):

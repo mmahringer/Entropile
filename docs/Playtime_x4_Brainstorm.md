@@ -6,7 +6,10 @@ proposals, with all simulator numbers, are in `docs/playtime_x4/`:
 - **Designer B — sessions and retention** (`Designer_B_Sessions_and_Retention.md`).
 
 Both used `balance_sim.py` read-only. This page records where they agreed, where they disagreed,
-and the moderator's decisions. Nothing here is in the concept yet.
+and the moderator's decisions. **Superseded:** the independent review of v0.6
+(`docs/Independent_Review_v0.6.md`) changed several decisions, and concept v0.7 applies the
+result (Brief Universes on demand without a bank, Cosmos weight 0 for side slots, *Glass* keeps
+Directed buying, one Cosmos ships, ~3× instead of 4×).
 
 ## 1. What "4× playtime" means
 
