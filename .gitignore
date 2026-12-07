@@ -14,3 +14,9 @@ unity/Entropile/*.csproj
 unity/Entropile/*.sln
 tools/unitycheck/bin/
 tools/unitycheck/obj/
+unity/Entropile/[Ll]ogs/
+unity/Entropile/[Uu]ser[Ss]ettings/
+unity/Entropile/*.csproj
+unity/Entropile/*.sln
+unity/Entropile/.vs/
+unity/Entropile/.idea/

@@ -5,6 +5,20 @@ open the folder with Unity Hub and Unity creates the missing project settings, t
 manifest and the `.meta` files (commit those after the first open). Add URP when the Sky renderer
 starts (grey box, roadmap phase 3).
 
+## Opening the project locally
+
+1. `git pull` the default branch, so `Packages/manifest.json` (with the Unity Test Framework) is
+   there. If Unity already created a `Packages` folder in your clone, delete
+   `unity/Entropile/Packages/manifest.json` and `packages-lock.json` first, then pull.
+2. Unity Hub > Add > `unity/Entropile`. Any Unity 6.3 patch works (CI uses 6000.3.30f1, the
+   newest with GameCI images); accept Hub's version prompt.
+3. Press Play in any scene: `GameRoot` starts itself.
+
+The test assemblies compile only when the Unity Test Framework package is installed
+(`versionDefines` in their asmdefs), so a missing package never puts the project in Safe Mode.
+Commit what Unity generates on first open (`.meta` files, `ProjectSettings/*`,
+`Packages/packages-lock.json`); `Library`, `Logs`, `UserSettings` and IDE files are ignored.
+
 | Assembly | Folder | Unity references | State |
 |---|---|---|---|
 | `Entropile.Core` | `Assets/_Project/Scripts/Core` | none (`noEngineReferences`) | universe simulation, bot players, balance loader; parity-tested against Python |
