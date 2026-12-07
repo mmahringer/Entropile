@@ -12,6 +12,7 @@ namespace Entropile.Core.Universe
         public bool Accel;          // starts at a Nebula (S): accelerates decay, adds heat
         public double Res = 1.0;    // resonance multiplier
         public double Leak;         // tier-skip heat
+        public bool Vent;           // PROVISIONAL (Q3): a Vent Thread links no tiers and carries heat away
 
         public bool Links(Form f)
         {

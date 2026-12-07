@@ -37,6 +37,9 @@ namespace Entropile.Core.Balance
         public double AlphaK, AlphaHeat, GravK, GravAging;
         public double ArrowFrom, ArrowTo;
         public double EmberGain, EmberPeak, EmberWidth;
+        /// <summary>PROVISIONAL rules for Supernovae, Vents, the comet and Black Holes (design gap Q3).</summary>
+        public bool Beats;
+        public double SnAgingMult, VentCool, CometEpochs, BhK, Hawking;
 
         /// <summary>Unlock Epoch of a named beat (tiers, threads, selforg, reddwarfs, ...).</summary>
         public double UnlockAt(string name)
@@ -85,6 +88,8 @@ namespace Entropile.Core.Balance
                 AlphaK = u.Num("alpha_k"), AlphaHeat = u.Num("alpha_heat"), GravK = u.Num("grav_k"),
                 GravAging = u.Num("grav_aging"),
                 EmberGain = u.Num("ember_gain"), EmberPeak = u.Num("ember_peak"), EmberWidth = u.Num("ember_width"),
+                Beats = u.Bool("beats"), SnAgingMult = u.Num("sn_aging_mult", 1.0), VentCool = u.Num("vent_cool", 0.0),
+                CometEpochs = u.Num("comet_epochs", 0.0), BhK = u.Num("bh_k", 0.0), Hawking = u.Num("hawking", 0.0),
             };
             var unlock = u.Obj("unlock");
             foreach (var k in unlock.Keys) p.Unlock.Add(new KeyValuePair<string, double>(k, unlock.Num(k)));

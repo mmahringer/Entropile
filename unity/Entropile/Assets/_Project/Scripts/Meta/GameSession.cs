@@ -29,8 +29,9 @@ namespace Entropile.Meta
     /// </summary>
     public sealed class GameSession
     {
-        public readonly BalanceConfig Balance;
-        public readonly JourneyRules Rules;
+        public BalanceConfig Balance { get; private set; }
+        public JourneyRules Rules { get; private set; }
+        BalanceConfig _pendingBalance;
         public JourneyState State { get; private set; }
         public UniverseSim Current { get; private set; }
         public double ConstantsMult { get; private set; } = 1.0;
@@ -60,9 +61,23 @@ namespace Entropile.Meta
             return s;
         }
 
+        /// <summary>A new balance (remote config) takes effect at the next Big Bang, never mid-universe.</summary>
+        public void QueueBalance(BalanceConfig next) => _pendingBalance = next;
+
+        void ApplyPendingBalance()
+        {
+            if (_pendingBalance == null) return;
+            var cache = Rules.Ashfall;               // keys carry the balance version: old outcomes stay apart
+            Balance = _pendingBalance;
+            Rules = new JourneyRules(Balance, Rules.Config, new AshfallCache(Balance));
+            foreach (var kv in cache.Entries) Rules.Ashfall.Put(kv.Key, kv.Value);
+            _pendingBalance = null;
+        }
+
         /// <summary>Starts the next universe at the current clock with the setup the journey state gives.</summary>
         public void BigBang(bool present)
         {
+            ApplyPendingBalance();
             var setup = Rules.BuildSetup(State, out double cmult);
             ConstantsMult = cmult;
             Current = new UniverseSim(Balance.Universe, setup, present ? PresentPlayer() : Nobody, Clock, DtAway);
@@ -106,6 +121,7 @@ namespace Entropile.Meta
             // 2. Auto Big Bangs; whole universes come from the Ashfall cache
             while (Clock < target && guard++ < 100000)
             {
+                ApplyPendingBalance();
                 var setup = Rules.BuildSetup(State, out double cmult);
                 ConstantsMult = cmult;
                 var o = UseAshfall ? Rules.Ashfall.Get(setup, DtAway) : null;

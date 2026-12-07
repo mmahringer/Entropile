@@ -13,13 +13,15 @@ namespace Entropile.Core.Universe
         A = 4,   // Archives (stage 6)
         R = 5,   // radiators (cooling)
         RD = 6,  // Red Dwarfs (absorb Dusk heat, ignore difficulty)
+        SN = 7,  // Supernovae (PROVISIONAL rules, Q3): seed Planets ignoring difficulty, burn out fast
+        BH = 8,  // Black Holes (PROVISIONAL rules, Q3): absorb heat, return Hawking flux as Light
     }
 
     public static class Forms
     {
-        public const int Count = 7;
+        public const int Count = 9;
         public static readonly Form[] Cascade = { Form.S, Form.P, Form.L, Form.M, Form.A };
-        public static readonly string[] Keys = { "S", "P", "L", "M", "A", "R", "RD" };
+        public static readonly string[] Keys = { "S", "P", "L", "M", "A", "R", "RD", "SN", "BH" };
 
         public static string Key(this Form f) => Keys[(int)f];
 

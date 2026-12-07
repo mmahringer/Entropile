@@ -38,7 +38,9 @@
       "M": 90.0,
       "A": 200.0,
       "R": 80.0,
-      "RD": 60.0
+      "RD": 60.0,
+      "SN": 30.0,
+      "BH": 150.0
     },
     "cost_r": 1.11,
     "light_base": 0.5,
@@ -108,7 +110,14 @@
     ],
     "ember_gain": 0.5,
     "ember_peak": 0.35,
-    "ember_width": 0.15
+    "ember_width": 0.15,
+    "beats": false,
+    "_provisional_beats": "PROVISIONAL (design gap Q3, not in concept v0.8): Supernovae (Form SN, seeds Planets ignoring difficulty, ages sn_aging_mult x faster), Vent Threads (1 Tension, remove vent_cool heat per strength), the comet (once at its Epoch: +comet_epochs Epochs of Order), Black Holes (Form BH: heat x exp(-bh_k*BH), +hawking Light per BH per second). Active only with beats=true.",
+    "sn_aging_mult": 8.0,
+    "vent_cool": 0.1,
+    "comet_epochs": 2.0,
+    "bh_k": 0.25,
+    "hawking": 0.25
   },
   "policies": {
     "active": {

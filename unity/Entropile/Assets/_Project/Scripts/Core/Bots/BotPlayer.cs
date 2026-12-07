@@ -51,6 +51,8 @@ namespace Entropile.Core.Bots
                 }
                 if (sim.Unlocked("radiators", e) && sim.Heat > sim.HazeLine && sim.Light >= sim.Cost(Form.R))
                     best = Form.R;
+                if (sim.Params.Beats && sim.Unlocked("blackholes", e) && sim.Heat > sim.HazeLine && sim.Light >= sim.Cost(Form.BH))
+                    best = Form.BH;                               // PROVISIONAL (Q3)
                 if (best == null) break;
                 sim.Buy(best.Value);
             }
@@ -73,6 +75,9 @@ namespace Entropile.Core.Bots
                         th.Leak = life ? sim.Params.SkipLeak : 0.0;
                         sim.Weave(th);
                     }
+                    break;
+                case "smart" when sim.Params.Beats && sim.Unlocked("vents", e) && sim.Heat > sim.HazeLine && sim.Tension >= 1:
+                    sim.WeaveVent();                              // PROVISIONAL (Q3): vent the heat first
                     break;
                 case "smart":
                     bool wantKnot = sim.HasKnots && knotMode != null && sim.Unlocked("L", e)

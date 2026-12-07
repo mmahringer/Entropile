@@ -136,7 +136,11 @@ def simulate(policy="active", setup=None, params=None, presence_fn=None, t0=0.0,
     self_weave = setup.get("self_weave", False)
     knot_mode = extra.get("knots")              # None / "managed" / "reckless"
 
-    F = {"S": 0.0, "P": 0.0, "L": 0.0, "M": 0.0, "A": 0.0, "R": 0.0, "RD": 0.0}
+    F = {"S": 0.0, "P": 0.0, "L": 0.0, "M": 0.0, "A": 0.0, "R": 0.0, "RD": 0.0, "SN": 0.0, "BH": 0.0}
+    # PROVISIONAL (not in concept v0.8, proposed for Martin, design gap Q3): Supernovae, Vent
+    # Threads, the comet and Black Holes. Off unless params/balance "beats" is true.
+    beats = bool(p.get("beats", False))
+    comet_done = False
     for t_, v in p["start_forms"].items():
         F[t_] += v
     for t_, v in setup.get("start_forms", {}).items():
@@ -194,6 +198,8 @@ def simulate(policy="active", setup=None, params=None, presence_fn=None, t0=0.0,
             f = Fx[tier] / D
             if tier == "S" and e <= p["unlock"]["reddwarfs"]:
                 f += Fx["RD"]                     # Red Dwarfs ignore difficulty
+            if beats and tier == "P" and e <= p["unlock"]["supernovae"]:
+                f += Fx["SN"]                     # provisional: Supernovae seed Systems, ignoring difficulty
             cap = cap0 - (p["scar_cap"] * scars if tier in ("L", "M", "A") else 0.0)
             base = cap * (1 - math.exp(-kt[tier] * kmult * f))
             base += sum(thread_gain(th) for th in thr if tier in th["tiers"])
@@ -226,6 +232,8 @@ def simulate(policy="active", setup=None, params=None, presence_fn=None, t0=0.0,
         opts = [tr for tr in tiers if tr == "S" or unlocked(tr, e)]
         if unlocked("reddwarfs", e):
             opts.append("RD")
+        if beats and unlocked("supernovae", e):
+            opts.append("SN")
         return opts
 
     def live_tiers(e):
@@ -269,6 +277,10 @@ def simulate(policy="active", setup=None, params=None, presence_fn=None, t0=0.0,
                     (name not in ("M", "A") or (has_minds if name == "M" else has_archives)):
                 unlock_times[name] = round(t / 60, 1)
                 event("unlock:" + name, e)
+        if beats and not comet_done and unlocked("comet", e):
+            comet_done = True                      # provisional: a one-time burst of Order to shape
+            logO += p["comet_epochs"] * order0 / 120.0
+            e = 120.0 * logO / order0
         for tier in ("P", "L", "M", "A"):
             if tier in tiers and tier not in granted and unlocked(tier, e):
                 granted.add(tier)
@@ -300,6 +312,8 @@ def simulate(policy="active", setup=None, params=None, presence_fn=None, t0=0.0,
                             best, best_val = tr, g
                 if unlocked("radiators", e) and h > lines["haze"] and light >= cost("R"):
                     best = "R"
+                if beats and unlocked("blackholes", e) and h > lines["haze"] and light >= cost("BH"):
+                    best = "BH"                           # provisional: Black Holes cool the Dusk
                 if best is None:
                     break
                 light -= cost(best)
@@ -316,6 +330,11 @@ def simulate(policy="active", setup=None, params=None, presence_fn=None, t0=0.0,
                 th["res"] = 1.0
                 th["leak"] = p["skip_leak"] if unlocked("L", e) else 0.0
                 threads.append(th)
+                shaped = True
+                attune_up()
+            elif weave == "smart" and beats and unlocked("vents", e) and h > lines["haze"] and tension >= 1:
+                tension -= 1                              # provisional: a Vent Thread carries heat away
+                threads.append({"tiers": (), "strength": 1.0, "accel": False, "res": 1.0, "vent": True})
                 shaped = True
                 attune_up()
             elif weave == "smart":
@@ -393,10 +412,14 @@ def simulate(policy="active", setup=None, params=None, presence_fn=None, t0=0.0,
         x = waste / total + p["knot_heat"] * sum(knots)
         x += sum(th["strength"] * (th.get("leak", 0.0) + (p["accel_heat"] if th["accel"] else 0.0))
                  for th in threads)
+        if beats:
+            x = max(0.0, x - p["vent_cool"] * sum(th["strength"] for th in threads if th.get("vent")))
         if e < p["unlock"]["reddwarfs"]:
             ramp = min(1.0, (p["unlock"]["reddwarfs"] - e) / p["dusk_ramp"])
             x += p["dusk_heat"] * ramp * math.exp(-p["rd_cool"] * F["RD"])
         x *= math.exp(-p["radiator_k"] * F["R"])
+        if beats:
+            x *= math.exp(-p["bh_k"] * F["BH"])
         h += (x - h) * min(1.0, step / p["tau_h"])
         if not active_now and hot_timer <= 0:
             h = min(h, lines["scorch"] - 0.01)   # absence never lights the fuse
@@ -420,10 +443,12 @@ def simulate(policy="active", setup=None, params=None, presence_fn=None, t0=0.0,
             * (1 + p["light_per_form"] * sum(F[x_] for x_ in tiers)) * step
         if ember:                      # heat feeds Light, best near Haze, poor at the away clamp
             gain *= 1 + p["ember_gain"] * math.exp(-((h - p["ember_peak"]) / p["ember_width"]) ** 2)
+        if beats:
+            gain += p["hawking"] * F["BH"] * step  # provisional: Hawking flux returns as Light
         light += gain
         aging = p["aging"] * (p["fever_aging_mult"] if h >= lines["fever"] else 1.0)
         for tr in F:
-            F[tr] *= math.exp(-aging * d_epoch)
+            F[tr] *= math.exp(-aging * (p["sn_aging_mult"] if beats and tr == "SN" else 1.0) * d_epoch)
         fray = math.exp(-math.log(2) * step / p["thread_half_life"])
         for th in threads:
             th["strength"] *= fray
@@ -1081,6 +1106,8 @@ def main():
     ap.add_argument("--checks", action="store_true")
     ap.add_argument("--journey", action="store_true", help="weeks of play, Clarity pacing (slow)")
     ap.add_argument("--seeds", type=int, default=JOURNEY_SEEDS, help="attendance seeds for --journey")
+    ap.add_argument("--beats", action="store_true",
+                    help="PROVISIONAL rules for Supernovae, Vents, the comet and Black Holes (Q3)")
     ap.add_argument("--tuning-steps", choices=("tenths", "whole"), help="Q1 option (default: balance.json)")
     ap.add_argument("--inscribe", choices=("auto", "next_checkin", "present_big_bang"),
                     help="Q2 option (default: balance.json)")
@@ -1088,6 +1115,8 @@ def main():
     global TUNING_STEPS, INSCRIBE
     TUNING_STEPS = a.tuning_steps or TUNING_STEPS
     INSCRIBE = a.inscribe or INSCRIBE
+    if a.beats:
+        C["beats"] = True
     if a.journey:
         print(f"journey options: tuning_steps={TUNING_STEPS}, inscribe={INSCRIBE}")
     if a.journey:

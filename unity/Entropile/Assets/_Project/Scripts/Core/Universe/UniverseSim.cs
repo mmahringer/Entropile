@@ -33,7 +33,7 @@ namespace Entropile.Core.Universe
         readonly double _haze, _fever, _scorch;
         readonly bool _hasMinds, _hasArchives, _hasKnots;
         readonly Form[] _tiers;
-        readonly double _uThreads, _uRedDwarfs, _uLastLight, _uRadiators, _uSelfOrg, _uL, _uP;
+        readonly double _uSupernovae, _uThreads, _uRedDwarfs, _uLastLight, _uRadiators, _uSelfOrg, _uL, _uP;
 
         // ---- state ------------------------------------------------------------------------------
         readonly double[] _f = new double[Forms.Count];
@@ -43,7 +43,7 @@ namespace Entropile.Core.Universe
         readonly bool[] _granted = new bool[Forms.Count];
         double _logO, _light, _h, _tension, _meaningAcc, _t;
         double _lastAct = -1e9, _lastAuto = -1e9, _hotTimer, _maxH;
-        bool _shaped, _wasPresent, _feverSeen, _knotted, _prevPresent, _inFever;
+        bool _shaped, _wasPresent, _feverSeen, _knotted, _prevPresent, _inFever, _cometDone;
         double _attune;
         int _maxChain = 2, _handActs, _scarNew, _lastEpoch;
         readonly List<double> _extinctions = new List<double>();
@@ -111,6 +111,7 @@ namespace Entropile.Core.Universe
             _tiers = tiers.ToArray();
 
             _uThreads = p.UnlockAt("threads");
+            _uSupernovae = p.UnlockAt("supernovae");
             _uRedDwarfs = p.UnlockAt("reddwarfs");
             _uLastLight = p.UnlockAt("lastlight");
             _uRadiators = p.UnlockAt("radiators");
@@ -147,6 +148,9 @@ namespace Entropile.Core.Universe
         public IReadOnlyList<WovenThread> Threads => _threads;
         public IReadOnlyList<Form> Tiers => _tiers;
         public double FormsOf(Form f) => _f[(int)f];
+        public bool Shaped => _shaped;
+        public double Attunement => _attune;
+        public double MeaningSoFar => _meaningAcc / _setup.Order0;
         public bool FlareOpen => (_t % _p.FlareEvery) < _p.FlareLen;
 
         // ---- unlocks ------------------------------------------------------------------------------
@@ -192,6 +196,7 @@ namespace Entropile.Core.Universe
             {
                 double f = fx[(int)tier] / d;
                 if (tier == Form.S && e <= _uRedDwarfs) f += fx[(int)Form.RD];   // Red Dwarfs ignore difficulty
+                if (_p.Beats && tier == Form.P && e <= _uSupernovae) f += fx[(int)Form.SN];   // PROVISIONAL (Q3)
                 double cap = cap0 - (tier.IsLifeOrAbove() ? _p.ScarCap * _scars : 0.0);
                 double bse = cap * (1 - Math.Exp(-_kt[(int)tier] * _kMult * f));
                 var tg = new PyMath.Sum();
@@ -241,6 +246,7 @@ namespace Entropile.Core.Universe
         {
             var opts = LiveTiers();
             if (Unlocked("reddwarfs", _e)) opts.Add(Form.RD);
+            if (_p.Beats && Unlocked("supernovae", _e)) opts.Add(Form.SN);
             return opts;
         }
 
@@ -338,6 +344,17 @@ namespace Entropile.Core.Universe
             return true;
         }
 
+        /// <summary>PROVISIONAL (Q3): weaves a Vent Thread (1 Tension) that carries heat away.</summary>
+        public bool WeaveVent()
+        {
+            if (!_p.Beats || !Unlocked("vents", _e) || _tension < 1) return false;
+            _tension -= 1;
+            _threads.Add(new WovenThread { Tiers = new Form[0], Strength = 1.0, Vent = true });
+            _shaped = true;
+            AttuneUp();
+            return true;
+        }
+
         /// <summary>Cuts the oldest Knot (when it runs hot).</summary>
         public bool CutOldestKnot()
         {
@@ -375,6 +392,12 @@ namespace Entropile.Core.Universe
                 _unlockSeen.Add(name);
                 _unlockTimes[name] = _t;
                 Emit("unlock:" + name, e);
+            }
+            if (_p.Beats && !_cometDone && Unlocked("comet", e))
+            {
+                _cometDone = true;                     // PROVISIONAL (Q3): a one-time burst of Order to shape
+                _logO += _p.CometEpochs * _setup.Order0 / 120.0;
+                e = _e = 120.0 * _logO / _setup.Order0;
             }
             foreach (var tier in new[] { Form.P, Form.L, Form.M, Form.A })
                 if (IsTier(tier) && !_granted[(int)tier] && TierUnlocked(tier, e))
@@ -503,12 +526,19 @@ namespace Entropile.Core.Universe
             var thHeat = new PyMath.Sum();
             foreach (var th in _threads) thHeat.Add(th.Strength * (th.Leak + (th.Accel ? _p.AccelHeat : 0.0)));
             x += thHeat.Value;
+            if (_p.Beats)
+            {
+                var vs = new PyMath.Sum();
+                foreach (var th in _threads) if (th.Vent) vs.Add(th.Strength);
+                x = Math.Max(0.0, x - _p.VentCool * vs.Value);
+            }
             if (e < _uRedDwarfs)
             {
                 double ramp = Math.Min(1.0, (_uRedDwarfs - e) / _p.DuskRamp);
                 x += _p.DuskHeat * ramp * Math.Exp(-_p.RdCool * _f[(int)Form.RD]);
             }
             x *= Math.Exp(-_p.RadiatorK * _f[(int)Form.R]);
+            if (_p.Beats) x *= Math.Exp(-_p.BhK * _f[(int)Form.BH]);
             _h += (x - _h) * Math.Min(1.0, step / _p.TauH);
             if (!activeNow && _hotTimer <= 0) _h = Math.Min(_h, _scorch - 0.01);   // absence never lights the fuse
             _h = Math.Min(_h, 1.0);
@@ -537,9 +567,11 @@ namespace Entropile.Core.Universe
             double gain = (_p.LightBase + lw.Value) * (1 + _p.LightPerForm * fs.Value) * step;
             if (_setup.Ember)          // heat feeds Light, best near Haze, poor at the away clamp
                 gain *= 1 + _p.EmberGain * Math.Exp(-Math.Pow((_h - _p.EmberPeak) / _p.EmberWidth, 2));
+            if (_p.Beats) gain += _p.Hawking * _f[(int)Form.BH] * step;   // PROVISIONAL (Q3): Hawking flux
             _light += gain;
             double aging = _p.Aging * (_h >= _fever ? _p.FeverAgingMult : 1.0);
-            for (int i = 0; i < Forms.Count; i++) _f[i] *= Math.Exp(-aging * dEpoch);
+            for (int i = 0; i < Forms.Count; i++)
+                _f[i] *= Math.Exp(-aging * (_p.Beats && i == (int)Form.SN ? _p.SnAgingMult : 1.0) * dEpoch);
             double fray = Math.Exp(-PyMath.Ln2 * step / _p.ThreadHalfLife);
             foreach (var th in _threads) th.Strength *= fray;
             _threads.RemoveAll(th => th.Strength <= 0.15);
@@ -613,6 +645,7 @@ namespace Entropile.Core.Universe
                 var tiers = new List<object>();
                 foreach (var tier in x.Tiers) tiers.Add(tier.Key());
                 j["tiers"] = tiers; j["strength"] = x.Strength; j["accel"] = x.Accel; j["res"] = x.Res; j["leak"] = x.Leak;
+                j["vent"] = x.Vent;
                 th.Add(j);
             }
             o["threads"] = th;
@@ -625,6 +658,7 @@ namespace Entropile.Core.Universe
             o["t"] = _t; o["last_act"] = _lastAct; o["last_auto"] = _lastAuto; o["hot_timer"] = _hotTimer; o["max_h"] = _maxH;
             o["shaped"] = _shaped; o["was_present"] = _wasPresent; o["fever_seen"] = _feverSeen; o["knotted"] = _knotted;
             o["prev_present"] = _prevPresent; o["in_fever"] = _inFever; o["attune"] = _attune; o["max_chain"] = _maxChain;
+            o["comet_done"] = _cometDone;
             o["hand_acts"] = _handActs; o["scar_new"] = _scarNew; o["last_epoch"] = _lastEpoch;
             o["extinctions"] = new List<object>(_extinctions.ConvertAll(x => (object)x));
             var ut = new JsonObject();
@@ -639,14 +673,14 @@ namespace Entropile.Core.Universe
             var setup = UniverseSetup.FromJson(snap.Obj("setup"));
             var sim = new UniverseSim(balance, setup, player, snap.Num("t0"), dtAway ?? snap.Num("dt_away"));
             var f = snap.Obj("forms");
-            for (int i = 0; i < Forms.Count; i++) sim._f[i] = f.Num(Forms.Keys[i]);
+            for (int i = 0; i < Forms.Count; i++) sim._f[i] = f.Num(Forms.Keys[i], 0.0);
             foreach (JsonObject j in snap.Arr("threads"))
             {
                 var tiers = new List<Form>();
                 foreach (string k in j.Arr("tiers")) tiers.Add(Forms.Parse(k));
                 sim._threads.Add(new WovenThread
                 {
-                    Tiers = tiers.ToArray(), Strength = j.Num("strength"), Accel = j.Bool("accel"), Res = j.Num("res"), Leak = j.Num("leak"),
+                    Tiers = tiers.ToArray(), Strength = j.Num("strength"), Accel = j.Bool("accel"), Res = j.Num("res"), Leak = j.Num("leak"), Vent = j.Bool("vent"),
                 });
             }
             foreach (var k in snap.Arr("knots")) sim._knots.Add(Convert.ToDouble(k));
@@ -657,7 +691,7 @@ namespace Entropile.Core.Universe
             sim._lastAct = snap.Num("last_act"); sim._lastAuto = snap.Num("last_auto"); sim._hotTimer = snap.Num("hot_timer");
             sim._maxH = snap.Num("max_h"); sim._shaped = snap.Bool("shaped"); sim._wasPresent = snap.Bool("was_present");
             sim._feverSeen = snap.Bool("fever_seen"); sim._knotted = snap.Bool("knotted"); sim._prevPresent = snap.Bool("prev_present");
-            sim._inFever = snap.Bool("in_fever"); sim._attune = snap.Num("attune"); sim._maxChain = snap.Int("max_chain");
+            sim._inFever = snap.Bool("in_fever"); sim._cometDone = snap.Bool("comet_done"); sim._attune = snap.Num("attune"); sim._maxChain = snap.Int("max_chain");
             sim._handActs = snap.Int("hand_acts"); sim._scarNew = snap.Int("scar_new"); sim._lastEpoch = snap.Int("last_epoch");
             foreach (var x in snap.Arr("extinctions")) sim._extinctions.Add(Convert.ToDouble(x));
             var ut = snap.Obj("unlock_times");

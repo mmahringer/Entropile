@@ -9,6 +9,7 @@ constants.
 
 - Concept: [docs/Entropile_Concept.md](docs/Entropile_Concept.md)
 - Implementation concept (tech stack, architecture, roadmap): [docs/Implementation_Concept.md](docs/Implementation_Concept.md)
+- Implementation status (what is built, measured, provisional): [docs/Implementation_Status.md](docs/Implementation_Status.md)
 - Claude Code skills for Unity idle game development: [.claude/skills](.claude/skills)
 
 ## Building and testing

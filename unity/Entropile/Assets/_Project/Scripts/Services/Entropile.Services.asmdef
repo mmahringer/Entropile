@@ -1,0 +1,7 @@
+{
+    "name": "Entropile.Services",
+    "rootNamespace": "Entropile.Services",
+    "references": ["Entropile.Core", "Entropile.Meta"],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}

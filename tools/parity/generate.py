@@ -44,7 +44,8 @@ def build_presence(spec):
 
 def run_case(case):
     trace = {}
-    r = b.simulate(case["policy"], build_setup(case.get("setup")), presence_fn=build_presence(case.get("presence")),
+    r = b.simulate(case["policy"], build_setup(case.get("setup")), params=case.get("params"),
+                   presence_fn=build_presence(case.get("presence")),
                    dt_away=case.get("dt_away", 1.0), trace=trace)
     result = {k: r[k] for k in ("real_min", "meaning", "constants", "constants_per_h", "max_h", "new_scars",
                                 "shaped", "attune", "hand_acts", "present", "fever_seen", "size")}

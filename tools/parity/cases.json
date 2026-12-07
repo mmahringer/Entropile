@@ -259,6 +259,48 @@
       "setup": {
         "cold_dusk": true
       }
+    },
+    {
+      "name": "beats_active",
+      "policy": "active",
+      "params": {
+        "beats": true
+      }
+    },
+    {
+      "name": "beats_stop20",
+      "policy": "stop20",
+      "params": {
+        "beats": true
+      }
+    },
+    {
+      "name": "beats_knotter",
+      "policy": "knotter",
+      "setup": {
+        "minds": true,
+        "knots": true
+      },
+      "params": {
+        "beats": true
+      }
+    },
+    {
+      "name": "beats_late_checkin8",
+      "policy": "journey",
+      "setup": {
+        "preset": "LATE"
+      },
+      "presence": {
+        "checkin_once": [
+          8,
+          30
+        ]
+      },
+      "dt_away": 5.0,
+      "params": {
+        "beats": true
+      }
     }
   ],
   "_comment_journeys": "Journey cases: simulate_journey(profile, days, cosmos, seed_k) with the Q1/Q2 options, compared universe by universe with Entropile.Meta.JourneySim.",
