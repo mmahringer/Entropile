@@ -208,10 +208,11 @@ namespace Entropile.Presentation
             panel.themeStyleSheet = Resources.Load<ThemeStyleSheet>("UI/EntropileTheme");
             panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
             panel.referenceResolution = new Vector2Int(430, 932);
-            // Shrink: the whole 430 x 932 reference always fits (scale = the smaller of width/430 and height/932). On a
-            // phone that is the old fit; in a wide browser window or on a tablet the game keeps its height and the extra
-            // width is left around the phone column below (Martin's desktop browser showed the HUD and sheet blown up).
-            panel.screenMatchMode = PanelScreenMatchMode.Shrink;
+            // Expand: the panel is never smaller than the 430 x 932 reference, so the whole layout always fits (scale = the
+            // smaller of width/430 and height/932). On a phone that is the old fit; in a wide browser window or on a tablet
+            // the game keeps its height and the extra width is left around the phone column below. (Shrink, tried first,
+            // does the opposite: it cut a landscape window to 430 x ~240 points and the sheet covered the Order.)
+            panel.screenMatchMode = PanelScreenMatchMode.Expand;
             _doc = gameObject.AddComponent<UIDocument>();
             _doc.panelSettings = panel;
 
