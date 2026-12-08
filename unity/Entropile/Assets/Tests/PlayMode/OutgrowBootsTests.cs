@@ -1,6 +1,7 @@
 // Compiled only inside its test assembly with the Unity Test Framework installed (see GameBootsTests.cs).
 #if ENTROPILE_TEST_FRAMEWORK
 using System.Collections;
+using Entropile.Core.Outgrow;
 using Entropile.Presentation;
 using Entropile.Presentation.Outgrow;
 using NUnit.Framework;
@@ -30,8 +31,9 @@ namespace Entropile.Tests
 
             var sim = root.Journey.Sim;
             double fuel0 = sim.Fuel;
-            sim.Nebulae[0].Charge = 0.6;
-            sim.Ignite(sim.Nebulae[0]);
+            var gas = new Nebula { X = 200, Y = 320, Radius = 30, Charge = 0.6 };   // the sky may have no gas just now
+            sim.Nebulae.Add(gas);
+            Assert.IsNotNull(sim.Ignite(gas), "a charged cloud should ignite");
             float until = Time.realtimeSinceStartup + 3f;
             while (Time.realtimeSinceStartup < until) yield return null;
             // the intro card pauses a new journey; a saved one runs at once
