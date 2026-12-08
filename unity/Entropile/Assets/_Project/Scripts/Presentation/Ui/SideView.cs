@@ -46,6 +46,7 @@ namespace Entropile.Presentation.Ui
             Sky.NewUniverse(seed);
             _end.style.display = DisplayStyle.None;
             Root.AddToClassList("screen--shown");
+            El.Enter(Root);
         }
 
         public void Hide() => Root.RemoveFromClassList("screen--shown");

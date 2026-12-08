@@ -59,10 +59,12 @@ namespace UnityEngine.UIElements {
  public class Painter2D{ public Color strokeColor,fillColor; public float lineWidth; public void BeginPath(){} public void MoveTo(Vector2 p){} public void LineTo(Vector2 p){}
    public void Arc(Vector2 c,float r,Angle a,Angle b,ArcDirection d=ArcDirection.Clockwise){} public void Stroke(){} public void Fill(){}
    public void ClosePath(){} public void QuadraticCurveTo(Vector2 c,Vector2 p){} }
+ public interface IVisualElementScheduledItem{ IVisualElementScheduledItem StartingIn(long ms); }
+ public interface IVisualElementScheduler{ IVisualElementScheduledItem Execute(Action a); }
  public class MeshGenerationContext{ public Painter2D painter2D=>null; }
  public class VisualElement:Focusable{
    public IStyle style=>null; public PickingMode pickingMode{get;set;} public int childCount=>0; public VisualElement this[int i]=>null;
-   public Rect contentRect=>default; public Action<MeshGenerationContext> generateVisualContent{get;set;} public VisualElementStyleSheetSet styleSheets=>null;
+   public IVisualElementScheduler schedule=>null; public Rect contentRect=>default; public Action<MeshGenerationContext> generateVisualContent{get;set;} public VisualElementStyleSheetSet styleSheets=>null;
    public void Add(VisualElement c){} public void Remove(VisualElement c){} public void RemoveAt(int i){} public void Clear(){} public void AddToClassList(string c){} public void RemoveFromClassList(string c){}
    public bool ClassListContains(string c)=>false; public void EnableInClassList(string c,bool e){} public void SetEnabled(bool e){} public void MarkDirtyRepaint(){}
    public void RegisterCallback<T>(EventCallback<T> cb) where T:EventBase{} public Rect worldBound=>default; }

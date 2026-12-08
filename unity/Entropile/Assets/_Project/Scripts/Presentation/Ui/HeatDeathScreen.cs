@@ -87,6 +87,7 @@ namespace Entropile.Presentation.Ui
             _offer.text = FakeDoor ? "the whole of the law · coming soon" : OfferLabel;
             Rebuild();
             Root.AddToClassList("screen--shown");
+            El.Enter(Root);
         }
 
         public void Hide() => Root.RemoveFromClassList("screen--shown");

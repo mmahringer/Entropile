@@ -215,6 +215,7 @@ namespace Entropile.Presentation
 
             var root = _doc.rootVisualElement;
             root.styleSheets.Add(Resources.Load<StyleSheet>("UI/Entropile"));
+            root.styleSheets.Add(Resources.Load<StyleSheet>("UI/EntropileLook"));   // the visual pass: fonts, glow, glass, motion
             root.AddToClassList("root");
             ApplySafeArea(root);
 
@@ -244,6 +245,9 @@ namespace Entropile.Presentation
             _hud.Root.Add(_goals.Root);     // under the heat bar, in the HUD column
             _sheet.AddFooter(_dock.Root);
             root.Add(_sky);
+            var vignette = El.Box("vignette");   // dark corners and floor over the Sky, under everything else
+            vignette.pickingMode = PickingMode.Ignore;
+            root.Add(vignette);
             _drift = new DriftView(() => _sky.Nodes) { Touched = () => _presence.Input(Now), Guided = GuideDrift, Sway = () => _sky.Sway };
             _sideView.Sky.Look = _sky.Look;  // one look into the Sky, also inside a Brief Universe
             root.Add(_drift);               // over the Sky, under the HUD and the sheets; only the light takes a touch

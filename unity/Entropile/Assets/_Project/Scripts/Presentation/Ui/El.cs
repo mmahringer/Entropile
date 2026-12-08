@@ -35,6 +35,17 @@ namespace Entropile.Presentation.Ui
             return v;
         }
 
+        /// <summary>
+        /// The entrance of a sheet, screen or card that was just shown: one frame faded and lowered (class "enter"), then
+        /// it eases into place ("enter-anim", EntropileLook.uss). Safe to call again while it is still entering.
+        /// </summary>
+        public static void Enter(VisualElement e)
+        {
+            e.RemoveFromClassList("enter-anim");
+            e.AddToClassList("enter");
+            e.schedule.Execute(() => { e.AddToClassList("enter-anim"); e.RemoveFromClassList("enter"); }).StartingIn(30);
+        }
+
         /// <summary>A segmented control (mockups 33, 46): one option lit, tap to pick.</summary>
         public static VisualElement Segmented(string[] options, int selected, Action<int> picked)
         {
@@ -120,6 +131,7 @@ namespace Entropile.Presentation.Ui
         {
             Refresh();
             Root.AddToClassList("panel--shown");
+            El.Enter(Root);
         }
 
         public void Hide()

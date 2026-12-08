@@ -84,6 +84,7 @@ namespace Entropile.Presentation.Ui
                 _cardText.text = m.CardText ?? "";
                 _cardAside.text = m.CardAside ?? "";
                 _card.style.display = DisplayStyle.Flex;
+                El.Enter(_card);
                 CardShown = true;
             }
         }
