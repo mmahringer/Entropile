@@ -185,8 +185,17 @@ jobs:
           echo "site: $SITE"
           echo "SITE=$SITE" >> "$GITHUB_ENV"
       - uses: actions/configure-pages@v5
+      # One artifact name per attempt: "Re-run failed jobs" keeps the earlier attempt's artifacts, and
+      # deploy-pages refuses a run with two artifacts of the same name.
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ${{ env.SITE }}
+          name: github-pages-${{ github.run_attempt }}
+      # The artifact list can lag a fresh upload by a few seconds; deploy-pages then finds nothing
+      # (seen 2026-12-08). Give it a moment.
+      - name: Let the artifact list catch up
+        run: sleep 20
       - id: deploy
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
