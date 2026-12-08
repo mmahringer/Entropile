@@ -1,0 +1,634 @@
+using System;
+using System.Collections.Generic;
+using Entropile.Core.Util;
+
+namespace Entropile.Core.Outgrow
+{
+    /// <summary>
+    /// One Outgrow universe (docs/Fun_Redesign.md option B): the Order is a fuse that burns down
+    /// in ~8 minutes; the player ignites stars, sets off supernova chains, puts worlds in orbit and
+    /// seeds life, and the lives lived compound into ridiculous numbers before the Heat Death.
+    ///
+    /// Physics: stars attract each other with softened (Plummer) Newtonian gravity, so pairs become
+    /// binaries and three or more become a chaotic three-body system that slingshots and ejects
+    /// stars. Worlds orbit under a stronger "gameplay" gravity with a gentle tidal pull toward a
+    /// circular orbit; gas drifts toward stars and feeds them; comets bend around stars; shockwaves
+    /// push everything. Deterministic for a seed and a sequence of calls; presentation-free.
+    /// </summary>
+    public sealed class OutgrowSim
+    {
+        public readonly OutgrowParams P;
+        public readonly Law Law;
+        public readonly double Bonus;
+        readonly PyRandom _rng;
+        int _nextId = 1;
+
+        public readonly List<Nebula> Nebulae = new List<Nebula>();
+        public readonly List<Star> Stars = new List<Star>();
+        public readonly List<World> Worlds = new List<World>();
+        public readonly List<Comet> Comets = new List<Comet>();
+        public readonly List<Shock> Shocks = new List<Shock>();
+        public readonly List<Civ> Civs = new List<Civ>();
+        readonly List<OutgrowEvent> _events = new List<OutgrowEvent>();
+        readonly List<(double at, Star star, int chain)> _pendingNovae = new List<(double, Star, int)>();
+
+        public double T, Fuel, Light, LightRate, Burn = 1, LogLives = double.NegativeInfinity;
+        public readonly int[] Levels = new int[4];
+        public int Ignited, Novae, BestChain, WorldsMade, Minds, Merges, Ejections;
+        public bool LifeOn, Ended, LastLightShown;
+        public double EndedFor;
+        double _nebT, _cometT, _watchT;
+        bool _binarySeen, _threeSeen;
+        double _lastEject = double.NegativeInfinity;
+
+        /// <summary>The nebula a finger is holding (charging).</summary>
+        public Nebula Holding;
+
+        public OutgrowSim(OutgrowParams p, long seed, Law law = null, double bonus = 1)
+        {
+            P = p; Law = law; Bonus = bonus;
+            _rng = new PyRandom(seed);
+            Fuel = p.Fuel;
+            for (int i = 0; i < 3; i++) SpawnNebula(true);
+        }
+
+        bool Has(string id) => Law != null && Law.Id == id;
+        double Rnd(double a, double b) => a + _rng.Random() * (b - a);
+        void Emit(OutgrowEventKind k, double x, double y, double v = 0, string text = null) => _events.Add(new OutgrowEvent(k, x, y, v, text));
+
+        /// <summary>Events since the last call (presentation reads them once per frame).</summary>
+        public List<OutgrowEvent> TakeEvents()
+        {
+            var e = new List<OutgrowEvent>(_events);
+            _events.Clear();
+            return e;
+        }
+
+        // ---------------- economy ----------------
+
+        public double Cost(int i) => P.UpBase[i] * Math.Pow(P.UpGrowth[i], Levels[i]);
+        public bool Unlocked(int i) => i switch { 0 => Ignited >= 2, 1 => Ignited >= 3, 2 => Novae >= 1, _ => LifeOn };
+        public double StarMult => Math.Pow(P.Brighter, Levels[1]) * Math.Pow(P.BrighterMilestone, Levels[1] / 10) * Bonus * Burn;
+        public double ShockRadius => Math.Min(P.Width, P.Height) * P.ShockRadius * Math.Min(P.ShockMax, 1 + P.ShockPerLevel * Levels[2]) * (Has("wide") ? 1.6 : 1);
+        public double Growth => P.Growth * (1 + P.GrowthPerLevel * Levels[3]) * (Has("warm") ? 1.5 : 1) * Math.Pow(P.MindGrowth, Minds);
+        double NebMax => Math.Min(P.NebMaxCap, P.NebMax + Levels[0]);
+        double NebEvery => Math.Max(P.NebEveryMin, P.NebEvery / (1 + P.NebEveryPerLevel * Levels[0]));
+        double GStar => P.GStar * (Has("grav") ? 2 : 1);
+
+        public bool Buy(int i)
+        {
+            if (Ended || !Unlocked(i) || Light < Cost(i)) return false;
+            Light -= Cost(i);
+            Levels[i]++;
+            if (i == 0) SpawnNebula(true);
+            if (i == 1) foreach (var s in Stars) s.Pulse = 1;
+            Emit(OutgrowEventKind.Buy, P.Width / 2, P.Height / 2, Levels[i], i.ToString());
+            if (i == 1 && Levels[1] % 10 == 0) Emit(OutgrowEventKind.Milestone, P.Width / 2, P.Height / 2, Levels[1]);
+            return true;
+        }
+
+        // ---------------- creation ----------------
+
+        void SpawnNebula(bool force)
+        {
+            if (!force && (Fuel < P.LastLight || Nebulae.Count >= NebMax)) return;
+            Nebulae.Add(new Nebula
+            {
+                Id = _nextId++, X = Rnd(40, P.Width - 40), Y = Rnd(20, P.Height - 20),
+                Vx = Rnd(-6, 6), Vy = Rnd(-4, 4), Radius = Rnd(26, 36), Seed = _rng.Random() * 99, Born = T,
+            });
+        }
+
+        Star NewStar(double x, double y, double mass, double vx, double vy)
+        {
+            var s = new Star
+            {
+                Id = _nextId++, X = x, Y = y, Vx = vx, Vy = vy, Mass = mass, Pulse = 1,
+                Life = Rnd(P.StarLifeMin, P.StarLifeMax) * (Has("fast") ? 0.5 : 1) * (1 + 0.4 * (mass - 1)),
+            };
+            Stars.Add(s);
+            Ignited++;
+            return s;
+        }
+
+        /// <summary>Plummer-softened acceleration of star mass m at distance (dx, dy).</summary>
+        double PlummerA(double m, double r2, double soft) => GStar * m / Math.Pow(r2 + soft * soft, 1.5);
+
+        public Star Ignite(Nebula n)
+        {
+            if (!Nebulae.Remove(n)) return null;
+            if (Holding == n) Holding = null;
+            double mass = 1 + Math.Min(1, n.Charge);
+            Star s;
+            if (Has("twin"))
+            {
+                const double d = 36;
+                double a = PlummerA(mass, d * d, P.StarSoft) * d, v = Math.Sqrt(a * d / 2);
+                s = NewStar(n.X - d / 2, n.Y, mass, n.Vx, n.Vy - v);
+                NewStar(n.X + d / 2, n.Y, mass, n.Vx, n.Vy + v);
+            }
+            else
+            {
+                // gas clouds turn: a star born near a heavier one starts out orbiting it
+                Star anchor = null; double best = 0;
+                foreach (var o in Stars)
+                {
+                    double dx = o.X - n.X, dy = o.Y - n.Y, r2 = dx * dx + dy * dy;
+                    if (r2 > P.BirthSpinRange * P.BirthSpinRange) continue;
+                    double pull = o.Mass / (r2 + 1);
+                    if (pull > best) { best = pull; anchor = o; }
+                }
+                double vx = n.Vx * 0.5, vy = n.Vy * 0.5;
+                if (anchor != null)
+                {
+                    double dx = n.X - anchor.X, dy = n.Y - anchor.Y, r = Math.Sqrt(dx * dx + dy * dy) + 1e-9;
+                    if (r < P.BirthMinGap) { n.X = anchor.X + dx / r * P.BirthMinGap; n.Y = anchor.Y + dy / r * P.BirthMinGap; dx = n.X - anchor.X; dy = n.Y - anchor.Y; r = P.BirthMinGap; }
+                    double v = r * Math.Sqrt(PlummerA(anchor.Mass + mass, r * r, P.StarSoft)) * P.BirthSpin * Rnd(0.92, 1.08);
+                    double dir = _rng.Random() < 0.5 ? -1 : 1;
+                    double rx = -dy / r * v * dir, ry = dx / r * v * dir, share = mass / (anchor.Mass + mass);
+                    vx = anchor.Vx + rx * (1 - share); vy = anchor.Vy + ry * (1 - share);
+                    anchor.Vx -= rx * share; anchor.Vy -= ry * share;
+                }
+                s = NewStar(n.X, n.Y, mass, vx, vy);
+            }
+            Emit(OutgrowEventKind.Ignite, n.X, n.Y, mass);
+            return s;
+        }
+
+        /// <summary>A finger touches a star: a dying one goes supernova. Returns false for a young star.</summary>
+        public bool TapStar(Star s)
+        {
+            if (Ended || !Stars.Contains(s) || !s.Dying(P)) return false;
+            Nova(s, 1);
+            return true;
+        }
+
+        void Nova(Star s, int chain)
+        {
+            if (!Stars.Remove(s)) return;
+            Novae++;
+            BestChain = Math.Max(BestChain, chain);
+            double gain = P.NovaLight * StarMult * chain * chain * s.Mass;
+            Light += gain;
+            Emit(OutgrowEventKind.Nova, s.X, s.Y, chain, gain.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+            foreach (var w in Worlds) if (w.Host == s) w.Host = null;
+            double a0 = _rng.Random() * 2 * Math.PI;
+            Worlds.Add(new World
+            {
+                Id = _nextId++, X = s.X + Math.Cos(a0) * 14, Y = s.Y + Math.Sin(a0) * 14,
+                Vx = s.Vx + Math.Cos(a0) * 60, Vy = s.Vy + Math.Sin(a0) * 60, Seed = _rng.Random(),
+            });
+            WorldsMade++;
+            Shocks.Add(new Shock { X = s.X, Y = s.Y, Max = ShockRadius * (0.8 + 0.2 * s.Mass), Chain = chain });
+        }
+
+        void SeedLife(World w)
+        {
+            if (w.Life != null) return;
+            w.Life = new Civ { Name = Names.Civ(_rng), Lp = P.LifeStart, Peak = P.LifeStart };
+            Civs.Add(w.Life);
+            LifeOn = true;
+            Emit(OutgrowEventKind.Life, w.X, w.Y, Civs.Count, w.Life.Name);
+        }
+
+        // ---------------- fingers ----------------
+
+        public void Grab(Body b) { b.Held = true; if (b is World w) w.Host = null; }
+
+        public void MoveHeld(Body b, double x, double y) { if (b.Held) { b.X = Clamp(x, 0, P.Width); b.Y = Clamp(y, 0, P.Height); } }
+
+        /// <summary>Let go with the finger's velocity. A world let go next to a star snaps into orbit.</summary>
+        public void Release(Body b, double vx, double vy)
+        {
+            b.Held = false;
+            double sp = Math.Sqrt(vx * vx + vy * vy), max = b is Comet ? 700 : 520, k = sp > max ? max / sp : 1;
+            b.Vx = vx * k; b.Vy = vy * k;
+            if (b is World w)
+            {
+                Star best = null; double bd = 90;
+                foreach (var s in Stars) { double d = Dist(s, w); if (d < bd) { bd = d; best = s; } }
+                if (best != null && (bd < 70 || Math.Sqrt(Sq(w.Vx - best.Vx) + Sq(w.Vy - best.Vy)) < 260))
+                {
+                    double rc = Math.Max(26, best.Size(P) * 1.4) + 4;
+                    if (bd < rc) { w.X = best.X + (w.X - best.X) / (bd + 1e-9) * rc; w.Y = best.Y + (w.Y - best.Y) / (bd + 1e-9) * rc; }
+                    Orbit(w, best, Cross(w, best) < 0 ? -1 : 1);
+                    w.Kept = true;
+                    Emit(OutgrowEventKind.Orbit, w.X, w.Y);
+                    if (!LifeOn && Comets.Count == 0) _cometT = 1e9;
+                }
+            }
+        }
+
+        public void BeginHold(Nebula n) { if (!Ended && Nebulae.Contains(n)) { Holding = n; n.Held = true; } }
+
+        /// <summary>The finger lifts: a cloud held long enough ignites.</summary>
+        public Star EndHold()
+        {
+            var n = Holding;
+            if (n == null) return null;
+            Holding = null; n.Held = false;
+            if (n.Charge >= P.HoldIgnite) return Ignite(n);
+            n.Charge = 0;
+            return null;
+        }
+
+        public void CancelHold() { if (Holding != null) { Holding.Charge = 0; Holding.Held = false; Holding = null; } }
+
+        /// <summary>Gives a world a circular orbit around a star (dir ±1 picks the sense).</summary>
+        public void Orbit(World w, Star s, int dir = 1)
+        {
+            double dx = w.X - s.X, dy = w.Y - s.Y, r = Math.Max(20, Math.Sqrt(dx * dx + dy * dy));
+            double v = Math.Sqrt(P.GWorld * s.Mass / r);
+            w.Vx = s.Vx - dy / r * v * dir; w.Vy = s.Vy + dx / r * v * dir;
+            w.Host = s; w.LastCapture = s;
+        }
+
+        static double Sq(double x) => x * x;
+        static double Clamp(double x, double a, double b) => x < a ? a : x > b ? b : x;
+        static double Dist(Body a, Body b) => Math.Sqrt(Sq(a.X - b.X) + Sq(a.Y - b.Y));
+        static double Cross(World w, Star s) => (w.X - s.X) * (w.Vy - s.Vy) - (w.Y - s.Y) * (w.Vx - s.Vx);
+
+        // ---------------- time ----------------
+
+        /// <summary>Advances the universe by dt seconds in fixed physics steps of at most 1/120 s.</summary>
+        public void Step(double dt, double maxStep = 1.0 / 120)
+        {
+            int n = Math.Max(1, (int)Math.Ceiling(dt / maxStep - 1e-9));
+            double h = dt / n;
+            for (int i = 0; i < n; i++) Tick(h);
+        }
+
+        void Tick(double dt)
+        {
+            T += dt;
+            Burn = 1 + Math.Min(P.BurnMax, Stars.Count * P.BurnPerStar);
+            if (!Ended)
+            {
+                Fuel -= dt * (P.Fuel / P.FuelSeconds) * Burn * (Fuel < 20 ? P.LastLightRate : 1);
+                if (Fuel < P.LastLight && !LastLightShown) { LastLightShown = true; Emit(OutgrowEventKind.LastLight, P.Width / 2, P.Height / 2); }
+                if (Fuel <= 0) { Fuel = 0; Ended = true; CancelHold(); Emit(OutgrowEventKind.HeatDeath, P.Width / 2, P.Height / 2); }
+            }
+            else EndedFor += dt;
+
+            _nebT += dt;
+            if (_nebT > NebEvery) { _nebT = 0; SpawnNebula(false); }
+            if (Holding != null)
+            {
+                Holding.Charge += dt * P.HoldRate;
+                if (Holding.Charge >= P.HoldFull) { var h = Holding; Holding = null; h.Held = false; Ignite(h); }
+            }
+
+            Physics(dt);
+            Watch(dt);
+            Lives(dt);
+            Economy(dt);
+            Shockwaves(dt);
+            CometsAndFade(dt);
+        }
+
+        void Physics(double dt)
+        {
+            // stars: N-body, softened, nearly frictionless
+            int ns = Stars.Count;
+            var ax = new double[ns]; var ay = new double[ns];
+            for (int i = 0; i < ns; i++)
+                for (int j = i + 1; j < ns; j++)
+                {
+                    Star a = Stars[i], b = Stars[j];
+                    double dx = b.X - a.X, dy = b.Y - a.Y, r2 = dx * dx + dy * dy;
+                    double f = GStar / Math.Pow(r2 + P.StarSoft * P.StarSoft, 1.5);
+                    ax[i] += f * b.Mass * dx; ay[i] += f * b.Mass * dy;
+                    ax[j] -= f * a.Mass * dx; ay[j] -= f * a.Mass * dy;
+                }
+            double fr = Math.Exp(-dt * P.StarFriction);
+            for (int i = 0; i < ns; i++)
+            {
+                var s = Stars[i];
+                if (s.Held) continue;
+                s.Vx = (s.Vx + ax[i] * dt) * fr; s.Vy = (s.Vy + ay[i] * dt) * fr;
+                s.X += s.Vx * dt; s.Y += s.Vy * dt;
+                Wall(s, 16);
+            }
+            Collide();
+
+            // worlds: gameplay gravity, tidal circularization around their host, capture on a close pass
+            foreach (var w in Worlds)
+            {
+                if (w.Held) continue;
+                Pull(w, P.GWorld, P.WorldSoft, out var wx, out var wy, double.MaxValue);
+                w.Vx += wx * dt; w.Vy += wy * dt;
+                double sp = w.Speed;
+                if (sp > P.MaxWorldSpeed) { w.Vx *= P.MaxWorldSpeed / sp; w.Vy *= P.MaxWorldSpeed / sp; }
+                var h = w.Host;
+                if (h != null && Stars.Contains(h))
+                {
+                    double dx = w.X - h.X, dy = w.Y - h.Y, r = Math.Sqrt(dx * dx + dy * dy) + 1e-9, nx = dx / r, ny = dy / r;
+                    double rvx = w.Vx - h.Vx, rvy = w.Vy - h.Vy, vr = rvx * nx + rvy * ny, vt = -rvx * ny + rvy * nx;
+                    double vt0 = (vt >= 0 ? 1 : -1) * Math.Sqrt(P.GWorld * h.Mass / Math.Max(r, 24));
+                    double nvr = vr * Math.Exp(-dt * P.CircularizeRadial), nvt = vt + (vt0 - vt) * (1 - Math.Exp(-dt * P.CircularizeTangent));
+                    w.Vx = h.Vx + nvr * nx - nvt * ny; w.Vy = h.Vy + nvr * ny + nvt * nx;
+                }
+                w.X += w.Vx * dt; w.Y += w.Vy * dt;
+                Wall(w, 12);
+                foreach (var s in Stars)
+                {
+                    double d = Dist(w, s), rc = Math.Max(26, s.Size(P) * 1.8);
+                    if (d >= rc) continue;
+                    w.X = s.X + (w.X - s.X) / (d + 1e-9) * rc; w.Y = s.Y + (w.Y - s.Y) / (d + 1e-9) * rc;
+                    if (w.Host != s)
+                    {
+                        Orbit(w, s, Cross(w, s) < 0 ? -1 : 1);
+                        if (w.Life != null && w.LastCapture != s) Emit(OutgrowEventKind.Capture, w.X, w.Y);
+                    }
+                    break;
+                }
+                w.Host = HostOf(w);
+            }
+
+            // gas drifts toward nearby stars and feeds them
+            for (int i = Nebulae.Count - 1; i >= 0; i--)
+            {
+                var n = Nebulae[i];
+                if (n.Held) continue;
+                Pull(n, P.GWorld * P.GasPull, 30, out var gx, out var gy, P.GasRange);
+                double k = Math.Exp(-dt * P.GasDrag);
+                n.Vx = (n.Vx + gx * dt) * k; n.Vy = (n.Vy + gy * dt) * k;
+                n.X += n.Vx * dt; n.Y += n.Vy * dt;
+                Wall(n, 30);
+                foreach (var s in Stars)
+                    if (Dist(n, s) < s.Size(P) * 1.6)
+                    {
+                        Nebulae.RemoveAt(i);
+                        s.Mass = Math.Min(P.StarMaxMass, s.Mass + 0.2); s.Life += 4; s.Pulse = 1;
+                        Emit(OutgrowEventKind.Fed, s.X, s.Y);
+                        break;
+                    }
+            }
+
+            // comets bend around stars
+            foreach (var c in Comets)
+            {
+                if (c.Held) continue;
+                Pull(c, P.GWorld * P.CometPull, 40, out var cx, out var cy, double.MaxValue);
+                c.Vx += cx * dt; c.Vy += cy * dt;
+                double sp = c.Speed;
+                if (sp > 700) { c.Vx *= 700 / sp; c.Vy *= 700 / sp; }
+                c.X += c.Vx * dt; c.Y += c.Vy * dt;
+            }
+        }
+
+        void Pull(Body o, double g, double soft, out double ax, out double ay, double range)
+        {
+            ax = 0; ay = 0;
+            foreach (var s in Stars)
+            {
+                double dx = s.X - o.X, dy = s.Y - o.Y, r2 = dx * dx + dy * dy;
+                if (r2 > range * range) continue;
+                double r = Math.Sqrt(r2) + 1e-9, a = g * s.Mass / (r2 + soft * soft);
+                ax += a * dx / r; ay += a * dy / r;
+            }
+        }
+
+        Star HostOf(World w)
+        {
+            Star best = null; double ba = 0;
+            foreach (var s in Stars)
+            {
+                double dx = w.X - s.X, dy = w.Y - s.Y, r2 = dx * dx + dy * dy;
+                if (r2 > P.CaptureRange * P.CaptureRange) continue;
+                double ve2 = Sq(w.Vx - s.Vx) + Sq(w.Vy - s.Vy);
+                if (ve2 / 2 - P.GWorld * s.Mass / Math.Sqrt(r2 + P.WorldSoft * P.WorldSoft) >= 0) continue;
+                double a = s.Mass / (r2 + P.WorldSoft * P.WorldSoft);
+                if (a > ba) { ba = a; best = s; }
+            }
+            return best;
+        }
+
+        void Wall(Body o, double m)
+        {
+            double e = P.Restitution;
+            if (o.X < m) { o.X = m; o.Vx = Math.Abs(o.Vx) * e; }
+            if (o.X > P.Width - m) { o.X = P.Width - m; o.Vx = -Math.Abs(o.Vx) * e; }
+            if (o.Y < m) { o.Y = m; o.Vy = Math.Abs(o.Vy) * e; }
+            if (o.Y > P.Height - m) { o.Y = P.Height - m; o.Vy = -Math.Abs(o.Vy) * e; }
+        }
+
+        /// <summary>Stars that touch merge (momentum kept) unless the result would be too heavy; then they bounce.</summary>
+        void Collide()
+        {
+            for (int i = 0; i < Stars.Count; i++)
+                for (int j = i + 1; j < Stars.Count; j++)
+                {
+                    Star a = Stars[i], b = Stars[j];
+                    double rr = (a.Size(P) + b.Size(P)) * P.MergeFactor, d = Dist(a, b);
+                    if (d >= rr) continue;
+                    double m = a.Mass + b.Mass;
+                    if (m > P.StarMaxMass + 1e-9)
+                    {
+                        double nx = (b.X - a.X) / (d + 1e-9), ny = (b.Y - a.Y) / (d + 1e-9), o = (rr - d) / 2;
+                        a.X -= nx * o; a.Y -= ny * o; b.X += nx * o; b.Y += ny * o;
+                        double va = a.Vx * nx + a.Vy * ny, vb = b.Vx * nx + b.Vy * ny;
+                        if (va - vb > 0)
+                        {
+                            double vc = (va * a.Mass + vb * b.Mass) / m;
+                            a.Vx += (vc - va) * nx * 1.6; a.Vy += (vc - va) * ny * 1.6;
+                            b.Vx += (vc - vb) * nx * 1.6; b.Vy += (vc - vb) * ny * 1.6;
+                        }
+                        continue;
+                    }
+                    Star keep = a.Mass >= b.Mass ? a : b, lose = keep == a ? b : a;
+                    double frac = Math.Max(a.AgeFraction, b.AgeFraction);
+                    keep.Vx = (a.Vx * a.Mass + b.Vx * b.Mass) / m; keep.Vy = (a.Vy * a.Mass + b.Vy * b.Mass) / m;
+                    keep.X = (a.X * a.Mass + b.X * b.Mass) / m; keep.Y = (a.Y * a.Mass + b.Y * b.Mass) / m;
+                    keep.Mass = m; keep.Life = Math.Max(a.Life, b.Life) + 3; keep.Age = frac * keep.Life; keep.Pulse = 1;
+                    Stars.Remove(lose);
+                    foreach (var w in Worlds) if (w.Host == lose) w.Host = keep;
+                    Merges++;
+                    Emit(OutgrowEventKind.Merge, keep.X, keep.Y, keep.Mass);
+                    i = -1; break;
+                }
+        }
+
+        /// <summary>Notices binaries, three-body tangles and ejections, every quarter second.</summary>
+        void Watch(double dt)
+        {
+            _watchT += dt;
+            if (_watchT < 0.25) return;
+            double w = _watchT; _watchT = 0;
+            foreach (var s in Stars)
+            {
+                int near = 0; Star mate = null;
+                foreach (var o in Stars)
+                {
+                    if (o == s) continue;
+                    double d = Dist(s, o);
+                    if (d > 110) continue;
+                    near++;
+                    double e = (Sq(s.Vx - o.Vx) + Sq(s.Vy - o.Vy)) / 2 - GStar * (s.Mass + o.Mass) / Math.Sqrt(d * d + P.StarSoft * P.StarSoft);
+                    if (e < 0) mate = o;
+                }
+                s.Paired = mate != null && near == 1 ? s.Paired + w : 0;
+                s.Crowded = near >= 2 ? s.Crowded + w : Math.Max(0, s.Crowded - w * 0.5);
+                if (s.Paired > 3 && !_binarySeen) { _binarySeen = true; Emit(OutgrowEventKind.Binary, s.X, s.Y); }
+                if (s.Crowded > 3 && !_threeSeen) { _threeSeen = true; Emit(OutgrowEventKind.ThreeBody, s.X, s.Y); }
+                if (near == 0 && s.Crowded > 1 && s.Speed > P.EjectSpeed)
+                {
+                    s.Crowded = 0; Ejections++;
+                    if (T - _lastEject > P.EjectQuiet) { _lastEject = T; Emit(OutgrowEventKind.Ejected, s.X, s.Y, s.Speed); }
+                }
+            }
+        }
+
+        void Lives(double dt)
+        {
+            double g = Growth;
+            foreach (var w in Worlds)
+            {
+                var c = w.Life;
+                if (c == null) continue;
+                c.Lp += g * dt * (w.Host != null ? 1 : P.AdriftGrowth);
+                if (c.Lp > c.Peak) c.Peak = c.Lp;
+                if (!c.Mind && c.Lp > P.MindAt + P.MindStep * Minds)
+                {
+                    c.Mind = true; Minds++;
+                    Emit(OutgrowEventKind.Mind, w.X, w.Y, Minds, c.Name);
+                }
+            }
+            double l = double.NegativeInfinity;
+            foreach (var c in Civs) l = LogSum(l, c.Peak);
+            LogLives = l;
+        }
+
+        /// <summary>log10(10^a + 10^b).</summary>
+        public static double LogSum(double a, double b)
+        {
+            if (double.IsNegativeInfinity(a)) return b;
+            if (double.IsNegativeInfinity(b)) return a;
+            return Math.Max(a, b) + Math.Log10(1 + Math.Pow(10, -Math.Abs(a - b)));
+        }
+
+        void Economy(double dt)
+        {
+            double rate = 0, sm = StarMult;
+            for (int i = Stars.Count - 1; i >= 0; i--)
+            {
+                var s = Stars[i];
+                s.Age += dt * (Ended ? 6 : 1);
+                s.Pulse = Math.Max(0, s.Pulse - dt * 2);
+                int orb = 0;
+                foreach (var w in Worlds) if (w.Host == s) orb++;
+                rate += P.LightPerStar * sm * s.Mass * (1 + P.LightPerOrbit * orb);
+                if (s.Age >= s.Life)
+                {
+                    Stars.RemoveAt(i);
+                    foreach (var w in Worlds) if (w.Host == s) w.Host = null;
+                    Emit(OutgrowEventKind.StarDied, s.X, s.Y);
+                }
+            }
+            LightRate = rate;
+            Light += rate * dt;
+            for (int i = _pendingNovae.Count - 1; i >= 0; i--)
+                if (_pendingNovae[i].at <= T) { var (_, s, c) = _pendingNovae[i]; _pendingNovae.RemoveAt(i); Nova(s, c); }
+        }
+
+        void Shockwaves(double dt)
+        {
+            for (int k = Shocks.Count - 1; k >= 0; k--)
+            {
+                var sh = Shocks[k];
+                sh.R += dt * sh.Max * P.ShockSpeed;
+                double r2 = sh.R * sh.R, push = 1 + P.ShockChainPush * sh.Chain;
+                foreach (var w in Worlds) PushIfHit(sh, w, r2, P.ShockPushWorld * push);
+                foreach (var c in Comets) PushIfHit(sh, c, r2, P.ShockPushWorld * push);
+                foreach (var s in Stars) if (!sh.Hit.Contains(s) && Sq(s.X - sh.X) + Sq(s.Y - sh.Y) < r2)
+                    {
+                        PushIfHit(sh, s, r2, P.ShockPushStar * push);
+                        if (s.Age > s.Life * P.ChainAt && !_pendingNovae.Exists(q => q.star == s))
+                            _pendingNovae.Add((T + 0.09, s, sh.Chain + 1));
+                        else s.Pulse = 1;
+                    }
+                for (int i = Nebulae.Count - 1; i >= 0; i--)
+                {
+                    var n = Nebulae[i];
+                    if (Sq(n.X - sh.X) + Sq(n.Y - sh.Y) >= r2) continue;
+                    double dx = n.X - sh.X, dy = n.Y - sh.Y, r = Math.Sqrt(dx * dx + dy * dy) + 1e-9;
+                    n.Vx += dx / r * P.ShockPushGas; n.Vy += dy / r * P.ShockPushGas;
+                    Ignite(n);
+                    Light += P.ChainShockLight * StarMult * sh.Chain;
+                }
+                if (Has("dust")) foreach (var w in Worlds) if (w.Life == null && Sq(w.X - sh.X) + Sq(w.Y - sh.Y) < r2) SeedLife(w);
+                if (sh.R > sh.Max) Shocks.RemoveAt(k);
+            }
+        }
+
+        void PushIfHit(Shock sh, Body o, double r2, double k)
+        {
+            if (sh.Hit.Contains(o) || o.Held) return;
+            double dx = o.X - sh.X, dy = o.Y - sh.Y, d2 = dx * dx + dy * dy;
+            if (d2 >= r2) return;
+            sh.Hit.Add(o);
+            double r = Math.Sqrt(d2) + 1e-9, f = k * Math.Max(0, 1 - r / sh.Max);
+            o.Vx += dx / r * f; o.Vy += dy / r * f;
+        }
+
+        void CometsAndFade(double dt)
+        {
+            bool bound = false;
+            foreach (var w in Worlds) if (w.Host != null) { bound = true; break; }
+            if (bound && Fuel > P.LastLight && !Ended)
+            {
+                _cometT += dt;
+                double every = LifeOn ? P.CometEvery : P.CometFirst;
+                if (_cometT > every && Comets.Count < 2)
+                {
+                    _cometT = 0;
+                    bool left = _rng.Random() < 0.5;
+                    var c = new Comet
+                    {
+                        Id = _nextId++, X = left ? -20 : P.Width + 20, Y = Rnd(40, P.Height - 100),
+                        Vx = (left ? 1 : -1) * Rnd(40, 60), Vy = Rnd(-10, 10),
+                    };
+                    Comets.Add(c);
+                    Emit(OutgrowEventKind.CometArrives, c.X, c.Y);
+                }
+            }
+            for (int i = Comets.Count - 1; i >= 0; i--)
+            {
+                var c = Comets[i];
+                c.Tail.Add((c.X, c.Y));
+                if (c.Tail.Count > 18) c.Tail.RemoveAt(0);
+                World hit = null;
+                foreach (var w in Worlds) if (w.Life == null && Sq(w.X - c.X) + Sq(w.Y - c.Y) < 26 * 26) { hit = w; break; }
+                if (hit != null && !(c.Held && hit.Host == null)) { SeedLife(hit); Comets.RemoveAt(i); continue; }
+                if (!c.Held && (c.X < -60 || c.X > P.Width + 60 || c.Y < -60 || c.Y > P.Height + 60)) Comets.RemoveAt(i);
+            }
+            for (int i = Worlds.Count - 1; i >= 0; i--)
+            {
+                var w = Worlds[i];
+                w.Free = w.Life != null || (w.Kept && w.Host != null) ? 0 : w.Free + dt * (w.Host != null ? 0.6 : 1);
+                if (w.Free >= P.WorldFade && !w.Held) Worlds.RemoveAt(i);
+            }
+            for (int i = 0; i < Worlds.Count && Worlds.Count > P.MaxWorlds; i++)
+                if (Worlds[i].Life == null && !Worlds[i].Held) { Worlds.RemoveAt(i); i--; }
+        }
+
+        // ---------------- the end ----------------
+
+        public long Constants => Math.Max(1, (long)Math.Floor(Math.Pow(Math.Max(0, LogLives), P.ConstantsExp) / P.ConstantsDiv + BestChain));
+
+        public OutgrowResult Result()
+        {
+            var r = new OutgrowResult
+            {
+                Ignited = Ignited, Novae = Novae, BestChain = BestChain, WorldsMade = WorldsMade, Minds = Minds,
+                Merges = Merges, Ejections = Ejections, LogLives = LogLives, Constants = Constants, LawId = Law?.Id,
+            };
+            r.Civs.AddRange(Civs);
+            r.Civs.Sort((a, b) => b.Peak.CompareTo(a.Peak));
+            return r;
+        }
+
+        /// <summary>The light bonus a pile of Constants gives every later universe.</summary>
+        public static double BonusFor(OutgrowParams p, double constants) => 1 + p.ConstantsBonus * Math.Sqrt(Math.Max(0, constants));
+    }
+}
