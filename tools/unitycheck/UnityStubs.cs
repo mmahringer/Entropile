@@ -27,7 +27,7 @@ namespace UnityEngine {
  public struct Color{ public float r,g,b,a; public Color(float r,float g,float b,float a){this.r=r;this.g=g;this.b=b;this.a=a;} public static Color Lerp(Color a,Color b,float t)=>a; public static Color white=>default; }
  public class Display{} // as in Unity: a same-named type in our code is ambiguous
  public static class ColorUtility{ public static bool TryParseHtmlString(string s,out Color c){c=default;return false;} }
- public static class Mathf{ public const float PI=3.14159265f; public static float Sin(float v)=>0; public static float Cos(float v)=>0; public static int Max(int a,int b)=>a; public static float Clamp01(float v)=>v; public static int Min(int a,int b)=>a; public static float Min(float a,float b)=>a; public static float Max(float a,float b)=>a; public static float Clamp(float v,float a,float b)=>v; public static int RoundToInt(float v)=>0; }
+ public static class Mathf{ public const float PI=3.14159265f; public static float Sin(float v)=>0; public static float Cos(float v)=>0; public static int Max(int a,int b)=>a; public static float Clamp01(float v)=>v; public static int Min(int a,int b)=>a; public static float Min(float a,float b)=>a; public static float Max(float a,float b)=>a; public static float Clamp(float v,float a,float b)=>v; public static int Clamp(int v,int a,int b)=>v; public static int RoundToInt(float v)=>0; }
  public class SerializeField:Attribute{} public class MinAttribute:Attribute{public MinAttribute(float f){}}
  public enum RuntimeInitializeLoadType{AfterSceneLoad,BeforeSceneLoad}
  public class RuntimeInitializeOnLoadMethodAttribute:Attribute{public RuntimeInitializeOnLoadMethodAttribute(RuntimeInitializeLoadType t){}}

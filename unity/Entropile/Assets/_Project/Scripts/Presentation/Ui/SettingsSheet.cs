@@ -17,6 +17,8 @@ namespace Entropile.Presentation.Ui
         public Action<GameSettings> Changed;
         /// <summary>The player confirmed "erase everything": wipe the save and begin a new first Big Bang.</summary>
         public Action HardReset;
+        /// <summary>Back to the new game (Outgrow), the default since the core rebuild.</summary>
+        public Action Outgrow;
         /// <summary>How the phone's motion stands just now ("turn your phone to look around", "tap to allow motion").</summary>
         public Func<string> LookNote;
         readonly Func<GameSettings> _settings;
@@ -52,6 +54,10 @@ namespace Entropile.Presentation.Ui
             Body.Add(El.Setting("Weave by tapping nodes in turn", "tap the last one again to weave · same effect as drawing",
                 El.Switch(s.SequentialWeave, v => { s.SequentialWeave = v; Apply(s, false); })));
             Body.Add(El.Setting("Cloud save", null, El.Label("not connected yet", "setting-note")));
+
+            Body.Add(El.Label("GAME", "lab", "set-head"));
+            Body.Add(El.Setting("Outgrow the end", "the new game: physics, supernova chains, eight-minute universes",
+                El.Button("play", () => Outgrow?.Invoke(), "btn", "btn--ghost", "set-btn")));
 
             Body.Add(El.Label("DATA", "lab", "set-head"));
             Body.Add(El.Setting("Start over", "erases every universe, Invariant and record on this device",

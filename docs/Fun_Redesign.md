@@ -395,6 +395,13 @@ learn which verb fails for the price of a prototype.
 
 ---
 
+## 10. Built (Dec 2026)
+
+Martin played the prototype ("made fun"), asked for physics, then for the real game with "additional
+physics like the three-body problem". Outgrow is now the default mode of the Unity game and the
+original game is kept as "classic". What was built and measured: `docs/Implementation_Status.md`,
+section "Outgrow". The invariants changed as section 5 proposed (CLAUDE.md).
+
 ## Sources
 
 - Anthony Pecorella, *The Math of Idle Games, Part I* (Kongregate): https://gamedeveloper.com/design/the-math-of-idle-games-part-i ; Part III (prestige): https://gamedeveloper.com/design/the-math-of-idle-games-part-iii ; *Quest for Progress* (GDC Europe 2016): https://www.slideshare.net/slideshow/quest-for-progress-gdc-europe-2016/65405507

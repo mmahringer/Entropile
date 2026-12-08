@@ -15,12 +15,14 @@ namespace Entropile.Core.Outgrow
     /// circular orbit; gas drifts toward stars and feeds them; comets bend around stars; shockwaves
     /// push everything. Deterministic for a seed and a sequence of calls; presentation-free.
     /// </summary>
-    public sealed class OutgrowSim
+    public sealed partial class OutgrowSim
     {
         public readonly OutgrowParams P;
         public readonly Law Law;
         public readonly double Bonus;
-        readonly PyRandom _rng;
+        /// <summary>The seed this universe began with (a restored universe reseeds from it and its clock).</summary>
+        public readonly long Seed;
+        PyRandom _rng;
         int _nextId = 1;
 
         public readonly List<Nebula> Nebulae = new List<Nebula>();
@@ -46,7 +48,7 @@ namespace Entropile.Core.Outgrow
 
         public OutgrowSim(OutgrowParams p, long seed, Law law = null, double bonus = 1)
         {
-            P = p; Law = law; Bonus = bonus;
+            P = p; Law = law; Bonus = bonus; Seed = seed;
             _rng = new PyRandom(seed);
             Fuel = p.Fuel;
             for (int i = 0; i < 3; i++) SpawnNebula(true);

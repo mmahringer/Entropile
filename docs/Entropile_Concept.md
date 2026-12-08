@@ -2,6 +2,12 @@
 
 **An incremental where the numbers go down.**
 
+> **Dec 2026: this concept is now the "classic" mode.** The default game is **Outgrow** (`docs/Fun_Redesign.md`,
+> option B): an eight-minute universe that burns like a fuse, real star physics (binaries, three-body chaos,
+> slingshots), supernova chain reactions, worlds in orbit, life and minds, and a law picked at every Big Bang.
+> Martin approved the rebuild on 2026-12-08, including dropping Weaving-only input, Heat Scars and
+> "every Epoch counts equally" for Outgrow. This document stays the reference for the classic mode.
+
 | | |
 |---|---|
 | Genre | Incremental / idle, ambient strategy |

@@ -116,11 +116,12 @@ namespace Entropile.Presentation
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Bootstrap()
         {
-            if (FindAnyObjectByType<GameRoot>() != null) return;
-            Spawn();
+            if (FindAnyObjectByType<GameRoot>() != null || FindAnyObjectByType<Outgrow.OutgrowRoot>() != null) return;
+            if (GameMode.Classic) Spawn();
+            else Outgrow.OutgrowRoot.Spawn();
         }
 
-        static void Spawn()
+        internal static void Spawn()
         {
             var go = new GameObject("Entropile");
             DontDestroyOnLoad(go);
@@ -314,6 +315,7 @@ namespace Entropile.Presentation
             _invariants.Closed = _menu.Closed = _patterns.Closed = _observatory.Closed = _settingsSheet.Closed = Touch;
             _settingsSheet.Changed = s => { _settings = s; ApplySettings(); Save(); };
             _settingsSheet.HardReset = HardReset;
+            _settingsSheet.Outgrow = () => { Save(); GameMode.Switch(classic: false); };
             _settingsSheet.LookNote = LookNote;
             _sideSheet.Closed = _atlas.Closed = _storeSheet.Closed = _creation.Closed = Touch;
             _storeSheet.Buy = Purchase;
@@ -796,7 +798,7 @@ namespace Entropile.Presentation
             _dock.SetLit(Place.Invariants, InvariantsModel.Build(_session.Rules, _session.State).Exists(e => e.Status == InvariantStatus.Affordable));
         }
 
-        static void ApplySafeArea(VisualElement root)
+        internal static void ApplySafeArea(VisualElement root)
         {
             var sa = Screen.safeArea;
             if (Screen.height <= 0 || Screen.width <= 0) return;
