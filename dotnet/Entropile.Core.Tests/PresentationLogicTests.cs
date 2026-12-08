@@ -105,5 +105,37 @@ namespace Entropile.Core.Tests
             sim.Step();
             Assert.Empty(sim.Threads);
         }
-    }
+    
+        [Fact]
+        public void A_tap_stirs_a_tier_for_a_Light_burst_then_it_rests()
+        {
+            var human = new HumanPlayer();
+            var sim = new UniverseSim(Repo.Balance.Universe, new UniverseSetup(), human);
+            sim.Step();
+            double light = sim.Light, gain = sim.StirGain(Form.S);
+            Assert.True(gain > 0);
+            Command applied = null;
+            human.Applied = (c, ok) => { if (ok) applied = c; };
+            human.Enqueue(new Command.Stir { Tier = Form.S });
+            human.Flush(sim);                                  // answered in the same frame, not at the next step
+            Assert.Equal(light + gain, sim.Light, 9);
+            Assert.Equal(gain, ((Command.Stir)applied).Gained, 9);
+            Assert.False(sim.CanStir(Form.S));
+            Assert.Equal(0.0, sim.Stir(Form.S));               // resting
+            Assert.False(sim.CanStir(Form.L));                 // not live yet
+            while (sim.StirRest(Form.S) > 0) sim.Step();
+            Assert.True(sim.CanStir(Form.S));
+        }
+
+        [Fact]
+        public void The_stir_clock_survives_a_save()
+        {
+            var sim = new UniverseSim(Repo.Balance.Universe, new UniverseSetup(), new HumanPlayer());
+            sim.Step();
+            sim.Stir(Form.S);
+            var back = UniverseSim.Restore(Repo.Balance.Universe, sim.Snapshot(), new HumanPlayer());
+            Assert.False(back.CanStir(Form.S));
+            Assert.Equal(sim.StirRest(Form.S), back.StirRest(Form.S));
+        }
+}
 }

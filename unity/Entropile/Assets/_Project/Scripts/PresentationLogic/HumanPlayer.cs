@@ -14,6 +14,15 @@ namespace Entropile.PresentationLogic
             public override bool Apply(UniverseSim sim) => sim.Buy(Form);
         }
 
+        /// <summary>PROVISIONAL tap boost: a tap on a node stirs its tier for a burst of Light (0 while it rests).</summary>
+        public sealed class Stir : Command
+        {
+            public Form Tier;
+            /// <summary>The Light the stir released, once applied.</summary>
+            public double Gained;
+            public override bool Apply(UniverseSim sim) => (Gained = sim.Stir(Tier)) > 0;
+        }
+
         public sealed class WeaveChain : Command
         {
             public Form[] Tiers;
@@ -58,6 +67,8 @@ namespace Entropile.PresentationLogic
         readonly Queue<Command> _queue = new Queue<Command>();
         public bool Present = true;
         public readonly List<(Command cmd, bool ok)> Log = new List<(Command, bool)>();   // the command log (3.1)
+        /// <summary>Every applied command and whether it took (the Sky's feedback listens here).</summary>
+        public System.Action<Command, bool> Applied;
 
         public void Enqueue(Command c) => _queue.Enqueue(c);
         public int Pending => _queue.Count;
@@ -67,12 +78,23 @@ namespace Entropile.PresentationLogic
         public bool LooksAwayWhenFuseLit => false;
         public bool AllowsBuying(double t) => true;
 
+        /// <summary>
+        /// Applies the queued commands now, between steps, instead of at the next whole-second step: a tap
+        /// answers in the same frame. Same state as the start of the next step, so the run stays the same.
+        /// </summary>
+        public void Flush(UniverseSim sim)
+        {
+            if (sim != null && !sim.Ended && Present) Act(sim, true);
+        }
+
         public void Act(UniverseSim sim, bool buyingAllowed)
         {
             while (_queue.Count > 0)
             {
                 var c = _queue.Dequeue();
-                Log.Add((c, c.Apply(sim)));
+                bool ok = c.Apply(sim);
+                Log.Add((c, ok));
+                Applied?.Invoke(c, ok);
             }
         }
     }

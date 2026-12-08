@@ -160,6 +160,7 @@ def simulate(policy="active", setup=None, params=None, presence_fn=None, t0=0.0,
     attune, max_chain, knotted = 0.0, 2, False    # Attunement level, longest hand chain, knotted?
     prev_present = False
     hand_acts = 0
+    last_stir = {}                                # PROVISIONAL tap boost: universe second each tier was stirred
     if trace is not None:
         trace["rows"], trace["events"] = [], []
     last_epoch, in_fever = math.floor(120.0), False
@@ -302,6 +303,12 @@ def simulate(policy="active", setup=None, params=None, presence_fn=None, t0=0.0,
         buying_allowed = not (stop_min and t / 60 >= stop_min)
 
         # ---- player actions --------------------------------------------------
+        if acting and extra.get("stir"):
+            for tr in live_tiers(e):                  # PROVISIONAL: tap every rested tier (a Light burst)
+                if t - last_stir.get(tr, -1e9) >= p["stir_cooldown"]:
+                    last_stir[tr] = t
+                    light += p["stir_light"] * p["light_w"][tr] \
+                        * (1 + p["light_per_form"] * sum(F[x_] for x_ in tiers))
         if acting and buying_allowed:
             for _ in range(50):
                 best, best_val = None, 0.0
@@ -552,6 +559,11 @@ def checks(sweep=True):
     check("R8: Weaving adds >= 10 % Meaning; its C/h gain comes from quality, not speed",
           gain >= 0.10 and math.log(q_part) >= 0.8 * math.log(ch_gain),
           f"Meaning +{gain*100:.0f} %, C/h x{ch_gain:.2f}, of which quality x{q_part:.2f}")
+    tap = m["tapper"] / m["active"] - 1
+    check("Tap boost (PROVISIONAL) is feel, not power: < +5 % Meaning, weaving stays bigger",
+          0 <= tap < 0.05 and tap < gain,
+          f"tapper {m['tapper']*100:.1f} vs active {m['active']*100:.1f} % (+{tap*100:.1f} %), "
+          f"{res['tapper']['real_min']:.1f} min")
     check("Skilled weaving beats naive weaving by >= 10 % Meaning", m["active"] >= 1.1 * m["naive"],
           f"{m['active']*100:.1f} vs {m['naive']*100:.1f} %")
     sl = m["sloppy"] / m["active"]

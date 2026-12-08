@@ -31,6 +31,8 @@ namespace Entropile.Core.Bots
         public void Act(UniverseSim sim, bool buyingAllowed)
         {
             double e = sim.Epoch;
+            if (_def.Stir)
+                foreach (var tr in sim.LiveTiers()) sim.Stir(tr);   // PROVISIONAL tap boost: every rested tier
             if (buyingAllowed) BuyGreedy(sim, e);
             if (_def.Weave != null && sim.Unlocked("threads", e)) WeaveAct(sim, e);
         }

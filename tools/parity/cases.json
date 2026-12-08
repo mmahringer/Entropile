@@ -6,6 +6,10 @@
       "policy": "active"
     },
     {
+      "name": "tapper",
+      "policy": "tapper"
+    },
+    {
       "name": "checkin",
       "policy": "checkin"
     },
