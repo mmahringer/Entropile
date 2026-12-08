@@ -88,6 +88,7 @@ namespace Entropile.Presentation
         GoalsView _goals;
         // PROVISIONAL drifting light (docs/UX_Gameplay_Improvements.md, step 2)
         DriftView _drift;
+        CrossroadsView _cross;
         int _driftGuided;
         const string DriftKey = "drift_guided";
         Aims _aims = new Aims();
@@ -249,7 +250,9 @@ namespace Entropile.Presentation
             root.Add(_hud.Root);
             _hud.AttachOverlays(root);
             root.Add(_sheet.Root);
-            root.Add(_guideView.Root);      // the hint card sits over the Sky and the sheet, under every place
+            root.Add(_guideView.Root);
+            _cross = new CrossroadsView { Touched = () => _presence.Input(Now), Chose = ChooseLaw };
+            root.Add(_cross.Root);          // PROVISIONAL era crossroads: over the Sky and the sheet, under every place      // the hint card sits over the Sky and the sheet, under every place
             root.Add(_menu.Root);           // places open over the Sky; Heat Death and the return cover them
             root.Add(_patterns.Root);
             root.Add(_observatory.Root);
@@ -887,6 +890,7 @@ namespace Entropile.Presentation
                 _hudAt = now;
                 _hud.Refresh(sim, now);
                 TickGoals(sim, now, inMenu);
+                _cross.Refresh(sim, !inMenu && here && !_sideView.Shown && !_session.InFinale);
                 _sheet.Refresh(sim, _income, _session.ConstantsMult);
                 TickGuide(sim, inMenu);
             }
@@ -934,6 +938,35 @@ namespace Entropile.Presentation
             foreach (var id in _aims.Update(Aims.View(sim, wovenInFlare, knotCool)))
                 if (!_catchingUp) { _goals.AimMet(id, now); Cue("form", 0.5f); }
             _goals.Refresh(Goals.Next(sim), _aims, now);
+            _goals.SetLaws(Laws(sim));
+        }
+
+        /// <summary>The laws chosen at this universe's crossroads, by name ("blaze · the weave").</summary>
+        static string Laws(UniverseSim sim)
+        {
+            var names = new List<string>();
+            for (int i = 0; i < sim.Params.Crossroads.Count; i++)
+            {
+                int o = sim.ChosenAt(i);
+                if (o >= 0) names.Add(sim.Params.Crossroads[i].Options[o].Name);
+            }
+            return string.Join(" · ", names);
+        }
+
+        /// <summary>PROVISIONAL era crossroads: the player took a side; the Sky answers.</summary>
+        void ChooseLaw(int crossroads, int option)
+        {
+            Touch();
+            var sim = _session.Current;
+            if (sim == null || _human == null) return;
+            _human.Enqueue(new Command.ChooseLaw { Crossroads = crossroads, Option = option });
+            _human.Flush(sim);
+            if (sim.ChosenAt(crossroads) != option) return;
+            var law = sim.Params.Crossroads[crossroads].Options[option];
+            _goals.Flash("a new law · " + law.Name, Now);
+            _sky.Ripple(null, Palette.Gold, Now);
+            Cue("flare", 0.6f);
+            Haptic(HapticCues.Kind.Flare);
         }
 
         /// <summary>PROVISIONAL drifting light: dragged into a node, its tier glows (core rule: UniverseSim.Guide).</summary>

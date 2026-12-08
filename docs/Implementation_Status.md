@@ -215,6 +215,17 @@ beats on would need that margin back, for example a slightly hotter Dusk.
   `GlowLeft`), mirrored in `balance_sim.py` (policy `drifter`, parity case, check: +3.4 % Meaning,
   less than Weaving). Overlay `Ui/DriftView`, path and target in `PresentationLogic/Drift`. A new aim,
   "a guided light".
+- **Era crossroads** (PROVISIONAL, `docs/UX_Gameplay_Improvements.md` step 3): at the first stars
+  (Epoch 116), the first life (104) and the dusk (40) a card offers two laws for the rest of the
+  universe (blaze / patience, fertile worlds / the weave, burn bright / go gentle); unchosen within
+  4 Epochs, no law. Core: `UniverseSim.OpenCrossroads`, `ChooseLaw`, laws in the snapshot;
+  `balance.json` `crossroads`; `balance_sim.py` policies `law_a` / `law_b`, two parity cases. UI:
+  `Ui/CrossroadsView`; the laws are listed under the aims.
+- **Ridiculous numbers** (step 3): the Order exponent is 100 pt and bold; under it, in gold, the
+  lives lived so far as a huge rising number (10^(Meaning × universe size): ~10^93 at the end of
+  universe 1, far past the centillion in large universes), named in words up to the centillion
+  (`NumberFormatter.Huge`, `IllionName`; the Named notation setting now reaches the centillion too).
+  It pops when it reaches a new word.
 - **Return** (mockup 27): time away, universes that ran their course, Constants, best Meaning.
 - **Lifecycle**: save on pause, quit and every 30 s; catch-up on resume and at launch; Witness
   notifications planned on pause (logged in the editor, Unity Mobile Notifications on device

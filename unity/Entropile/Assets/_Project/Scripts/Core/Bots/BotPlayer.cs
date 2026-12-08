@@ -33,6 +33,11 @@ namespace Entropile.Core.Bots
             double e = sim.Epoch;
             if (_def.Stir)
                 foreach (var tr in sim.LiveTiers()) sim.Stir(tr);   // PROVISIONAL tap boost: every rested tier
+            if (_def.Law.HasValue)
+            {
+                int cr = sim.OpenCrossroads();                       // PROVISIONAL: always the same side
+                if (cr >= 0) sim.ChooseLaw(cr, _def.Law.Value);
+            }
             if (_def.Drift && sim.DriftOpen)
             {
                 Form? target = null;                                  // PROVISIONAL: the weakest live tier

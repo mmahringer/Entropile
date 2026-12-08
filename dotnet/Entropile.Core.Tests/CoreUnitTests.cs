@@ -36,7 +36,7 @@ namespace Entropile.Core.Tests
             Assert.Equal(0.07, b.Universe.LamO);
             Assert.Equal("P", b.Universe.Unlock[0].Key);
             Assert.Equal(13, b.Universe.Unlock.Count);
-            Assert.Equal(14, b.Policies.Count);
+            Assert.Equal(16, b.Policies.Count);
             Assert.True(b.Policies["drifter"].Drift);
             Assert.Equal(0.06, b.Universe.DriftBonus);
             Assert.Equal(90.0, b.Universe.DriftHold);

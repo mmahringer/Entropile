@@ -11,7 +11,7 @@ namespace Entropile.PresentationLogic
     public static class Drift
     {
         /// <summary>The Sky area the light crosses (unit coordinates of the Sky element).</summary>
-        public const double Top = 0.30, Bottom = 0.62;
+        public const double Top = 0.40, Bottom = 0.64;
         /// <summary>A release this close to a node (in points of a 430-wide reference screen) guides the light into it.</summary>
         public const double CatchRadius = 56;
 

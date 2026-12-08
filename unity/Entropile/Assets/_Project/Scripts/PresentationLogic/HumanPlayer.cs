@@ -30,6 +30,13 @@ namespace Entropile.PresentationLogic
             public override bool Apply(UniverseSim sim) => sim.Guide(Tier);
         }
 
+        /// <summary>PROVISIONAL era crossroads: takes one side; its law holds for the rest of the universe.</summary>
+        public sealed class ChooseLaw : Command
+        {
+            public int Crossroads, Option;
+            public override bool Apply(UniverseSim sim) => sim.ChooseLaw(Crossroads, Option);
+        }
+
         public sealed class WeaveChain : Command
         {
             public Form[] Tiers;

@@ -15,6 +15,7 @@ namespace Entropile.Presentation.Ui
         readonly Label _next = new Label(), _dots = new Label();
         readonly VisualElement _fill = new VisualElement(), _list = new VisualElement();
         readonly List<Label> _aimRows = new List<Label>();
+        readonly Label _laws = new Label();
         double _metUntil;
         string _metText;
         bool _open;
@@ -36,6 +37,9 @@ namespace Entropile.Presentation.Ui
             Root.Add(bar);
             _list.AddToClassList("goals-aims");
             _list.style.display = DisplayStyle.None;
+            _laws.AddToClassList("goals-laws");
+            _laws.pickingMode = PickingMode.Ignore;
+            _list.Add(_laws);
             Root.Add(_list);
             Root.RegisterCallback<PointerUpEvent>(_ => Toggle());
             foreach (var e in new VisualElement[] { row, _next, _dots, bar, _fill }) e.pickingMode = PickingMode.Ignore;
@@ -53,10 +57,20 @@ namespace Entropile.Presentation.Ui
         public void Hide() => Root.style.display = DisplayStyle.None;
 
         /// <summary>A met aim, shown in gold in place of the next beat for a few seconds.</summary>
-        public void AimMet(string id, double now)
+        public void AimMet(string id, double now) => Flash("aim met · " + (Aims.Def(id)?.Name ?? id), now);
+
+        /// <summary>A gold line in place of the next beat for a few seconds.</summary>
+        public void Flash(string text, double now)
         {
-            _metText = "aim met · " + (Aims.Def(id)?.Name ?? id);
+            _metText = text;
             _metUntil = now + 4;
+        }
+
+        /// <summary>The laws this universe runs under (era crossroads), listed under the aims; empty hides the line.</summary>
+        public void SetLaws(string laws)
+        {
+            _laws.text = string.IsNullOrEmpty(laws) ? "" : "laws · " + laws;
+            _laws.style.display = string.IsNullOrEmpty(laws) ? DisplayStyle.None : DisplayStyle.Flex;
         }
 
         public void Refresh(NextBeat next, Aims aims, double now)
