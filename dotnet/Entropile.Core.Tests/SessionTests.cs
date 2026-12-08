@@ -202,6 +202,24 @@ namespace Entropile.Core.Tests
         }
 
         [Fact]
+        public void A_deleted_save_loads_as_a_first_launch()
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "entropile-save-" + Guid.NewGuid());
+            var store = new SaveStore(dir);
+            var s = LateSession(Rules());
+            store.Save(s.ToSave(1));
+            store.Save(s.ToSave(2));         // main and backup both exist
+            Assert.True(File.Exists(store.BackupPath));
+            store.Delete();
+            Assert.False(File.Exists(store.MainPath));
+            Assert.False(File.Exists(store.BackupPath));
+            Assert.Null(store.Load(out var used));
+            Assert.Null(used);
+            store.Delete();                  // nothing left to delete: no error
+            Directory.Delete(dir, true);
+        }
+
+        [Fact]
         public void Saves_round_trip_exactly()
         {
             var s = LateSession(Rules());

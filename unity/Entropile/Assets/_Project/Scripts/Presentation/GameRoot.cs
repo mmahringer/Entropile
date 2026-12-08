@@ -69,12 +69,18 @@ namespace Entropile.Presentation
 
         int _eventsSeen;
         double _lastSave, _hudAt, _dockAt, _pausedAtUnix = double.NaN, _attendedSeconds;
-        bool _wasHaze, _wasFever, _boughtOnce, _wovenOnce, _catchingUp, _returnedThisFrame;
+        bool _wasHaze, _wasFever, _boughtOnce, _wovenOnce, _catchingUp, _returnedThisFrame, _resetting;
+        const string AttendedKey = "entropile.attended";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Bootstrap()
         {
             if (FindAnyObjectByType<GameRoot>() != null) return;
+            Spawn();
+        }
+
+        static void Spawn()
+        {
             var go = new GameObject("Entropile");
             DontDestroyOnLoad(go);
             go.AddComponent<GameRoot>();
@@ -103,7 +109,7 @@ namespace Entropile.Presentation
             _scheduler = NotificationSchedulers.Create();
             _saves = new SaveService();
             _presence = new PresenceTracker(Now);
-            _attendedSeconds = PlayerPrefs.GetFloat("entropile.attended", 0);
+            _attendedSeconds = PlayerPrefs.GetFloat(AttendedKey, 0);
 
             BuildUi();
 
@@ -217,6 +223,7 @@ namespace Entropile.Presentation
             _patterns.Note = why => _hud.Soft(why, Now);
             _invariants.Closed = _menu.Closed = _patterns.Closed = _observatory.Closed = _settingsSheet.Closed = Touch;
             _settingsSheet.Changed = s => { _settings = s; ApplySettings(); Save(); };
+            _settingsSheet.HardReset = HardReset;
             _sideSheet.Closed = _atlas.Closed = Touch;
             _sideSheet.Begin = BeginSide;
             _sideSheet.Enter = EnterSide;
@@ -352,6 +359,27 @@ namespace Entropile.Presentation
             Save();
         }
 
+        /// <summary>
+        /// Settings → Start over (confirmed): erase the save, its backup and the attended time, cancel the
+        /// planned notifications, and replace this root with a fresh one, which finds no save and begins
+        /// a new game exactly as a first launch does.
+        /// </summary>
+        void HardReset()
+        {
+            if (_resetting) return;
+            _resetting = true;                  // from here nothing may write the old universe back
+            _analytics.Track("hard_reset");
+            _scheduler.CancelAll();
+            try { _saves.Delete(); }
+            catch (Exception e) { Debug.LogException(e); }
+            PlayerPrefs.DeleteKey(AttendedKey);
+            PlayerPrefs.Save();
+            var panel = _doc.panelSettings;
+            Destroy(gameObject);
+            if (panel != null) Destroy(panel);
+            Spawn();
+        }
+
         void ApplySettings()
         {
             UiPrefs.Notation = _settings.Notation;
@@ -448,6 +476,7 @@ namespace Entropile.Presentation
 
         void Update()
         {
+            if (_resetting) return;
             double now = Now;
             double raw = Time.unscaledDeltaTime;
             if (_returnedThisFrame) raw = 0;     // Return already caught up this gap (OnApplicationPause or Start)
@@ -575,7 +604,7 @@ namespace Entropile.Presentation
 
         void OnApplicationPause(bool paused)
         {
-            if (_session == null) return;
+            if (_session == null || _resetting) return;
             if (paused)
             {
                 _pausedAtUnix = SaveService.NowUnix;
@@ -593,12 +622,12 @@ namespace Entropile.Presentation
         void OnApplicationFocus(bool focused)
         {
             // WebGL: the closest thing to a pause. Save, so a browser that drops the tab keeps the universe.
-            if (!focused && _session != null && Application.platform == RuntimePlatform.WebGLPlayer) Save();
+            if (!focused && _session != null && !_resetting && Application.platform == RuntimePlatform.WebGLPlayer) Save();
         }
 
         void OnApplicationQuit()
         {
-            if (_session == null) return;
+            if (_session == null || _resetting) return;
             Save();
             ScheduleNotifications();
         }
@@ -643,8 +672,9 @@ namespace Entropile.Presentation
 
         void Save()
         {
+            if (_resetting) return;
             _lastSave = Now;
-            PlayerPrefs.SetFloat("entropile.attended", (float)_attendedSeconds);
+            PlayerPrefs.SetFloat(AttendedKey, (float)_attendedSeconds);
             try { _saves.Save(_session.ToSave(SaveService.NowUnix)); }
             catch (Exception e) { Debug.LogException(e); }
         }

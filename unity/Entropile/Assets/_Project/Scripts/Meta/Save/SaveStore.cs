@@ -34,6 +34,14 @@ namespace Entropile.Meta.Save
             File.Move(_tmp, _path);
         }
 
+        /// <summary>Hard reset: removes the save, its backup and any half-written temp file. The next
+        /// Load returns null, as on a first launch.</summary>
+        public void Delete()
+        {
+            foreach (var p in new[] { _path, _bak, _tmp })
+                if (File.Exists(p)) File.Delete(p);
+        }
+
         /// <summary>The newest readable save, or null for a first launch.</summary>
         public SaveGame Load(out string usedPath)
         {

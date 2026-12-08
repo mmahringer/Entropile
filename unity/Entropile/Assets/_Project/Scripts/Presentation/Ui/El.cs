@@ -126,10 +126,14 @@ namespace Entropile.Presentation.Ui
         {
             if (!Shown) return;
             Root.RemoveFromClassList("panel--shown");
+            OnHidden();
             Closed?.Invoke();
         }
 
         /// <summary>Rebuilds the body from the current state; called on Show and after every command.</summary>
         public virtual void Refresh() { }
+
+        /// <summary>Called when the sheet closes, before Closed.</summary>
+        protected virtual void OnHidden() { }
     }
 }
