@@ -82,6 +82,12 @@ namespace Entropile.Presentation.Ui
             RegisterCallback<PointerUpEvent>(OnUp);
         }
 
+        /// <summary>
+        /// The guided first Thread (mockup 04): a ghost path from the first light of one tier to the first of
+        /// the next, drawn until the player weaves. Null hides it.
+        /// </summary>
+        public Form[] Ghost;
+
         public void NewUniverse(int seed) { _gesture.ClearSequence(); _layout.Reseed(seed); }
 
         /// <summary>Accessibility setting: weave by tapping nodes in turn.</summary>
@@ -160,6 +166,38 @@ namespace Entropile.Presentation.Ui
             return null;
         }
 
+        void DrawGhost(Painter2D p)
+        {
+            if (Ghost == null || Ghost.Length < 2 || _down) return;
+            var a = FirstNode(Ghost[0]);
+            var b = FirstNode(Ghost[1]);
+            if (a == null || b == null) return;
+            Vector2 pa = ToPx(a.X, a.Y), pb = ToPx(b.X, b.Y);
+            float cycle = (float)(_clock % 2.4 / 2.4);            // press, drag, release, rest
+            float u = Mathf.Clamp01((cycle - 0.15f) / 0.6f);
+            float alpha = cycle < 0.85f ? 0.85f : (1 - cycle) / 0.15f * 0.85f;
+            float rr = Mathf.Min(contentRect.width, contentRect.height) * 0.05f;
+
+            // dashed path
+            p.strokeColor = Palette.WithAlpha(Palette.Gold, 0.35f);
+            p.lineWidth = 2f;
+            const int dashes = 14;
+            for (int i = 0; i < dashes; i += 2)
+            {
+                p.BeginPath();
+                p.MoveTo(Vector2.Lerp(pa, pb, i / (float)dashes));
+                p.LineTo(Vector2.Lerp(pa, pb, (i + 1) / (float)dashes));
+                p.Stroke();
+            }
+            // rings on both ends, the finger travelling between them
+            p.strokeColor = Palette.WithAlpha(Palette.Gold, 0.5f * alpha);
+            p.BeginPath(); p.Arc(pa, rr, Angle.Degrees(0f), Angle.Degrees(360f)); p.Stroke();
+            p.BeginPath(); p.Arc(pb, rr, Angle.Degrees(0f), Angle.Degrees(360f)); p.Stroke();
+            var finger = Vector2.Lerp(pa, pb, u * u * (3 - 2 * u));
+            p.fillColor = Palette.WithAlpha(Palette.Ink, 0.55f * alpha);
+            p.BeginPath(); p.Arc(finger, rr * 0.45f, Angle.Degrees(0f), Angle.Degrees(360f)); p.Fill();
+        }
+
         void Draw(MeshGenerationContext ctx)
         {
             var p = ctx.painter2D;
@@ -207,6 +245,8 @@ namespace Entropile.Presentation.Ui
                 if (seq.Count == 1) p.LineTo(ToPx(seq[0].X + 0.004, seq[0].Y));
                 p.Stroke();
             }
+
+            DrawGhost(p);
 
             // nodes
             float r0 = Mathf.Min(w, h) * 0.018f;

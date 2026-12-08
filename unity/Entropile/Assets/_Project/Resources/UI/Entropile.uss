@@ -183,3 +183,14 @@
 .word--on { color: #f2c46d; border-color: rgba(242, 196, 109, 0.6); }
 .memory { font-size: 10px; -unity-font-style: italic; color: rgba(236, 230, 216, 0.55); width: 130px; white-space: normal; }
 .memory--hot { color: rgba(232, 137, 58, 0.8); }
+
+/* first-run guide (mockups 02-05): hint card over the Sky; touches pass through to the gesture under it */
+.hint { position: absolute; left: 34px; right: 34px; top: 372px; display: none; background-color: rgba(14, 15, 24, 0.9);
+        border-width: 1px; border-color: rgba(242, 196, 109, 0.35); border-radius: 14px; padding: 13px 16px 8px 16px; }
+.hint--shown { display: flex; }
+.hint--low { top: auto; bottom: 300px; }
+.hint-lab { font-size: 11px; letter-spacing: 2px; color: #f2c46d; margin-bottom: 5px; }
+.hint-text { font-size: 14px; color: #ece6d8; white-space: normal; }
+.hint-row { flex-direction: row; justify-content: flex-end; margin-top: 6px; }
+.hint-btn { background-color: rgba(0, 0, 0, 0); border-width: 0; color: #9a97a3; font-size: 13px; padding: 8px 10px; margin-left: 4px; }
+.hint-btn--next { color: #f2c46d; border-width: 1px; border-color: rgba(242, 196, 109, 0.5); border-radius: 16px; padding: 6px 16px; }

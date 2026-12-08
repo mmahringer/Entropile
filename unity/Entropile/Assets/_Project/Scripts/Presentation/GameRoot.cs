@@ -66,6 +66,9 @@ namespace Entropile.Presentation
         List<string> _lastLight;
         int _lastLightSaid = 99;
         GameSettings _settings = new GameSettings();
+        Onboarding _guide = new Onboarding();
+        GuideView _guideView;
+        double _guideStepAt;
 
         int _eventsSeen;
         double _lastSave, _hudAt, _dockAt, _pausedAtUnix = double.NaN, _attendedSeconds;
@@ -125,6 +128,7 @@ namespace Entropile.Presentation
             _session.FinaleEnded += OnFinaleEnded;
             _settings = GameSettings.From(_session.Settings);
             ApplySettings();
+            StartGuide(newGame: save == null);
             _analytics.Track("session_start");
         }
 
@@ -177,11 +181,13 @@ namespace Entropile.Presentation
             _invite = new LettingGoInvitation();
             _words = new TwelveWordsScreen();
             _afterlight = new AfterlightScreen();
+            _guideView = new GuideView();
             _sheet.AddFooter(_dock.Root);
             root.Add(_sky);
             root.Add(_hud.Root);
             _hud.AttachOverlays(root);
             root.Add(_sheet.Root);
+            root.Add(_guideView.Root);      // the hint card sits over the Sky and the sheet, under every place
             root.Add(_menu.Root);           // places open over the Sky; Heat Death and the return cover them
             root.Add(_patterns.Root);
             root.Add(_observatory.Root);
@@ -210,6 +216,9 @@ namespace Entropile.Presentation
             _dock.Open = Open;
             _menu.Open = Open;
             _menu.ShowCascade = _sheet.Expand;
+            _menu.ShowGuide = () => { _guide.Restart(); GuideChanged(); };
+            _guideView.Next = () => { Touch(); _guide.Next(); GuideChanged(); };
+            _guideView.Skip = () => { Touch(); _guide.Skip(); GuideChanged(); };
             _invariants.Inscribe = name => _session.Inscribe(name);
             _invariants.Queue = name => _session.Queue(name);
             _invariants.OfferTapped = _heatDeath.OfferTapped;
@@ -235,6 +244,58 @@ namespace Entropile.Presentation
         }
 
         void Touch() => _presence.Input(Now);
+
+        // ---- the first-run guide (mockups 02-05) ----------------------------------------------------
+
+        /// <summary>
+        /// The guide for this session: a new game (first launch, or a hard reset) starts it from the first
+        /// card; a loaded save goes on where it was, or not at all once done or skipped.
+        /// </summary>
+        void StartGuide(bool newGame)
+        {
+            _guide = Onboarding.From(_session.Settings, newGame);
+            _guideStepAt = Now;
+            if (newGame) GuideChanged(save: false);
+        }
+
+        /// <summary>Tests and debug tools: the guide's current step.</summary>
+        public OnboardingStep GuideStep => _guide.Step;
+
+        void GuideChanged(bool save = true)
+        {
+            _guide.WriteTo(_session.Settings);
+            _analytics.Track("onboarding_step", new Dictionary<string, object>
+            {
+                ["step"] = _guide.Step.ToString().ToLowerInvariant(),
+                ["seconds"] = Math.Round(Now - _guideStepAt, 1),
+            });
+            _guideStepAt = Now;
+            if (save) Save();
+        }
+
+        void TickGuide(UniverseSim sim, bool covered)
+        {
+            if (!_guide.Active || sim == null || _session.InFinale)
+            {
+                _guideView.Show(null, true);
+                _sky.Ghost = null;
+                return;
+            }
+            var live = sim.LiveTiers();
+            var view = new OnboardingView
+            {
+                Epoch = sim.Epoch,
+                BoughtForm = sim.FormsOf(Form.S) > 0 || sim.FormsOf(Form.P) > 0 || sim.FormsOf(Form.L) > 0,
+                PlanetsLive = live.Contains(Form.P),
+                CanWeave = sim.Unlocked("threads", sim.Epoch) && live.Count >= 2,
+                Woven = sim.Threads.Count > 0,
+                LifeLive = live.Contains(Form.L),
+            };
+            if (_guide.Update(view)) GuideChanged();
+            var card = _guide.Card;
+            _guideView.Show(card, covered || _sideView.Shown);
+            _sky.Ghost = card != null && card.Ghost && live.Count >= 2 ? new[] { live[0], live[1] } : null;
+        }
 
         // ---- the Letting Go and Afterlight ----------------------------------------------------------
 
@@ -486,6 +547,7 @@ namespace Entropile.Presentation
                 _hudAt = now;
                 _hud.Refresh(sim, now);
                 _sheet.Refresh(sim);
+                TickGuide(sim, inMenu);
             }
             if (now - _dockAt > 1.0) { _dockAt = now; RefreshDock(); }
             if (now - _lastSave > AutosaveSeconds) Save();

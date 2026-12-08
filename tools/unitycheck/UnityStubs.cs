@@ -16,7 +16,7 @@ namespace UnityEngine {
  public static class PlayerPrefs{ public static float GetFloat(string k,float d)=>d; public static void SetFloat(string k,float v){} }
  public static class Screen{ public static Rect safeArea; public static int width,height; }
  public struct Rect{ public float xMin,yMin,xMax,yMax,width,height; }
- public struct Vector2{ public float x,y; public Vector2(float x,float y){this.x=x;this.y=y;} }
+ public struct Vector2{ public float x,y; public Vector2(float x,float y){this.x=x;this.y=y;} public static Vector2 Lerp(Vector2 a,Vector2 b,float t)=>a; }
  public struct Vector3{ public float x,y,z; public static implicit operator Vector2(Vector3 v)=>new Vector2(v.x,v.y); }
  public struct Vector2Int{ public Vector2Int(int x,int y){} }
  public struct Color{ public float r,g,b,a; public Color(float r,float g,float b,float a){this.r=r;this.g=g;this.b=b;this.a=a;} public static Color Lerp(Color a,Color b,float t)=>a; }
