@@ -14,6 +14,8 @@ namespace Entropile.Presentation.Ui
     {
         public Action<Place> Open;
         public Action ShowCascade;
+        /// <summary>Shows the first-run guide again, from the first card.</summary>
+        public Action ShowGuide;
         /// <summary>Whether a place is open yet (the same rule as the dock).</summary>
         public Func<Place, bool> Available = _ => true;
         /// <summary>Clarity 0..1 of the current Cosmos.</summary>
@@ -38,6 +40,7 @@ namespace Entropile.Presentation.Ui
             AddPlace(grid, Place.SideSlot, "Side slot", "Brief Universes, Trials");
             AddPlace(grid, Place.Atlas, "Atlas", "what the side slot gave");
             AddPlace(grid, Place.Settings, "Settings", "notation, Witness, sound");
+            Tile(grid, "Guide", "the first steps again", () => { Hide(); ShowGuide?.Invoke(); });
             Body.Add(grid);
 
             if (st.Inscribed.Contains("Braid"))

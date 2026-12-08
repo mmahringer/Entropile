@@ -12,7 +12,7 @@ namespace Entropile.Presentation.Ui
         readonly Label _exp = new Label(), _era = new Label(), _light = new Label(), _meaning = new Label();
         readonly VisualElement _tension = new VisualElement(), _heatFill = new VisualElement();
         readonly Label _witness = new Label(), _soft = new Label();
-        double _witnessUntil, _softUntil;
+        double _witnessUntil, _softUntil, _flickerAt = double.NaN, _emergeAt = double.NaN;
 
         public HudView()
         {
@@ -77,6 +77,31 @@ namespace Entropile.Presentation.Ui
 
             _witness.style.opacity = now < _witnessUntil ? 1 : 0;
             _soft.style.opacity = now < _softUntil ? 1 : 0;
+        }
+
+        /// <summary>A first-time moment: the Order exponent flickers (mockup 03: paying shows in the number).</summary>
+        public void Flicker(double now) => _flickerAt = now;
+
+        /// <summary>A first-time moment: the exponent fades in out of the Big Bang's light.</summary>
+        public void Emerge(double now) => _emergeAt = now;
+
+        /// <summary>Per frame: the exponent's own animations.</summary>
+        public void Animate(double now)
+        {
+            float a = 1;
+            if (!double.IsNaN(_emergeAt))
+            {
+                double u = (now - _emergeAt) / 2.8;
+                if (u >= 1) _emergeAt = double.NaN;
+                else a *= (float)System.Math.Max(0, (u - 0.2) / 0.8);
+            }
+            if (!double.IsNaN(_flickerAt))
+            {
+                double t = now - _flickerAt;
+                if (t >= 1.2) _flickerAt = double.NaN;
+                else a *= 0.45f + 0.55f * (float)System.Math.Abs(System.Math.Cos(t * 17 + System.Math.Sin(t * 41)));
+            }
+            _exp.style.opacity = a;
         }
 
         /// <summary>The Witness speaks (already faded by the director). Never an instruction.</summary>

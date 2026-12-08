@@ -66,6 +66,12 @@ namespace Entropile.Presentation
         List<string> _lastLight;
         int _lastLightSaid = 99;
         GameSettings _settings = new GameSettings();
+        Onboarding _guide = new Onboarding();
+        GuideView _guideView;
+        FirstMoments _firsts = new FirstMoments();
+        MomentView _moments;
+        bool _newGame;
+        double _guideStepAt;
 
         int _eventsSeen;
         double _lastSave, _hudAt, _dockAt, _pausedAtUnix = double.NaN, _attendedSeconds;
@@ -131,6 +137,9 @@ namespace Entropile.Presentation
             _session.FinaleEnded += OnFinaleEnded;
             _settings = GameSettings.From(_session.Settings);
             ApplySettings();
+            StartGuide(newGame: save == null);
+            _firsts = FirstMoments.From(_session.Settings);
+            _newGame = save == null;
             _analytics.Track("session_start");
         }
 
@@ -139,6 +148,7 @@ namespace Entropile.Presentation
             if (_session.InFinale) ResumeFinale();
             if (!double.IsNaN(_pausedAtUnix)) Return(SaveService.NowUnix - _pausedAtUnix);
             _sky.NewUniverse(_session.State.Universes.Count + 1);
+            if (_newGame) First("big_bang");
         }
 
         IUniversePlayer NewHuman()
@@ -183,11 +193,14 @@ namespace Entropile.Presentation
             _invite = new LettingGoInvitation();
             _words = new TwelveWordsScreen();
             _afterlight = new AfterlightScreen();
+            _guideView = new GuideView();
+            _moments = new MomentView();
             _sheet.AddFooter(_dock.Root);
             root.Add(_sky);
             root.Add(_hud.Root);
             _hud.AttachOverlays(root);
             root.Add(_sheet.Root);
+            root.Add(_guideView.Root);      // the hint card sits over the Sky and the sheet, under every place
             root.Add(_menu.Root);           // places open over the Sky; Heat Death and the return cover them
             root.Add(_patterns.Root);
             root.Add(_observatory.Root);
@@ -201,12 +214,13 @@ namespace Entropile.Presentation
             root.Add(_invite.Root);
             root.Add(_words.Root);
             root.Add(_afterlight.Root);
+            root.Add(_moments.Root);        // first-time moments wash over everything, and never take a touch
 
             _sky.Touched = () => _presence.Input(Now);
-            _sky.Commanded = cmd => { _human?.Enqueue(cmd); if (cmd is Command.WeaveChain && !_wovenOnce) { _wovenOnce = true; Say("first_thread"); } };
+            _sky.Commanded = cmd => { _human?.Enqueue(cmd); if (cmd is Command.WeaveChain && !_wovenOnce) { _wovenOnce = true; Say("first_thread"); } if (cmd is Command.WeaveChain) First("first_thread"); };
             _sky.Inspected = tier => _sheet.Focus(tier);
             _sky.Declined = why => _hud.Soft(why, Now);
-            _sheet.Buy = f => { _presence.Input(Now); _human?.Enqueue(new Command.BuyForm { Form = f }); if (!_boughtOnce) { _boughtOnce = true; Say("first_form"); } };
+            _sheet.Buy = f => { _presence.Input(Now); _human?.Enqueue(new Command.BuyForm { Form = f }); if (!_boughtOnce) { _boughtOnce = true; Say("first_form"); } First("first_form"); };
             _heatDeath.Inscribe = name => _session.Inscribe(name);
             _heatDeath.Queue = name => _session.Queue(name);
             _heatDeath.OfferTapped = () => _store.Purchase("unlock.full", _ => _analytics.Track("offer_tapped"));
@@ -216,6 +230,9 @@ namespace Entropile.Presentation
             _dock.Open = Open;
             _menu.Open = Open;
             _menu.ShowCascade = _sheet.Expand;
+            _menu.ShowGuide = () => { _guide.Restart(); GuideChanged(); };
+            _guideView.Next = () => { Touch(); _guide.Next(); GuideChanged(); };
+            _guideView.Skip = () => { Touch(); _guide.Skip(); GuideChanged(); };
             _invariants.Inscribe = name => _session.Inscribe(name);
             _invariants.Queue = name => _session.Queue(name);
             _invariants.OfferTapped = _heatDeath.OfferTapped;
@@ -242,6 +259,77 @@ namespace Entropile.Presentation
         }
 
         void Touch() => _presence.Input(Now);
+
+        // ---- first-time moments (mockups 02-19) -----------------------------------------------------
+
+        /// <summary>The first time something happens in the whole journey, it is shown, once.</summary>
+        void First(string id)
+        {
+            if (_catchingUp || _firsts == null) return;      // what happened while away is told by the return
+            var m = _firsts.Trigger(id);
+            if (m == null) return;
+            _firsts.WriteTo(_session.Settings);
+            double now = Now;
+            _moments.Play(m, now);
+            var tone = MomentView.ToneColor(m.Tone);
+            if (m.RippleCenter) _sky.Ripple(null, tone, now);
+            if (m.Ripple != null) _sky.Ripple(m.Ripple, tone, now);
+            if (m.Flicker) _hud.Flicker(now);
+            if (m.Emerge) _hud.Emerge(now);
+            if (m.ThreadsGlow) _sky.GlowThreads(now);
+        }
+
+        // ---- the first-run guide (mockups 02-05) ----------------------------------------------------
+
+        /// <summary>
+        /// The guide for this session: a new game (first launch, or a hard reset) starts it from the first
+        /// card; a loaded save goes on where it was, or not at all once done or skipped.
+        /// </summary>
+        void StartGuide(bool newGame)
+        {
+            _guide = Onboarding.From(_session.Settings, newGame);
+            _guideStepAt = Now;
+            if (newGame) GuideChanged(save: false);
+        }
+
+        /// <summary>Tests and debug tools: the guide's current step.</summary>
+        public OnboardingStep GuideStep => _guide.Step;
+
+        void GuideChanged(bool save = true)
+        {
+            _guide.WriteTo(_session.Settings);
+            _analytics.Track("onboarding_step", new Dictionary<string, object>
+            {
+                ["step"] = _guide.Step.ToString().ToLowerInvariant(),
+                ["seconds"] = Math.Round(Now - _guideStepAt, 1),
+            });
+            _guideStepAt = Now;
+            if (save) Save();
+        }
+
+        void TickGuide(UniverseSim sim, bool covered)
+        {
+            if (!_guide.Active || sim == null || _session.InFinale)
+            {
+                _guideView.Show(null, true);
+                _sky.Ghost = null;
+                return;
+            }
+            var live = sim.LiveTiers();
+            var view = new OnboardingView
+            {
+                Epoch = sim.Epoch,
+                BoughtForm = sim.FormsOf(Form.S) > 0 || sim.FormsOf(Form.P) > 0 || sim.FormsOf(Form.L) > 0,
+                PlanetsLive = live.Contains(Form.P),
+                CanWeave = sim.Unlocked("threads", sim.Epoch) && live.Count >= 2,
+                Woven = sim.Threads.Count > 0,
+                LifeLive = live.Contains(Form.L),
+            };
+            if (_guide.Update(view)) GuideChanged();
+            var card = _guide.Card;
+            _guideView.Show(card, covered || _sideView.Shown);
+            _sky.Ghost = card != null && card.Ghost && live.Count >= 2 ? new[] { live[0], live[1] } : null;
+        }
 
         // ---- the Letting Go and Afterlight ----------------------------------------------------------
 
@@ -515,7 +603,10 @@ namespace Entropile.Presentation
                 _hudAt = now;
                 _hud.Refresh(sim, now);
                 _sheet.Refresh(sim);
+                TickGuide(sim, inMenu);
             }
+            _hud.Animate(now);
+            _moments.Tick(now);
             if (now - _dockAt > 1.0) { _dockAt = now; RefreshDock(); }
             if (now - _lastSave > AutosaveSeconds) Save();
         }
@@ -525,10 +616,11 @@ namespace Entropile.Presentation
             for (; _eventsSeen < sim.Events.Count; _eventsSeen++)
             {
                 var ev = sim.Events[_eventsSeen];
-                if (ev.Kind != "heat_death") Say(ev.Kind, inMenu);
+                if (ev.Kind != "heat_death") { Say(ev.Kind, inMenu); First(ev.Kind); }
             }
+            if (sim.FlareOpen && sim.Threads.Count > 0 && !inMenu) First("flare");
             bool haze = sim.Heat >= sim.HazeLine, fever = sim.Heat >= sim.FeverLine;
-            if (haze && !_wasHaze) Say("haze", inMenu);
+            if (haze && !_wasHaze) { Say("haze", inMenu); First("haze"); }
             if (fever && !_wasFever) Say("fever_enter", inMenu);
             _wasHaze = haze;
             _wasFever = fever;
@@ -573,6 +665,7 @@ namespace Entropile.Presentation
                 _analytics.OfferShown(_attendedSeconds / 60, _session.Clock / 86400, 0);
             }
             Say("heat_death");
+            First("heat_death");
             CloseAll();
             if (_sideView.Shown) LeaveSide();
             _heatDeath.Show(_session, rec, epitaph, offer, lettingGo);
@@ -596,6 +689,7 @@ namespace Entropile.Presentation
             _sky.NewUniverse(_session.State.Universes.Count + 1);
             _wasHaze = _wasFever = false;
             if (_session.Current.Setup.Scars > 0) Say("scar_carried");
+            First("second_big_bang");
             _analytics.Track("big_bang");
             Save();
         }

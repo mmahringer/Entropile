@@ -82,6 +82,22 @@ namespace Entropile.Presentation.Ui
             RegisterCallback<PointerUpEvent>(OnUp);
         }
 
+        /// <summary>
+        /// The guided first Thread (mockup 04): a ghost path from the first light of one tier to the first of
+        /// the next, drawn until the player weaves. Null hides it.
+        /// </summary>
+        public Form[] Ghost;
+
+        readonly List<(Form? tier, Color color, double at)> _ripples = new List<(Form?, Color, double)>();
+        double _glowAt = double.NaN;
+        const double RippleSeconds = 2.4, GlowSeconds = 2.5;
+
+        /// <summary>A first-time moment: rings spread from the first light of a tier, or from the middle (null).</summary>
+        public void Ripple(Form? tier, Color color, double now) => _ripples.Add((tier, color, now));
+
+        /// <summary>A first-time moment: the Threads brighten and settle.</summary>
+        public void GlowThreads(double now) => _glowAt = now;
+
         public void NewUniverse(int seed) { _gesture.ClearSequence(); _layout.Reseed(seed); }
 
         /// <summary>Accessibility setting: weave by tapping nodes in turn.</summary>
@@ -160,6 +176,74 @@ namespace Entropile.Presentation.Ui
             return null;
         }
 
+        float Glow()
+        {
+            if (double.IsNaN(_glowAt)) return 0;
+            double u = (_clock - _glowAt) / GlowSeconds;
+            if (u >= 1 || u < 0) { _glowAt = double.NaN; return 0; }
+            return (float)(u < 0.15 ? u / 0.15 : System.Math.Pow(1 - (u - 0.15) / 0.85, 2));
+        }
+
+        void DrawRipples(Painter2D p)
+        {
+            float rmax = Mathf.Max(contentRect.width, contentRect.height) * 0.5f;
+            for (int i = _ripples.Count - 1; i >= 0; i--)
+            {
+                var (tier, color, at) = _ripples[i];
+                double u = (_clock - at) / RippleSeconds;
+                if (u >= 1 || u < 0) { _ripples.RemoveAt(i); continue; }
+                Vector2 c;
+                if (tier == null) c = new Vector2(contentRect.width * 0.5f, contentRect.height * 0.3f);
+                else
+                {
+                    var n = FirstNode(tier.Value);
+                    if (n == null) continue;               // the tier's first light has not appeared yet
+                    c = ToPx(n.X, n.Y);
+                }
+                for (int k = 0; k < 3; k++)                // three rings, one after the other
+                {
+                    float uk = (float)u * 1.4f - k * 0.2f;
+                    if (uk <= 0 || uk >= 1) continue;
+                    float ease = 1 - (1 - uk) * (1 - uk);
+                    p.strokeColor = Palette.WithAlpha(color, 0.7f * (1 - uk));
+                    p.lineWidth = 2.5f * (1 - uk) + 0.5f;
+                    p.BeginPath(); p.Arc(c, 6f + ease * rmax * (tier == null ? 1f : 0.35f), Angle.Degrees(0f), Angle.Degrees(360f)); p.Stroke();
+                }
+            }
+        }
+
+        void DrawGhost(Painter2D p)
+        {
+            if (Ghost == null || Ghost.Length < 2 || _down) return;
+            var a = FirstNode(Ghost[0]);
+            var b = FirstNode(Ghost[1]);
+            if (a == null || b == null) return;
+            Vector2 pa = ToPx(a.X, a.Y), pb = ToPx(b.X, b.Y);
+            float cycle = (float)(_clock % 2.4 / 2.4);            // press, drag, release, rest
+            float u = Mathf.Clamp01((cycle - 0.15f) / 0.6f);
+            float alpha = cycle < 0.85f ? 0.85f : (1 - cycle) / 0.15f * 0.85f;
+            float rr = Mathf.Min(contentRect.width, contentRect.height) * 0.05f;
+
+            // dashed path
+            p.strokeColor = Palette.WithAlpha(Palette.Gold, 0.35f);
+            p.lineWidth = 2f;
+            const int dashes = 14;
+            for (int i = 0; i < dashes; i += 2)
+            {
+                p.BeginPath();
+                p.MoveTo(Vector2.Lerp(pa, pb, i / (float)dashes));
+                p.LineTo(Vector2.Lerp(pa, pb, (i + 1) / (float)dashes));
+                p.Stroke();
+            }
+            // rings on both ends, the finger travelling between them
+            p.strokeColor = Palette.WithAlpha(Palette.Gold, 0.5f * alpha);
+            p.BeginPath(); p.Arc(pa, rr, Angle.Degrees(0f), Angle.Degrees(360f)); p.Stroke();
+            p.BeginPath(); p.Arc(pb, rr, Angle.Degrees(0f), Angle.Degrees(360f)); p.Stroke();
+            var finger = Vector2.Lerp(pa, pb, u * u * (3 - 2 * u));
+            p.fillColor = Palette.WithAlpha(Palette.Ink, 0.55f * alpha);
+            p.BeginPath(); p.Arc(finger, rr * 0.45f, Angle.Degrees(0f), Angle.Degrees(360f)); p.Fill();
+        }
+
         void Draw(MeshGenerationContext ctx)
         {
             var p = ctx.painter2D;
@@ -176,6 +260,12 @@ namespace Entropile.Presentation.Ui
                 var th = _sim.Threads[i];
                 p.strokeColor = th.Accel ? Palette.WithAlpha(Palette.Amber, 0.8f) : Palette.WithAlpha(Palette.Gold, 0.55f + 0.3f * (float)System.Math.Min(1, th.Strength));
                 p.lineWidth = 1.5f + (float)System.Math.Min(3, th.Strength);
+                float glow = Glow();
+                if (glow > 0)
+                {
+                    p.strokeColor = Color.Lerp(p.strokeColor, Palette.Ink, glow * 0.6f);
+                    p.lineWidth += 4f * glow;
+                }
                 p.BeginPath();
                 p.MoveTo(ToPx(line[0].x, line[0].y));
                 for (int k = 1; k < line.Count; k++) p.LineTo(ToPx(line[k].x, line[k].y));
@@ -207,6 +297,9 @@ namespace Entropile.Presentation.Ui
                 if (seq.Count == 1) p.LineTo(ToPx(seq[0].X + 0.004, seq[0].Y));
                 p.Stroke();
             }
+
+            DrawGhost(p);
+            DrawRipples(p);
 
             // nodes
             float r0 = Mathf.Min(w, h) * 0.018f;
