@@ -617,14 +617,15 @@ namespace Entropile.Presentation
         /// <summary>
         /// Settings → Start over (confirmed): erase the save, its backup and the attended time, cancel the
         /// planned notifications, and replace this root with a fresh one, which finds no save and begins
-        /// a new game exactly as a first launch does.
+        /// a new game exactly as a first launch does. Public for the PlayMode test.
         /// </summary>
-        void HardReset()
+        public void HardReset()
         {
             if (_resetting) return;
             _resetting = true;                  // from here nothing may write the old universe back
-            _analytics.Track("hard_reset");
-            _scheduler.CancelAll();
+            // no analytics event: Track throws on names outside the event schema, which stopped the reset cold
+            try { _scheduler.CancelAll(); }
+            catch (Exception e) { Debug.LogException(e); }
             try { _saves.Delete(); }
             catch (Exception e) { Debug.LogException(e); }
             PlayerPrefs.DeleteKey(AttendedKey);
