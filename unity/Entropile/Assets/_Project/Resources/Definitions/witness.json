@@ -26,7 +26,9 @@
     {"id": "dusk", "trigger": "unlock:reddwarfs", "text": "the small red stars will outlast all of this.", "source": "starter", "priority": 6},
     {"id": "fever", "trigger": "fever_enter", "text": "too much, too fast. the edges are blurring.", "source": "starter", "priority": 8, "hint": true},
     {"id": "fuse", "trigger": "fuse_lit", "text": "something is about to give.", "source": "starter", "priority": 9, "hint": true},
-    {"id": "heat_death", "trigger": "heat_death", "text": "and then it was quiet, and it was enough.", "source": "starter", "priority": 10}
+    {"id": "heat_death", "trigger": "heat_death", "text": "and then it was quiet, and it was enough.", "source": "starter", "priority": 10},
+    {"id": "braid_kept", "trigger": "braid", "text": "you wrote that. i kept it.", "source": "mockup", "priority": 10},
+    {"id": "cosmos_on_sky", "trigger": "cosmos_on_sky", "text": "i can see further now. there were so many.", "source": "mockup", "priority": 10}
   ],
   "epitaph": {
     "open": ["here lay a universe of {constants}.", "this was a universe of {constants}.", "it was made of {constants}."],

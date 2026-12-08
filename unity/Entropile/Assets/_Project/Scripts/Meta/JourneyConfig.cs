@@ -53,6 +53,12 @@ namespace Entropile.Meta
         public int[] BriefWeekdays;
         public double UnshapedWeight, ShapeRef, SizePerInvariant, CosmosC, CosmosC2, InstallT;
         public double AfterlightCapMult, AfterlightLineShift, AfterlightCostMult;
+        /// <summary>
+        /// PROVISIONAL (not in the concept, not simulated): the first law's effect. Every universe after the
+        /// Letting Go begins with this share of the ending's score as Meaning already made, like Conservation
+        /// of Memory but carried from the final universe: the memory that became the new voice.
+        /// </summary>
+        public double FirstLawCarry = 0.05;
         public bool AfterlightEmber;
         public TuningSteps TuningSteps;
         public InscribeRule Inscribe;

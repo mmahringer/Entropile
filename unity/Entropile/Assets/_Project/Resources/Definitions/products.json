@@ -1,11 +1,15 @@
 {
-  "_comment": "Store catalog (implementation concept 8.1). Game code asks Entitlements.Has(contentId), never about products. never_sold lists content-id prefixes no product may grant (concept 9); a unit test enforces it.",
+  "_comment": "Store catalog (implementation concept 8.1). Game code asks Entitlements.Has(contentId), never about products. never_sold lists content-id prefixes no product may grant (concept 9); a unit test enforces it. name/line are what the Store screen (mockup 47) shows; never_sold_text is its never-sold list.",
   "never_sold": ["decay.", "scar.", "extinction.", "offline.", "clarity.", "time.", "constants."],
+  "never_sold_text": ["Stopping decay", "healing Scars", "protection from Extinction", "faster offline time", "Clarity"],
   "products": [
-    {"id": "long_dark", "type": "non_consumable", "price_eur": 6.99,
+    {"id": "long_dark", "type": "non_consumable", "price_eur": 6.99, "name": "The Long Dark", "line": "the whole journey, through the Letting Go",
      "grants": ["invariant.after_emergence", "feature.braid", "feature.observatory_history", "feature.letting_go"]},
-    {"id": "cosmos_ember", "type": "non_consumable", "price_eur": 3.99, "grants": ["cosmos.ember"], "post_launch": true},
-    {"id": "supporter", "type": "non_consumable", "price_eur": 4.99, "grants": ["cosmetic.supporter", "credits.supporter_line"]},
-    {"id": "season_first_light", "type": "non_consumable", "price_eur": 2.99, "grants": ["cosmetic.palette.first_light", "cosmetic.nodes.first_light", "cosmetic.soundscape.first_light"]}
+    {"id": "cosmos_ember", "type": "non_consumable", "price_eur": 3.99, "name": "Ember · Cosmos II", "line": "Afterlight: new rules, a new voice, its own end",
+     "grants": ["cosmos.ember"], "post_launch": true},
+    {"id": "season_first_light", "type": "non_consumable", "price_eur": 2.99, "name": "First Light", "line": "palettes, node styles, a soundscape",
+     "grants": ["cosmetic.palette.first_light", "cosmetic.nodes.first_light", "cosmetic.soundscape.first_light"]},
+    {"id": "supporter", "type": "non_consumable", "price_eur": 4.99, "name": "Supporter Pack", "line": "cosmetics, and a Witness line in the credits",
+     "grants": ["cosmetic.supporter", "credits.supporter_line"]}
   ]
 }

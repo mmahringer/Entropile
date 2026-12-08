@@ -96,11 +96,24 @@ beats on would need that margin back, for example a slightly hotter Dusk.
   the Witness line (faded by Clarity).
 - **Cascade sheet** (mockup 08): share per tier and the Forms to buy; collapses to the grab handle.
 - **Heat Death / Big Bang** (mockups 17, 22): epitaph, Meaning and Constants, Invariants to
-  inscribe, the unlock offer as a fake door (taps are counted, nothing is sold), Big Bang.
+  inscribe, the unlock offer, Big Bang. While Unity IAP is not in, the offer is a free **test
+  purchase** (`StubStore`, PROVISIONAL; `GameRoot.StubPurchases = false` brings back the closed
+  test's fake door, where taps are only counted).
 - **Dock and menu** (mockups 06, 45): a dock under the Cascade sheet (Invariants, Patterns,
   Observatory, Side slot, Menu; entries appear as the journey opens them) and the menu sheet with
   every place as a tile, and Clarity once the Braid has named it. The Big Rip is left out of the
   menu until its rule exists (Q4).
+- **Store** (mockup 47): every product of `Definitions/products.json` with its name, line and price
+  or OWNED, restore purchases, and the never-sold list. All game code asks `Entitlements` for
+  content ids; owned products are kept outside the save (PlayerPrefs), as a real store keeps them.
+- **The Braid reveal** (mockup 39): once the Braid is inscribed (on the Big Bang screen, the
+  Invariants view or queued while away) a full screen "The Many": one strand per past universe in
+  the colour of how it ended, the player's first epitaph quoted verbatim, the Witness's "you wrote
+  that. i kept it.", and Clarity with its label "how well it remembers you" (also in the menu).
+  Once per game (`PresentationLogic/Revelations`).
+- **The Cosmos on the Sky** (mockup 40): from 40 % Clarity a second, slow exponent above the
+  universe's own ("Cosmos 10^72 · CLARITY 40 %"), and the Witness says "i can see further now.
+  there were so many." once. The voice otherwise changes only through its Clarity fading.
 - **Invariants** (mockups 31, 32): the constellation (gold inscribed, outlined affordable, faint
   ahead, dimmed beyond the free tier), and a sheet per Invariant with both costs of inscribing
   (tuning steps before → after, universe size before → after). An Invariant the budget does not
@@ -139,6 +152,17 @@ beats on would need that margin back, for example a slightly hotter Dusk.
   up to 12 words picked from the player's own epitaphs. The ending's score (the final universe's
   Meaning) is shown with them. Logic in `GameSession` (BeginLettingGo, the finale path in Play and
   CatchUp) and `PresentationLogic/FinaleText`.
+- **Cosmos II gate** (concept 9: a €3.99 expansion, product `cosmos_ember`, content
+  `cosmos.ember`): after the twelve words the Afterlight screen begins Ember if it is owned, or
+  offers it. PROVISIONAL (the concept has no rule for an ending without it): the player may
+  instead **stay in Cosmos I at rest**; the first law is kept, nothing resets, universes go on and
+  the Letting Go is not offered again. Every later Big Bang screen then has "afterlight · cosmos II"
+  (`GameSession.RestAfterLettingGo`, `AfterlightReady`).
+- **The first law** (PROVISIONAL effect, the concept names it but gives it none): every universe
+  after the Letting Go begins with 5 % of the ending's score (the final universe's Meaning) as
+  Meaning already made, like Conservation of Memory but carried from the ending
+  (`JourneyConfig.FirstLawCarry`, not simulated in `balance_sim.py`; it adds on top of
+  Conservation of Memory). Shown on the Afterlight screen and in the Invariants view.
 - **Afterlight** (mockup 44): Cosmos II *Ember* begins with a Big Bang. Budget, Scars, size and the
   Cosmos track start over; inscribed Invariants become Echoes (half price, marked in the Invariants
   view); the twelve words are kept as the first law (shown in the Invariants view) and are the new
@@ -158,9 +182,8 @@ exists in the core), and the Afterlight/Letting Go screens.
 
 - Art pass on the Sky (URP, particles, bloom), sharing a past universe as an image
 - Audio and haptics; cinematics; share images
-- The Braid reveal and the Cosmos on the Sky (mockups 39–40); Afterlight's ~60-line new voice;
-  Cosmos II as a paid expansion (the game opens it for everyone while the store is a fake door);
-  the first law has a name but no effect (the concept gives none); what follows Cosmos II's own end
+- Afterlight's ~60-line new voice; what follows Cosmos II's own end; real purchases (Unity IAP,
+  receipts, refunds), cosmetics that do something
 - Real epitaph fragments (150+) and Witness lines (~30): the starter set is marked `source: starter`
 - Unity Mobile Notifications, Unity IAP and UGS packages (code paths exist behind defines or interfaces)
 

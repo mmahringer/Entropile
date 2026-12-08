@@ -337,7 +337,7 @@ namespace Entropile.Core.Tests
         }
             // ---- the Letting Go and Afterlight -----------------------------------------------------------
 
-        static GameSession FinaleSession()
+        internal static GameSession FinaleSession()
         {
             var rules = Rules();
             var st = new JourneyState { Paid = true, OfferOk = true, Budget = 50000, Scars = 1 };

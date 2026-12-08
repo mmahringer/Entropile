@@ -12,12 +12,22 @@ namespace Entropile.Presentation.Ui
         readonly Label _exp = new Label(), _era = new Label(), _light = new Label(), _meaning = new Label();
         readonly VisualElement _tension = new VisualElement(), _heatFill = new VisualElement();
         readonly Label _witness = new Label(), _soft = new Label();
+        readonly VisualElement _cosmosRow = new VisualElement();
+        readonly Label _cosmos = new Label(), _clarity = new Label();
         double _witnessUntil, _softUntil, _flickerAt = double.NaN, _emergeAt = double.NaN;
 
         public HudView()
         {
             Root.AddToClassList("hud");
             Root.pickingMode = PickingMode.Ignore;
+            _cosmosRow.AddToClassList("hud-cosmos");
+            _cosmos.AddToClassList("hud-cosmos-exp");
+            _clarity.AddToClassList("hud-cosmos-clarity");
+            _cosmosRow.Add(_cosmos);
+            _cosmosRow.Add(_clarity);
+            _cosmosRow.pickingMode = PickingMode.Ignore;
+            _cosmosRow.style.display = DisplayStyle.None;
+            Root.Add(_cosmosRow);
             _exp.AddToClassList("exp");
             _era.AddToClassList("era");
             Root.Add(_exp);
@@ -36,7 +46,7 @@ namespace Entropile.Presentation.Ui
             Root.Add(bar);
             _witness.AddToClassList("witness");
             _soft.AddToClassList("soft");
-            foreach (var e in new VisualElement[] { _exp, _era, _light, _meaning, _witness, _soft }) e.pickingMode = PickingMode.Ignore;
+            foreach (var e in new VisualElement[] { _cosmos, _clarity, _exp, _era, _light, _meaning, _witness, _soft }) e.pickingMode = PickingMode.Ignore;
         }
 
         /// <summary>The Witness line and the soft notes live on the Sky layer, not in the HUD column.</summary>
@@ -77,6 +87,19 @@ namespace Entropile.Presentation.Ui
 
             _witness.style.opacity = now < _witnessUntil ? 1 : 0;
             _soft.style.opacity = now < _softUntil ? 1 : 0;
+        }
+
+        /// <summary>
+        /// The Cosmos on the Sky (mockup 40): from 40 % Clarity a second, slow exponent above the universe's own,
+        /// the multiverse's Order (120 → 0 as Clarity rises). Null hides it.
+        /// </summary>
+        public void SetCosmos(double? clarity01)
+        {
+            bool on = clarity01.HasValue && Revelations.CosmosOnSky(clarity01.Value);
+            _cosmosRow.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!on) return;
+            _cosmos.text = "Cosmos " + NumberFormatter.Order(Revelations.CosmosLog10(clarity01.Value), UiPrefs.Notation);
+            _clarity.text = "CLARITY " + NumberFormatter.Percent(clarity01.Value);
         }
 
         /// <summary>A first-time moment: the Order exponent flickers (mockup 03: paying shows in the number).</summary>

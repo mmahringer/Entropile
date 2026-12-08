@@ -13,7 +13,7 @@ namespace UnityEngine {
  public static class Time{public static float unscaledDeltaTime; public static double realtimeSinceStartupAsDouble;}
  public static class Application{public static bool isFocused; public static string dataPath; public static string persistentDataPath; public static int targetFrameRate; public static RuntimePlatform platform;}
  public enum RuntimePlatform{WebGLPlayer,IPhonePlayer,Android}
- public static class PlayerPrefs{ public static float GetFloat(string k,float d)=>d; public static void SetFloat(string k,float v){} public static void DeleteKey(string k){} public static void Save(){} }
+ public static class PlayerPrefs{ public static float GetFloat(string k,float d)=>d; public static void SetFloat(string k,float v){} public static string GetString(string k,string d)=>d; public static void SetString(string k,string v){} public static void DeleteKey(string k){} public static void Save(){} }
  public static class Screen{ public static Rect safeArea; public static int width,height; }
  public struct Rect{ public float xMin,yMin,xMax,yMax,width,height; }
  public struct Vector2{ public float x,y; public Vector2(float x,float y){this.x=x;this.y=y;} public static Vector2 Lerp(Vector2 a,Vector2 b,float t)=>a; }
