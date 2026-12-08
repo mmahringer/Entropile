@@ -1,5 +1,7 @@
 /* Entropile grey box — colours and type from mockups/src/style.css. Sizes are in panel points (430 x 932 reference). */
 .root { flex-grow: 1; background-color: #06070c; color: #ece6d8; }
+/* the phone column (GameRoot.BuildUi): every screen is laid out in it; 430 points wide and centred in a wide window */
+.column { flex-grow: 1; width: 100%; max-width: 430px; align-self: center; overflow: hidden; background-color: #06070c; }
 .sky { position: absolute; left: 0; right: 0; top: 0; bottom: 0; overflow: hidden; }
 
 .hud { position: absolute; top: 54px; left: 0; right: 0; align-items: center; }
