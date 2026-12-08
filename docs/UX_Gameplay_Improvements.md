@@ -147,7 +147,36 @@ Every text in the dim grey (`.lab`, `.soft`, `.link`, `.cstar-name`, `.atlas-fra
 (5.7:1). Labels at 11 px go to 12 px (the Sky's memory labels stay small, they are art); the buy
 buttons go to 13 px. The first-time toast moves down 16 px to make room for the goal strip.
 
-## 5. Open decisions for Martin
+## 5. Step 2: interaction, not information
+
+Martin after step 1 (2026-12-08): *"It is not the speed, it is the interaction with the game."* So
+universe 1 stays at ~65 min (decided), and the information items planned for step 2 (Flare
+countdown, Dusk forecast, pace against your best) are parked. Step 2 adds things to *do* on the Sky.
+The tap boost and the feedback on every act are in the other thread's PR.
+
+**Drifting light** (PROVISIONAL, built). While the player is present, from the first Thread on, a
+light crosses the Sky about every 90 s and fades after 40 s. Drag it into a node and that tier
+glows for 90 s: +6 % capture, above the cap like a Knot but with no heat. The choice is *where*
+(the weakest link, or the tier a Flare is about to favour) and *when* (it only lasts 40 s). A first
+hint under the light says "drag the light into a star" until three have been guided. It never
+appears while away, so absence is not punished and the journey numbers are unchanged.
+
+| Policy (universe 1, simulated) | Meaning |
+|---|---|
+| active (weaves, never guides) | 77.5 % |
+| drifter (guides every light into the weakest tier) | 80.2 % (+3.4 %) |
+| noweave | 68.7 % |
+
+Numbers in `balance.json` (`drift_*`), rule in `UniverseSim` and `balance_sim.py`, parity case
+`drifter`, check "+2…+8 % Meaning, weaving stays bigger".
+
+Other interaction ideas, for the next steps (Martin picks):
+- **Era crossroads**: at each new era, pick one of two laws for the rest of the universe.
+- **Tend a node**: hold a node to charge it with Tension; it grows and captures more, then cools.
+- **Catch a Flare's burst**: a Flare node bursts when woven through, scattering light to drag.
+
+## 6. Open decisions for Martin
 1. Should aims pay something (e.g. +5 % Constants per aim met)? Needs the journey simulator to
    model aims; until then pride only.
-2. Universe 1 pacing: Time Flow ×2 from the start, a shorter universe 1, or keep 65 min.
+2. ~~Universe 1 pacing~~: decided 2026-12-08, keep ~65 min for now.
+3. Keep, tune or drop the drifting light after playing it.

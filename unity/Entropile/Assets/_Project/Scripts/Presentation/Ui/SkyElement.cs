@@ -348,6 +348,9 @@ namespace Entropile.Presentation.Ui
 
         float Unit => Mathf.Min(contentRect.width / 430f, contentRect.height / 932f * 1.15f);
 
+        /// <summary>The nodes on the Sky (unit coordinates of this element), for overlays such as the drifting light.</summary>
+        public IReadOnlyList<SkyNode> Nodes => _layout.Nodes;
+
         /// <summary>A living node of the tier: the newest, or any (random), or null if the tier has none yet.</summary>
         public SkyNode Pick(Form tier, bool newest = false)
         {

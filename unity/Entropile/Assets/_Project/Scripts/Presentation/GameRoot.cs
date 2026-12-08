@@ -84,6 +84,10 @@ namespace Entropile.Presentation
         MomentView _moments;
         // goal strip, aims and the Light income for the Cascade (docs/UX_Gameplay_Improvements.md, step 1)
         GoalsView _goals;
+        // PROVISIONAL drifting light (docs/UX_Gameplay_Improvements.md, step 2)
+        DriftView _drift;
+        int _driftGuided;
+        const string DriftKey = "drift_guided";
         Aims _aims = new Aims();
         readonly LightIncome _income = new LightIncome();
         UniverseSim _goalsSim;
@@ -172,6 +176,7 @@ namespace Entropile.Presentation
             _firsts = FirstMoments.From(_session.Settings);
             _impact.Log = CreationLog.From(_session.Settings);
             _aims = Aims.From(_session.Settings);
+            _driftGuided = _session.Settings.Has(DriftKey) ? (int)_session.Settings.Num(DriftKey) : 0;
             _newGame = save == null;
             _analytics.Track("session_start");
         }
@@ -236,6 +241,8 @@ namespace Entropile.Presentation
             _hud.Root.Add(_goals.Root);     // under the heat bar, in the HUD column
             _sheet.AddFooter(_dock.Root);
             root.Add(_sky);
+            _drift = new DriftView(() => _sky.Nodes) { Touched = () => _presence.Input(Now), Guided = GuideDrift };
+            root.Add(_drift);               // over the Sky, under the HUD and the sheets; only the light takes a touch
             root.Add(_hud.Root);
             _hud.AttachOverlays(root);
             root.Add(_sheet.Root);
@@ -862,6 +869,8 @@ namespace Entropile.Presentation
             if (sim != null) ReadEvents(sim, inMenu);
 
             _sky.Tick(sim, dt, now);
+            _drift.ShowHint = _driftGuided < 3;
+            _drift.Tick(sim, now, !inMenu && here && !_sideView.Shown);
             if (!_resetting) ImpactFrame(sim, now);
             _audio.Tick(_sideView.Shown ? _session.Side?.Current : sim, raw, now, inMenu);
             if (sim != null && !inMenu && here) SkyPulses(sim);
@@ -918,6 +927,23 @@ namespace Entropile.Presentation
             foreach (var id in _aims.Update(Aims.View(sim, wovenInFlare, knotCool)))
                 if (!_catchingUp) { _goals.AimMet(id, now); Cue("form", 0.5f); }
             _goals.Refresh(Goals.Next(sim), _aims, now);
+        }
+
+        /// <summary>PROVISIONAL drifting light: dragged into a node, its tier glows (core rule: UniverseSim.Guide).</summary>
+        void GuideDrift(Form tier, Vector2 at)
+        {
+            Touch();
+            var sim = _session.Current;
+            if (sim == null || _human == null) return;
+            _human.Enqueue(new Command.GuideDrift { Tier = tier });
+            _human.Flush(sim);
+            if (sim.GlowLeft(tier) <= 0) return;
+            _driftGuided++;
+            _session.Settings[DriftKey] = (double)_driftGuided;
+            var p = sim.Params;
+            _drift.Took(at, $"{Eras.TierName(tier).ToLowerInvariant()} glow · +{p.DriftBonus * 100:0} % · {p.DriftHold:0} s");
+            Cue("flare", 0.5f);
+            Haptic(HapticCues.Kind.Flare);
         }
 
         /// <summary>Heat Death: the end-only aims (a cool dusk), and the records line for the Heat Death screen.</summary>
