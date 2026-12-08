@@ -161,6 +161,8 @@ def simulate(policy="active", setup=None, params=None, presence_fn=None, t0=0.0,
     prev_present = False
     hand_acts = 0
     last_stir = {}                                # PROVISIONAL tap boost: universe second each tier was stirred
+    drift_until, drift_next = None, 0.0           # PROVISIONAL drifting light: open until, next one from
+    glow = {}                                     # PROVISIONAL: tier -> universe second its guided glow ends
     if trace is not None:
         trace["rows"], trace["events"] = [], []
     last_epoch, in_fever = math.floor(120.0), False
@@ -204,7 +206,8 @@ def simulate(policy="active", setup=None, params=None, presence_fn=None, t0=0.0,
             cap = cap0 - (p["scar_cap"] * scars if tier in ("L", "M", "A") else 0.0)
             base = cap * (1 - math.exp(-kt[tier] * kmult * f))
             base += sum(thread_gain(th) for th in thr if tier in th["tiers"])
-            out[tier] = min(0.995, min(cap, base) + knot_b)          # Knots break the ceiling
+            glow_b = p["drift_bonus"] if t < glow.get(tier, -1.0) else 0.0   # PROVISIONAL: a guided light
+            out[tier] = min(0.995, min(cap, base) + knot_b + glow_b)          # Knots break the ceiling
         return out
 
     def shares(eta, e):
@@ -302,6 +305,12 @@ def simulate(policy="active", setup=None, params=None, presence_fn=None, t0=0.0,
         scale = present_scale if active_now else offline
         buying_allowed = not (stop_min and t / 60 >= stop_min)
 
+        # PROVISIONAL drifting light: present-only, one at a time, from the first Thread on
+        if drift_until is not None and t >= drift_until:
+            drift_until, drift_next = None, t + p["drift_every"]      # faded, unguided
+        if drift_until is None and active_now and unlocked("threads", e) and t >= drift_next:
+            drift_until = t + p["drift_life"]
+
         # ---- player actions --------------------------------------------------
         if acting and extra.get("stir"):
             for tr in live_tiers(e):                  # PROVISIONAL: tap every rested tier (a Light burst)
@@ -309,6 +318,13 @@ def simulate(policy="active", setup=None, params=None, presence_fn=None, t0=0.0,
                     last_stir[tr] = t
                     light += p["stir_light"] * p["light_w"][tr] \
                         * (1 + p["light_per_form"] * sum(F[x_] for x_ in tiers))
+        if acting and extra.get("drift") and drift_until is not None:
+            target = None                             # PROVISIONAL: guide it into the weakest live tier
+            for tr in live_tiers(e):
+                if target is None or eta.get(tr, 0.0) < eta.get(target, 0.0):
+                    target = tr
+            glow[target] = t + p["drift_hold"]
+            drift_until, drift_next = None, t + p["drift_every"]
         if acting and buying_allowed:
             for _ in range(50):
                 best, best_val = None, 0.0
@@ -559,6 +575,10 @@ def checks(sweep=True):
     check("R8: Weaving adds >= 10 % Meaning; its C/h gain comes from quality, not speed",
           gain >= 0.10 and math.log(q_part) >= 0.8 * math.log(ch_gain),
           f"Meaning +{gain*100:.0f} %, C/h x{ch_gain:.2f}, of which quality x{q_part:.2f}")
+    dr = m["drifter"] / m["active"] - 1
+    check("Drifting light (PROVISIONAL) rewards guiding it: +2..+8 % Meaning, weaving stays bigger",
+          0.02 <= dr <= 0.08 and dr < gain,
+          f"drifter {m['drifter']*100:.1f} vs active {m['active']*100:.1f} % (+{dr*100:.1f} %)")
     tap = m["tapper"] / m["active"] - 1
     check("Tap boost (PROVISIONAL) is feel, not power: < +5 % Meaning, weaving stays bigger",
           0 <= tap < 0.05 and tap < gain,

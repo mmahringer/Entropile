@@ -49,6 +49,16 @@ namespace Entropile.Core.Universe
         readonly List<double> _extinctions = new List<double>();
         readonly Dictionary<string, double> _unlockTimes = new Dictionary<string, double>();
         readonly double[] _lastStir = NewStirClock();
+        // PROVISIONAL drifting light (docs/UX_Gameplay_Improvements.md, step 2)
+        double _driftUntil = double.NaN, _driftNext;
+        readonly double[] _glow = NewGlowClock();
+
+        static double[] NewGlowClock()
+        {
+            var a = new double[Forms.Count];
+            for (int i = 0; i < a.Length; i++) a[i] = -1.0;
+            return a;
+        }
 
         static double[] NewStirClock()
         {
@@ -210,7 +220,8 @@ namespace Entropile.Core.Universe
                 var tg = new PyMath.Sum();
                 foreach (var th in thr) if (th.Links(tier)) tg.Add(ThreadGain(th));
                 bse += tg.Value;
-                outp[(int)tier] = Math.Min(0.995, Math.Min(cap, bse) + knotB);   // Knots break the ceiling
+                double glowB = _t < _glow[(int)tier] ? _p.DriftBonus : 0.0;      // PROVISIONAL: a guided light
+                outp[(int)tier] = Math.Min(0.995, Math.Min(cap, bse) + knotB + glowB);   // Knots break the ceiling
             }
             return outp;
         }
@@ -388,6 +399,29 @@ namespace Entropile.Core.Universe
             return g;
         }
 
+        // ---- drifting light (PROVISIONAL, docs/UX_Gameplay_Improvements.md step 2) -----------------
+        /// <summary>A drifting light crosses the Sky now (present only); it can be guided into a node.</summary>
+        public bool DriftOpen => !double.IsNaN(_driftUntil);
+
+        /// <summary>Universe seconds until the drifting light fades (0 if there is none).</summary>
+        public double DriftLeft => DriftOpen ? Math.Max(0.0, _driftUntil - _t) : 0.0;
+
+        /// <summary>Universe seconds the open drift has been crossing (for its path on the Sky).</summary>
+        public double DriftAge => DriftOpen ? _p.DriftLife - DriftLeft : 0.0;
+
+        /// <summary>Guides the drifting light into a live tier: the tier glows (+drift_bonus capture above the cap) for drift_hold.</summary>
+        public bool Guide(Form tier)
+        {
+            if (!DriftOpen || !IsLiveTier(tier)) return false;
+            _glow[(int)tier] = _t + _p.DriftHold;
+            _driftUntil = double.NaN;
+            _driftNext = _t + _p.DriftEvery;
+            return true;
+        }
+
+        /// <summary>Universe seconds the tier still glows from a guided light (0 = not glowing).</summary>
+        public double GlowLeft(Form tier) => Math.Max(0.0, _glow[(int)tier] - _t);
+
         bool IsLiveTier(Form tier)
         {
             foreach (var tr in LiveTiers()) if (tr == tier) return true;
@@ -460,6 +494,15 @@ namespace Entropile.Core.Universe
             double dt = (activeNow || isPresent || _hotTimer > 0) ? 1.0 : _dtAway;
             double scale = activeNow ? _presentScale : _offline;
             bool buyingAllowed = _player.AllowsBuying(_t);
+
+            // PROVISIONAL drifting light: present-only, one at a time, from the first Thread on
+            if (!double.IsNaN(_driftUntil) && _t >= _driftUntil)
+            {
+                _driftUntil = double.NaN;                  // faded, unguided
+                _driftNext = _t + _p.DriftEvery;
+            }
+            if (double.IsNaN(_driftUntil) && activeNow && Unlocked("threads", e) && _t >= _driftNext)
+                _driftUntil = _t + _p.DriftLife;
 
             // The player's act: commands only
             if (acting) _player.Act(this, buyingAllowed);
@@ -731,6 +774,11 @@ namespace Entropile.Core.Universe
             var ls = new JsonObject();
             for (int i = 0; i < Forms.Count; i++) if (_lastStir[i] > -1e9) ls[Forms.Keys[i]] = _lastStir[i];
             o["last_stir"] = ls;
+            if (DriftOpen) o["drift_until"] = _driftUntil;
+            o["drift_next"] = _driftNext;
+            var gl = new JsonObject();
+            for (int i = 0; i < Forms.Count; i++) if (_glow[i] > _t) gl[Forms.Keys[i]] = _glow[i];
+            o["glow"] = gl;
             return o;
         }
 
@@ -767,6 +815,13 @@ namespace Entropile.Core.Universe
             {
                 var ls = snap.Obj("last_stir");
                 foreach (var k in ls.Keys) sim._lastStir[(int)Forms.Parse(k)] = ls.Num(k);
+            }
+            sim._driftUntil = snap.Num("drift_until", double.NaN);
+            sim._driftNext = snap.Num("drift_next", 0.0);
+            if (snap.Has("glow"))
+            {
+                var gl = snap.Obj("glow");
+                foreach (var k in gl.Keys) sim._glow[(int)Forms.Parse(k)] = gl.Num(k);
             }
             return sim;
         }

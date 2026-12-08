@@ -33,6 +33,13 @@ namespace Entropile.Core.Bots
             double e = sim.Epoch;
             if (_def.Stir)
                 foreach (var tr in sim.LiveTiers()) sim.Stir(tr);   // PROVISIONAL tap boost: every rested tier
+            if (_def.Drift && sim.DriftOpen)
+            {
+                Form? target = null;                                  // PROVISIONAL: the weakest live tier
+                foreach (var tr in sim.LiveTiers())
+                    if (target == null || sim.CaptureOf(tr) < sim.CaptureOf(target.Value)) target = tr;
+                if (target.HasValue) sim.Guide(target.Value);
+            }
             if (buyingAllowed) BuyGreedy(sim, e);
             if (_def.Weave != null && sim.Unlocked("threads", e)) WeaveAct(sim, e);
         }
