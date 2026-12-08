@@ -58,7 +58,9 @@ CI); that catches C# errors, not differences between the stubs and Unity.
 `.github/workflows/unity.yml` runs the project in Unity with [GameCI](https://game.ci): EditMode
 tests (core parity smoke test), PlayMode tests (the game boots in an empty scene and a universe
 decays, with no errors logged), then an Android APK (debug-signed) and a WebGL build, uploaded as
-workflow artifacts. The build entry point is `Entropile.EditorTools.CiBuild.Build`; it creates the
+workflow artifacts. **Android and iOS builds are paused for now:** pushes and PRs build WebGL only;
+start the workflow by hand (Actions > unity > Run workflow) with "mobile" ticked to build them, or
+set the `mobile` input's default to `true` in the workflow to turn them back on. The build entry point is `Entropile.EditorTools.CiBuild.Build`; it creates the
 empty scene `Assets/_Project/Scenes/Main.unity` if the project has none.
 
 It needs three repository secrets (Settings > Secrets and variables > Actions):
