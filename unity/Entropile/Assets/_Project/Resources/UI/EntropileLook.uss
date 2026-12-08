@@ -27,6 +27,10 @@
     -unity-font: resource("Fonts/Inter-SemiBold"); -unity-font-style: normal;
 }
 
+/* ---- outside the phone column (a wide browser window, a tablet): quiet stardust, a faint edge ------------------ */
+.root { background-image: resource("UI/Art/stardust"); -unity-background-scale-mode: scale-and-crop; }
+.column { border-left-width: 1px; border-right-width: 1px; border-color: rgba(255, 255, 255, 0.06); }
+
 /* ---- the Sky's frame -------------------------------------------------------------------------------------------- */
 .vignette { position: absolute; left: 0; right: 0; top: 0; bottom: 0;
             background-image: resource("UI/Art/vignette"); -unity-background-scale-mode: stretch-to-fill; }
