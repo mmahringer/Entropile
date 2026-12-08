@@ -11,7 +11,8 @@ namespace UnityEngine {
  public static class Resources{ public static T Load<T>(string p) where T:Object=>null; }
  public static class Debug{public static void Log(object o){} public static void LogWarning(object o){} public static void LogException(Exception e){}}
  public static class Time{public static float unscaledDeltaTime; public static double realtimeSinceStartupAsDouble;}
- public static class Application{public static bool isFocused; public static string dataPath; public static string persistentDataPath; public static int targetFrameRate;}
+ public static class Application{public static bool isFocused; public static string dataPath; public static string persistentDataPath; public static int targetFrameRate; public static RuntimePlatform platform;}
+ public enum RuntimePlatform{WebGLPlayer,IPhonePlayer,Android}
  public static class PlayerPrefs{ public static float GetFloat(string k,float d)=>d; public static void SetFloat(string k,float v){} }
  public static class Screen{ public static Rect safeArea; public static int width,height; }
  public struct Rect{ public float xMin,yMin,xMax,yMax,width,height; }
