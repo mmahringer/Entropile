@@ -957,7 +957,7 @@ namespace Entropile.Presentation
             switch (_tilt.State)
             {
                 case TiltState.Live: return "turn your phone to look around · or drag empty sky";
-                case TiltState.NeedsTap: return "tap anywhere, then allow motion access";
+                case TiltState.NeedsTap: return "tap \"allow motion\" at the bottom of the screen";
                 case TiltState.Denied: return "motion access was declined · drag empty sky instead";
                 case TiltState.Waiting: return "waiting for the phone's motion · drag empty sky meanwhile";
                 default: return "no motion sensor here · drag empty sky to look around";
