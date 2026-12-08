@@ -202,3 +202,40 @@ and it pops each time it reaches a new word.
 2. ~~Universe 1 pacing~~: decided 2026-12-08, keep ~65 min for now.
 3. Keep, tune or drop the drifting light after playing it.
 4. Keep, tune or drop the era crossroads; more crossroads (Minds at 80, Archives at 60) once these feel right.
+
+## 8. Step 4: one screen, one goal (Martin, 2026-12-08: "too overloaded … no goal, no guidance … think big")
+
+**Problem.** The main screen showed everything from the first second: the Order, era, lives lived,
+Light with its rate, Meaning, Tension dots, the heat line, a "next · …" strip with aim dots, a Cascade
+with a projection line, %, gains, weakest-link marks and costs, and a dock. The first-run guide was a
+series of pop-up cards that explained, but the player still had to work out what to *do*. A newcomer
+sees an expert's dashboard and no goal.
+
+**Answer (PROVISIONAL, presentation only, no balance change):**
+
+1. **The Path: one goal, always visible.** A goal card on top of the Cascade sheet (it stays when the
+   sheet is collapsed) says the one thing to do next, with a count (`1/3`, `in 8 s`, `6 epochs`) and a
+   thin bar. Tapping it opens the why, the universe's aims and laws, and "skip guide". A met goal
+   flashes `done · …` in gold, then the next one slides in. It replaces the hint cards and the
+   goal strip. Code: `PresentationLogic/GuidePath.cs`, `Ui/GoalsView.cs`.
+2. **Universe 1 teaches in ten steps:** buy your first Star → tap a glowing Star (stir) → own 3
+   Stars → Planets are forming (countdown) → buy a Planet → drag from a Star to a Planet (threads
+   countdown first) → catch the drifting light → Life is coming (countdown) → buy Life → raise
+   Meaning to 3 %. A player who is ahead skips met steps at once. With the `active` bot the Path ends
+   about 11 minutes in (Epoch ~99), long before the Heat Death.
+3. **Progressive disclosure.** A newcomer sees the falling Order, the era, Light, the Stars row
+   (name, bar, buy button) and the goal. Each step brings in what it needs, with a `new · …` line:
+   stir marks (step 2), Tension (Weave), waste heat and drifting lights (Drift), Meaning with the
+   lives counter and the Cascade's numbers (Meaning), crossroads and aims (when the Path is done).
+   The dock already shows only Menu in universe 1. Saves from before the Path count as done and
+   see everything. Universe 2 always starts with everything visible.
+4. **Show me.** The goal's target glows: the buy button and its row, a finger tapping the first
+   Star, the ghost Thread from a Star to a Planet, the drifting light's hint.
+5. **Guidance never stops.** After the Path the same card is an advisor that names the single most
+   useful move now, in this order: choose a law (open crossroads) → catch the drifting light (into
+   the weakest tier) → too hot, cut a Thread → buy the best Form the Light covers (the weakest
+   link first, with its gain) → Tension is full, weave → save up for the next Form (and stir) →
+   the next beat with its countdown ("Life awakens · 6 epochs", "Heat death · …").
+
+Open for Martin: is the Path's order right, and should universe 1's crossroads at Epochs 116 and
+104 stay hidden (they pass while the newcomer is still learning; the one at 40 shows)?

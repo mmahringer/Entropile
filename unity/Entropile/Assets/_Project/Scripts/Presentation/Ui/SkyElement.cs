@@ -127,7 +127,8 @@ namespace Entropile.Presentation.Ui
 
         /// <summary>
         /// The guided first Thread (mockup 04): a ghost path from the first light of one tier to the first of
-        /// the next, drawn until the player weaves. Null hides it.
+        /// the next, drawn until the player weaves. One tier only: a finger taps its first light (the Path's
+        /// "tap a light" goal). Null hides it.
         /// </summary>
         public Form[] Ghost;
 
@@ -356,7 +357,8 @@ namespace Entropile.Presentation.Ui
 
         void DrawGhost(Painter2D p)
         {
-            if (Ghost == null || Ghost.Length < 2 || _down) return;
+            if (Ghost == null || Ghost.Length < 1 || _down) return;
+            if (Ghost.Length == 1) { DrawTapGhost(p, Ghost[0]); return; }
             var a = FirstNode(Ghost[0]);
             var b = FirstNode(Ghost[1]);
             if (a == null || b == null) return;
@@ -384,6 +386,22 @@ namespace Entropile.Presentation.Ui
             var finger = Vector2.Lerp(pa, pb, u * u * (3 - 2 * u));
             p.fillColor = Palette.WithAlpha(Palette.Ink, 0.55f * alpha);
             p.BeginPath(); p.Arc(finger, rr * 0.45f, Angle.Degrees(0f), Angle.Degrees(360f)); p.Fill();
+        }
+
+        void DrawTapGhost(Painter2D p, Form tier)
+        {
+            var n = FirstNode(tier);
+            if (n == null) return;
+            Vector2 c = ToPx(n.X, n.Y);
+            float cycle = (float)(_clock % 1.6 / 1.6);
+            float rr = Mathf.Min(contentRect.width, contentRect.height) * 0.05f;
+            // a ring that tightens onto the light, then a soft press
+            p.strokeColor = Palette.WithAlpha(Palette.Gold, 0.7f * (1 - cycle));
+            p.lineWidth = 2f;
+            p.BeginPath(); p.Arc(c, rr * (1.9f - cycle), Angle.Degrees(0f), Angle.Degrees(360f)); p.Stroke();
+            float press = cycle > 0.55f && cycle < 0.8f ? 0.55f : 0.25f;
+            p.fillColor = Palette.WithAlpha(Palette.Ink, press);
+            p.BeginPath(); p.Arc(c + new Vector2(rr * 0.35f, rr * 0.35f), rr * 0.45f, Angle.Degrees(0f), Angle.Degrees(360f)); p.Fill();
         }
 
         // ---- impact: every act answers on the Sky -------------------------------------------------------

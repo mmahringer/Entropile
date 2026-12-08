@@ -201,8 +201,17 @@ beats on would need that margin back, for example a slightly hotter Dusk.
   to the counter, then the tier rests 20 s; rested tiers carry a small gold glint. Simulated in
   `balance_sim.py` (policy `tapper`, parity case) and checked to stay feel, not power. The side
   slot's Sky still only inspects.
-- **Goals and aims** (`docs/UX_Gameplay_Improvements.md`, step 1): a goal strip under the heat bar
-  with the universe's next beat and the Epochs to go (`PresentationLogic/Goals`); three
+- **The Path: one goal, always** (PROVISIONAL, `docs/UX_Gameplay_Improvements.md` §8, replaces the
+  first-run hint cards and the goal strip): a goal card on top of the Cascade sheet names the one thing
+  to do next. Through universe 1 it teaches in ten steps (`PresentationLogic/GuidePath`, saved in the
+  Archive settings key `path`) and reveals the screen bit by bit: a newcomer sees only the Order,
+  the era, Light, the Stars row and the goal; stirring, Tension, heat, the drifting light, Meaning
+  with the lives counter, the Cascade's numbers, crossroads and aims appear when a step introduces
+  them. The target glows (buy button, a finger on the Sky, the ghost Thread). After that the same
+  card advises (crossroads, drifting light, heat, best buy, full Tension, saving up, next beat).
+  Saves from before the Path see everything. Menu > Guide replays it.
+- **Goals and aims** (`docs/UX_Gameplay_Improvements.md`, step 1): the universe's next beat and the
+  Epochs to go (`PresentationLogic/Goals`, now the advisor's fallback on the goal card); three
   **PROVISIONAL** aims per universe (`PresentationLogic/Aims`, pride only, nothing paid, saved in
   the Archive settings); the Cascade sheet shows Meaning and the Constants made so far, marks the
   weakest link and says what one more Form carries (`+2.1 %`, `full`) or when the Light will cover
