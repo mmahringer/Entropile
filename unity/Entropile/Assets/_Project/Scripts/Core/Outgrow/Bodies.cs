@@ -1,0 +1,114 @@
+using System.Collections.Generic;
+
+namespace Entropile.Core.Outgrow
+{
+    /// <summary>Anything on the Sky that moves: position and velocity in sky units.</summary>
+    public abstract class Body
+    {
+        public int Id;
+        public double X, Y, Vx, Vy;
+        /// <summary>Held by a finger: physics leaves it where the finger puts it.</summary>
+        public bool Held;
+        public double Speed => System.Math.Sqrt(Vx * Vx + Vy * Vy);
+    }
+
+    /// <summary>A cloud of gas. Hold it to ignite a star; a long hold makes a heavier star.</summary>
+    public sealed class Nebula : Body
+    {
+        public double Radius, Charge, Born, Seed;
+    }
+
+    public sealed class Star : Body
+    {
+        public double Age, Life, Mass = 1, Pulse;
+        public double Size(OutgrowParams p) => p.StarSize * Mass;
+        public double AgeFraction => Age / Life;
+        public bool Dying(OutgrowParams p) => Age > Life * p.DyingAt;
+        /// <summary>Seconds this star has been close to another one (for binary / three-body moments).</summary>
+        public double Paired, Crowded, Isolated;
+    }
+
+    public sealed class Civ
+    {
+        public string Name;
+        /// <summary>log10 of the people alive now, and the most there ever were.</summary>
+        public double Lp, Peak;
+        public bool Mind;
+    }
+
+    /// <summary>Made from the ash of a supernova. In orbit it brightens its star; with life it holds a civilization.</summary>
+    public sealed class World : Body
+    {
+        public Star Host;
+        public Star LastCapture;
+        public Civ Life;
+        /// <summary>Put in orbit by the player: it is kept while its star lives.</summary>
+        public bool Kept;
+        /// <summary>Seconds without host, life or keeper; it crumbles at WorldFade.</summary>
+        public double Free;
+        public double Seed;
+    }
+
+    /// <summary>Carries life. Thrown at a world, it seeds a civilization.</summary>
+    public sealed class Comet : Body
+    {
+        public readonly List<(double x, double y)> Tail = new List<(double x, double y)>();
+    }
+
+    /// <summary>A supernova's shockwave: ignites gas, sets off old stars (the chain), pushes everything.</summary>
+    public sealed class Shock
+    {
+        public double X, Y, R, Max;
+        public int Chain;
+        public readonly HashSet<Body> Hit = new HashSet<Body>();
+    }
+
+    public enum OutgrowEventKind
+    {
+        Ignite, Nova, StarDied, Merge, Fed, Orbit, Capture, Life, Mind, Buy, Milestone,
+        Binary, ThreeBody, Ejected, Slingshot, CometArrives, LastLight, HeatDeath
+    }
+
+    /// <summary>Something the presentation should show or sound. Value: chain length, Light gained, level, ...</summary>
+    public readonly struct OutgrowEvent
+    {
+        public readonly OutgrowEventKind Kind;
+        public readonly double X, Y, Value;
+        public readonly string Text;
+        public OutgrowEvent(OutgrowEventKind kind, double x, double y, double value = 0, string text = null)
+        { Kind = kind; X = x; Y = y; Value = value; Text = text; }
+    }
+
+    /// <summary>A law of physics picked at a Big Bang for one universe.</summary>
+    public sealed class Law
+    {
+        public readonly string Id, Name, Text;
+        public Law(string id, string name, string text) { Id = id; Name = name; Text = text; }
+
+        public static readonly Law[] All =
+        {
+            new Law("grav", "Heavy gravity", "Stars pull twice as hard. Systems tangle, slingshots fling."),
+            new Law("twin", "Twin suns", "Every ignition makes a binary pair."),
+            new Law("dust", "Fertile dust", "Shockwaves seed life on every world they touch."),
+            new Law("fast", "Fast light", "Stars age twice as fast: more supernovae, shorter lives."),
+            new Law("warm", "Warm vacuum", "Life grows 50 % faster."),
+            new Law("wide", "Wide shocks", "Shockwaves reach 60 % further."),
+        };
+
+        public static Law Find(string id)
+        {
+            foreach (var l in All) if (l.Id == id) return l;
+            return null;
+        }
+    }
+
+    /// <summary>What a universe left behind (the Heat Death tally).</summary>
+    public sealed class OutgrowResult
+    {
+        public int Ignited, Novae, BestChain, WorldsMade, Minds, Merges, Ejections;
+        public double LogLives;
+        public long Constants;
+        public string LawId;
+        public readonly List<Civ> Civs = new List<Civ>();
+    }
+}

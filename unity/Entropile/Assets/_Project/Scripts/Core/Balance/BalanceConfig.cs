@@ -15,6 +15,8 @@ namespace Entropile.Core.Balance
         public Dictionary<string, BotPolicyDef> Policies = new Dictionary<string, BotPolicyDef>();
         public Dictionary<string, JsonObject> Presets = new Dictionary<string, JsonObject>();
         public JsonObject Journey;
+        /// <summary>The Outgrow core (docs/Fun_Redesign.md): its own block, untouched by the classic universe.</summary>
+        public Entropile.Core.Outgrow.OutgrowParams Outgrow;
 
         public static BalanceConfig FromJson(string json)
         {
@@ -24,6 +26,7 @@ namespace Entropile.Core.Balance
                 Version = root.Str("version"),
                 Universe = UniverseParams.FromJson(root.Obj("universe")),
                 Journey = root.Obj("journey"),
+                Outgrow = Entropile.Core.Outgrow.OutgrowParams.FromJson(root.Has("outgrow") ? root.Obj("outgrow") : null),
             };
             var pol = root.Obj("policies");
             foreach (var name in pol.Keys) cfg.Policies[name] = BotPolicyDef.FromJson(name, pol.Obj(name));
