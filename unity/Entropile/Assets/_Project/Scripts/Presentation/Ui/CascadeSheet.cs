@@ -162,7 +162,9 @@ namespace Entropile.Presentation.Ui
                 r.Note.text = note;
                 r.Note.EnableInClassList("buy-note--full", note == "full");
                 r.Note.style.display = note.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-                r.El.style.display = DisplayStyle.Flex;
+                // no inline display here: an inline Flex beat ".sheet--collapsed .tier-row { display: none }",
+                // so "hide" changed its label but the Forms stayed (web build check, Dec 2026)
+                r.El.style.display = StyleKeyword.Null;
             }
             foreach (var kv in _rows) if (!live.Contains(kv.Key)) kv.Value.El.style.display = DisplayStyle.None;
         }

@@ -221,6 +221,7 @@ namespace Entropile.Presentation
             root.AddToClassList("root");
             ApplySafeArea(root);
             WebPage.FullWindow();
+            WebPage.SaveOnHide(gameObject.name, nameof(SaveFromPage));
             // every screen lives in a phone-shaped column, centred; on a phone it is the whole screen
             var column = El.Box("column");
             root.Add(column);
@@ -292,8 +293,8 @@ namespace Entropile.Presentation
             _hud.Admire = () => { Touch(); CloseAll(); _creation.Show(); };
             _sky.Declined = why => _hud.Soft(why, Now);
             _sheet.Buy = f => { _presence.Input(Now); Cue("form", 0.35f); _human?.Enqueue(new Command.BuyForm { Form = f }); _human?.Flush(_session.Current); if (!_boughtOnce) { _boughtOnce = true; Say("first_form"); } First("first_form"); };
-            _heatDeath.Inscribe = name => _session.Inscribe(name);
-            _heatDeath.Queue = name => _session.Queue(name);
+            _heatDeath.Inscribe = name => SavedIf(_session.Inscribe(name));
+            _heatDeath.Queue = name => SavedIf(_session.Queue(name));
             _heatDeath.OfferTapped = () => Purchase(LongDarkProduct);
             _heatDeath.FakeDoor = _invariants.FakeDoor = _store.IsFakeDoor;
             _heatDeath.OfferLabel = _invariants.OfferLabel = OfferLabel(LongDarkProduct);
@@ -307,8 +308,8 @@ namespace Entropile.Presentation
             _menu.ShowGuide = () => { _guide.Restart(); GuideChanged(); };
             _guideView.Next = () => { Touch(); _guide.Next(); GuideChanged(); };
             _guideView.Skip = () => { Touch(); _guide.Skip(); GuideChanged(); };
-            _invariants.Inscribe = name => _session.Inscribe(name);
-            _invariants.Queue = name => _session.Queue(name);
+            _invariants.Inscribe = name => SavedIf(_session.Inscribe(name));
+            _invariants.Queue = name => SavedIf(_session.Queue(name));
             _invariants.OfferTapped = _heatDeath.OfferTapped;
             _patterns.Apply = cmds => { _presence.Input(Now); foreach (var c in cmds) _human?.Enqueue(c); };
             _patterns.Note = why => _hud.Soft(why, Now);
@@ -915,11 +916,11 @@ namespace Entropile.Presentation
         // ---- goal strip and aims (docs/UX_Gameplay_Improvements.md, step 1) -------------------------------
 
         /// <summary>Best Meaning of the universes before this one (main chain), NaN if there is none.</summary>
-        double BestMeaning()
+        double BestMeaning(UniverseRecord except = null)
         {
             double best = double.NaN;
             foreach (var u in _session.State.Universes)
-                if (u.Kind == null && (double.IsNaN(best) || u.Meaning > best)) best = u.Meaning;
+                if (u.Kind == null && !ReferenceEquals(u, except) && (double.IsNaN(best) || u.Meaning > best)) best = u.Meaning;
             return best;
         }
 
@@ -1030,11 +1031,12 @@ namespace Entropile.Presentation
             aims = "";
             var sim = _session.Current;
             if (sim != null && ReferenceEquals(sim, _goalsSim)) { _aims.Update(Aims.View(sim, false, false)); aims = _aims.Summary(); }
+            // rec is already in the list when the screen is shown after a brief absence: compare with the ones before it
             UniverseRecord last = null;
             for (int i = _session.State.Universes.Count - 1; i >= 0 && last == null; i--)
-                if (_session.State.Universes[i].Kind == null) last = _session.State.Universes[i];
+                if (_session.State.Universes[i].Kind == null && !ReferenceEquals(_session.State.Universes[i], rec)) last = _session.State.Universes[i];
             if (last == null) return "the first universe";
-            double best = BestMeaning();
+            double best = BestMeaning(rec);
             if (rec.Meaning > best) return "a new best · " + NumberFormatter.Percent(best) + " before";
             double d = (rec.Meaning - last.Meaning) * 100;
             string pts = (d >= 0 ? "+" : "−") + System.Math.Abs(System.Math.Round(d)).ToString("0") + " pts";
@@ -1104,7 +1106,13 @@ namespace Entropile.Presentation
                 Alpha = setup.Alpha, Grav = setup.Grav, Meaning = rec.Meaning, ScarsCarried = setup.Scars,
                 Extinctions = rec.Extinctions, Witnessed = rec.Present, Seed = _session.State.Universes.Count,
             });
-            if (_catchingUp) return;           // away Heat Deaths are told by the return screen
+            if (_catchingUp) return;           // away Heat Deaths are told by the return screen (or ShowHeatDeath after a brief one)
+            ShowHeatDeath(rec, epitaph);
+        }
+
+        /// <summary>The Heat Death screen: epitaph, records, the Invariants, the Big Bang.</summary>
+        void ShowHeatDeath(UniverseRecord rec, string epitaph)
+        {
             bool lettingGo = _session.LettingGoOffered(Clarity());
             bool offer = OfferRule.ShouldShow(OfferRule.Screen.BigBang, _session.State.Paid, DirectedAffordable(),
                                               _attendedSeconds / 60, rec.Present, _session.Rules.Config.OfferMinAttended);
@@ -1188,11 +1196,19 @@ namespace Entropile.Presentation
             _pausedAtUnix = double.NaN;
             _returnedThisFrame = true;
             _scheduler.CancelAll();
-            if (awaySeconds <= 0) { _session.Resume(); return; }
+            // a brief absence (a reload, another tab for a moment) is not an away: a universe that ends in it waits
+            // at its Heat Death for the player, instead of an Auto Big Bang nobody sees
+            bool brief = awaySeconds < _presence.ReturnScreenAfterSeconds;
+            if (awaySeconds <= 0)
+            {
+                _session.Resume();
+                if (_session.WaitingForBigBang && !_session.InFinale) ShowHeldHeatDeath();
+                return;
+            }
             var t0 = Now;
             _catchingUp = true;
             ReturnSummary sum;
-            try { sum = _session.CatchUp(awaySeconds); }
+            try { sum = _session.CatchUp(awaySeconds, holdAtHeatDeath: brief); }
             finally { _catchingUp = false; }
             double ms = (Now - t0) * 1000;
             if (ms > 500) Debug.LogWarning($"Entropile: catch-up of {awaySeconds / 3600:0.0} h took {ms:0} ms");
@@ -1201,7 +1217,7 @@ namespace Entropile.Presentation
                 if (_session.State.Finale.Ended) { if (!_words.Shown) _words.Show(WordPool(), _session.State.Finale.Meaning); }
                 else _session.Resume();
             }
-            else if (_session.WaitingForBigBang) _session.BigBang(present: true);
+            else if (_session.WaitingForBigBang && !brief) _session.BigBang(present: true);
             else _session.Resume();
             _eventsSeen = _session.Current?.Events.Count ?? 0;
             _impactSim = _session.Current;
@@ -1214,13 +1230,39 @@ namespace Entropile.Presentation
                 else _sideView.Hide();
             }
             _sky.NewUniverse(_session.State.Universes.Count + 1);
-            if (awaySeconds >= _presence.ReturnScreenAfterSeconds)
+            if (_session.WaitingForBigBang && !_session.InFinale) ShowHeldHeatDeath();
+            else if (!brief)
             {
                 CloseAll();
                 _return.Show(sum);
                 _analytics.ReturnScreen(sum);
                 if (awaySeconds > 6 * 3600) Say("return_long", true);
             }
+            Save();
+        }
+
+        /// <summary>After a brief absence the universe waits at its Heat Death: show the screen for it (once).</summary>
+        void ShowHeldHeatDeath()
+        {
+            if (_heatDeath.Shown) return;
+            UniverseRecord rec = _session.LastEnded;
+            for (int i = _session.State.Universes.Count - 1; i >= 0 && rec == null; i--)
+                if (_session.State.Universes[i].Kind == null) rec = _session.State.Universes[i];
+            if (rec == null) { _session.BigBang(present: true); return; }      // nothing to tell: begin again
+            ShowHeatDeath(rec, rec.Epitaph ?? "");
+        }
+
+        /// <summary>An Invariant inscribed or queued is permanent: save at once, not at the next autosave.</summary>
+        bool SavedIf(bool changed)
+        {
+            if (changed) Save();
+            return changed;
+        }
+
+        /// <summary>Called by the web page (EntropilePage.jslib) when the tab is hidden or closed.</summary>
+        public void SaveFromPage()
+        {
+            if (_session == null || _resetting) return;
             Save();
         }
 

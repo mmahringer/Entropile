@@ -267,7 +267,12 @@ namespace Entropile.Meta
         }
 
         /// <summary>The player was away for <paramref name="seconds"/>: finish, chain, summarize.</summary>
-        public ReturnSummary CatchUp(double seconds)
+        /// <param name="holdAtHeatDeath">
+        /// A brief absence (a reload, a glance at another tab): the running universe may end, but no Auto Big Bang
+        /// follows. The session waits at the Heat Death, as in present play, so the player still sees the epitaph and
+        /// chooses the Invariants. Time past the end passes on the Big Bang screen (<see cref="Play"/> does the same).
+        /// </param>
+        public ReturnSummary CatchUp(double seconds, bool holdAtHeatDeath = false)
         {
             var sum = new ReturnSummary { AwaySeconds = Math.Max(0, seconds) };
             double target = Clock + sum.AwaySeconds;     // a clock that went backwards grants nothing
@@ -289,6 +294,17 @@ namespace Entropile.Meta
                 }
                 Clock = Math.Max(Clock, target);
                 sum.UniverseRunning = Current != null;
+                return sum;
+            }
+            if (holdAtHeatDeath)
+            {
+                if (Current != null)
+                {
+                    Current = UniverseSim.Restore(Balance.Universe, Current.Snapshot(), Nobody);
+                    RunUntil(target, sum);
+                }
+                if (Current == null) Clock = Math.Max(Clock, target);     // waiting at the Heat Death
+                Finish(sum, hits0, misses0);
                 return sum;
             }
             // 1. finish the running universe with nobody present

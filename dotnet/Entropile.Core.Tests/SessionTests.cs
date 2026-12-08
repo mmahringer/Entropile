@@ -95,6 +95,39 @@ namespace Entropile.Core.Tests
         }
 
         [Fact]
+        public void A_brief_absence_holds_at_the_Heat_Death_instead_of_an_Auto_Big_Bang()
+        {
+            var s = LateSession(Rules());
+            int before = s.State.Universes.Count;
+            double clock = s.Clock;
+            var sum = s.CatchUp(48 * 3600, holdAtHeatDeath: true);
+            Assert.Equal(1, sum.UniversesEnded);                 // the running universe ends ...
+            Assert.True(s.WaitingForBigBang);                     // ... and waits for the player's Big Bang
+            Assert.Equal(before + 1, s.State.Universes.Count);
+            Assert.Same(s.LastEnded, s.State.Universes[^1]);
+            Assert.Equal(clock + 48 * 3600, s.Clock, 6);          // the time still passes, as on the Big Bang screen
+
+            var again = s.CatchUp(600, holdAtHeatDeath: true);   // a reload while on the Heat Death screen
+            Assert.Equal(0, again.UniversesEnded);
+            Assert.True(s.WaitingForBigBang);
+
+            s.BigBang(present: true);
+            Assert.False(s.WaitingForBigBang);
+        }
+
+        [Fact]
+        public void A_brief_absence_that_ends_nothing_matches_a_normal_catch_up()
+        {
+            var a = LateSession(Rules());
+            var b = LateSession(Rules());
+            a.CatchUp(90, holdAtHeatDeath: true);
+            b.CatchUp(90);
+            Assert.False(a.WaitingForBigBang);
+            Assert.Equal(b.Clock, a.Clock, 9);
+            Assert.Equal(b.Current.LogOrder, a.Current.LogOrder, 12);
+        }
+
+        [Fact]
         public void A_clock_that_went_backwards_grants_nothing()
         {
             var s = LateSession(Rules());
