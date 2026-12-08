@@ -19,6 +19,9 @@ namespace Entropile.Platform
             if (ms > 50) Debug.LogWarning($"Entropile: save took {ms:0} ms (budget 50 ms)");
         }
 
+        /// <summary>Hard reset: the save and its backup are gone; the next launch is a first launch.</summary>
+        public void Delete() => _store.Delete();
+
         public SaveGame Load()
         {
             var g = _store.Load(out var used);

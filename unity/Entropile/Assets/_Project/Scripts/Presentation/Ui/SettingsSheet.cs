@@ -9,12 +9,16 @@ namespace Entropile.Presentation.Ui
     /// <summary>
     /// Settings (concept 7.7, mockup 46): notation, the Witness (off / faint / clear), notifications by kind
     /// (at most two a day either way), sound and touch, battery saver, weaving by tapping nodes in turn.
-    /// Every change applies at once and is saved with the Archive.
+    /// Every change applies at once and is saved with the Archive. "Start over" erases the save after a
+    /// second, explicit confirmation (the confirmation closes again with the sheet).
     /// </summary>
     public sealed class SettingsSheet : Sheet
     {
         public Action<GameSettings> Changed;
+        /// <summary>The player confirmed "erase everything": wipe the save and begin a new first Big Bang.</summary>
+        public Action HardReset;
         readonly Func<GameSettings> _settings;
+        bool _confirming;
 
         public SettingsSheet(Func<GameSettings> settings) : base("Settings", full: true) { _settings = settings; }
 
@@ -44,7 +48,22 @@ namespace Entropile.Presentation.Ui
             Body.Add(El.Setting("Weave by tapping nodes in turn", "tap the last one again to weave · same effect as drawing",
                 El.Switch(s.SequentialWeave, v => { s.SequentialWeave = v; Apply(s, false); })));
             Body.Add(El.Setting("Cloud save", null, El.Label("not connected yet", "setting-note")));
+
+            Body.Add(El.Label("DATA", "lab", "set-head"));
+            Body.Add(El.Setting("Start over", "erases every universe, Invariant and record on this device",
+                El.Button("erase", () => { _confirming = true; Refresh(); }, "btn", "btn--ghost", "set-btn")));
+            if (_confirming)
+            {
+                var box = El.Box("set-confirm");
+                box.Add(El.Label("Erase everything and begin again from the first Big Bang? This cannot be undone.", "setting-title"));
+                box.Add(El.Row(
+                    El.Button("keep", () => { _confirming = false; Refresh(); }, "btn", "btn--ghost", "set-confirm-btn"),
+                    El.Button("erase everything", () => { _confirming = false; HardReset?.Invoke(); }, "btn", "btn--danger", "set-confirm-btn")));
+                Body.Add(box);
+            }
         }
+
+        protected override void OnHidden() => _confirming = false;
 
         void Apply(GameSettings s, bool redraw = true)
         {
