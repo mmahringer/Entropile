@@ -209,11 +209,7 @@ namespace Entropile.Presentation
             panel.themeStyleSheet = Resources.Load<ThemeStyleSheet>("UI/EntropileTheme");
             panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
             panel.referenceResolution = new Vector2Int(430, 932);
-            // Expand: the panel is never smaller than the 430 x 932 reference, so the whole layout always fits (scale = the
-            // smaller of width/430 and height/932). On a phone that is the old fit; in a wide browser window or on a tablet
-            // the game keeps its height and the extra width is left around the phone column below. (Shrink, tried first,
-            // does the opposite: it cut a landscape window to 430 x ~240 points and the sheet covered the Order.)
-            panel.screenMatchMode = PanelScreenMatchMode.Expand;
+            // the scale mode follows the window's shape (FitPanel, every frame a size changes)
             _doc = gameObject.AddComponent<UIDocument>();
             _doc.panelSettings = panel;
 
@@ -225,9 +221,11 @@ namespace Entropile.Presentation
             WebPage.FullWindow();
             WebPage.SaveOnHide(gameObject.name, nameof(SaveFromPage));
             // every screen lives in a phone-shaped column, centred; on a phone it is the whole screen
-            var column = El.Box("column");
+            var column = _column = El.Box("column");
             root.Add(column);
             root = column;
+            _fitW = _fitH = -1;
+            FitPanel();                         // scale mode and column width for this window (again on every resize)
 
             _sky = new SkyElement(1);
             _hud = new HudView();
@@ -859,9 +857,33 @@ namespace Entropile.Presentation
 
         // ---- frame loop ------------------------------------------------------------------------------
 
+        VisualElement _column;
+        int _fitW = -1, _fitH = -1;
+
+        /// <summary>
+        /// Fits the 430 x 932 layout to the window. Portrait (a phone, also Safari with its bars, about 393 x 700): the
+        /// old fit, half width and half height (MatchWidthOrHeight 0.5), and the column fills the whole width. Wider
+        /// than 3:4 (a desktop browser, a tablet across): Expand, so the full 932-point height fits, and the game is a
+        /// 430-point column in the middle. (PR 35/36 used Expand everywhere, which left bands beside the game on the
+        /// iPhone; Shrink cut a landscape window to 430 x 240 points.)
+        /// </summary>
+        void FitPanel()
+        {
+            int w = Screen.width, h = Screen.height;
+            if (w == _fitW && h == _fitH || w <= 0 || h <= 0 || _doc == null || _doc.panelSettings == null) return;
+            _fitW = w; _fitH = h;
+            bool wide = w > h * 0.75f;
+            var panel = _doc.panelSettings;
+            panel.screenMatchMode = wide ? PanelScreenMatchMode.Expand : PanelScreenMatchMode.MatchWidthOrHeight;
+            panel.match = 0.5f;
+            _column?.EnableInClassList("column--wide", wide);
+            if (_doc.rootVisualElement != null) ApplySafeArea(_doc.rootVisualElement);
+        }
+
         void Update()
         {
             if (_resetting) return;
+            FitPanel();
             double now = Now;
             double raw = Time.unscaledDeltaTime;
             if (_returnedThisFrame) raw = 0;     // Return already caught up this gap (OnApplicationPause or Start)
