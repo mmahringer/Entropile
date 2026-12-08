@@ -9,13 +9,19 @@ namespace Entropile.Presentation.Ui
 {
     /// <summary>
     /// The Cascade sheet (mockup 08): where the decay is going, tier by tier, and the Forms to buy.
-    /// Pulled up from the bottom; the grab handle collapses it so the Sky stays the main surface.
+    /// Pulled up from the bottom. The whole header row is the handle: a tap toggles, a swipe down hides the Forms and a
+    /// swipe up shows them, and a "hide / show forms" pill says so. Collapsed, only the header and the dock stay, so
+    /// the whole Sky is visible (Martin's iPhone playtest: the 5 px grab bar could not be hit).
     /// </summary>
     public sealed class CascadeSheet
     {
         public readonly VisualElement Root = new VisualElement();
         public Action<Form> Buy;
-        readonly Label _caption = new Label("CASCADE");
+        readonly Label _caption = new Label("CASCADE"), _toggle = new Label();
+        readonly VisualElement _head = new VisualElement();
+        float _downY = float.NaN;
+        /// <summary>A swipe longer than this (points) opens or closes instead of toggling.</summary>
+        const float SwipePoints = 18;
         /// <summary>Live Meaning and the Constants it has made so far (concept 7: live Meaning and projected Constants).</summary>
         readonly Label _projection = new Label();
         readonly Dictionary<Form, Row> _rows = new Dictionary<Form, Row>();
@@ -32,17 +38,35 @@ namespace Entropile.Presentation.Ui
         public CascadeSheet()
         {
             Root.AddToClassList("sheet");
+            // the header: grab bar, caption + toggle label, projection; one large touch target
+            _head.AddToClassList("sheet-head");
             var grab = new VisualElement();
             grab.AddToClassList("grab");
-            grab.RegisterCallback<PointerUpEvent>(_ => Toggle());
-            Root.Add(grab);
+            var line = new VisualElement();
+            line.AddToClassList("sheet-head-row");
             _caption.AddToClassList("lab");
-            _caption.RegisterCallback<PointerUpEvent>(_ => Toggle());
-            Root.Add(_caption);
+            _toggle.AddToClassList("sheet-toggle");
+            line.Add(_caption);
+            line.Add(_toggle);
             _projection.AddToClassList("cascade-projection");
-            _projection.pickingMode = PickingMode.Ignore;
-            Root.Add(_projection);
+            _head.Add(grab);
+            _head.Add(line);
+            _head.Add(_projection);
+            foreach (var e in new VisualElement[] { grab, line, _caption, _toggle, _projection }) e.pickingMode = PickingMode.Ignore;
+            _head.RegisterCallback<PointerDownEvent>(e => { _downY = e.localPosition.y; _head.CapturePointer(e.pointerId); });
+            _head.RegisterCallback<PointerUpEvent>(e =>
+            {
+                _head.ReleasePointer(e.pointerId);
+                if (float.IsNaN(_downY)) return;
+                float dy = e.localPosition.y - _downY;
+                _downY = float.NaN;
+                if (dy > SwipePoints) SetCollapsed(true);
+                else if (dy < -SwipePoints) SetCollapsed(false);
+                else Toggle();
+            });
+            Root.Add(_head);
             Root.Add(_list);
+            UpdateToggle();
         }
 
         /// <summary>The dock sits under the sheet and stays when it is collapsed (mockup 06).</summary>
@@ -50,11 +74,18 @@ namespace Entropile.Presentation.Ui
 
         public void Expand() { if (_collapsed) Toggle(); }
 
-        public void Toggle()
+        public bool Collapsed => _collapsed;
+
+        public void Toggle() => SetCollapsed(!_collapsed);
+
+        public void SetCollapsed(bool collapsed)
         {
-            _collapsed = !_collapsed;
+            _collapsed = collapsed;
             Root.EnableInClassList("sheet--collapsed", _collapsed);
+            UpdateToggle();
         }
+
+        void UpdateToggle() => _toggle.text = _collapsed ? "show forms" : "hide";
 
         public void Focus(Form tier)
         {
@@ -134,7 +165,6 @@ namespace Entropile.Presentation.Ui
                 r.El.style.display = DisplayStyle.Flex;
             }
             foreach (var kv in _rows) if (!live.Contains(kv.Key)) kv.Value.El.style.display = DisplayStyle.None;
-            _caption.text = _collapsed ? "CASCADE  ⌃" : "CASCADE";
         }
     }
 }

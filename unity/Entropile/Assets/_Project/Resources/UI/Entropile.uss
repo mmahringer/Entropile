@@ -26,7 +26,7 @@
 .sheet { position: absolute; left: 0; right: 0; bottom: 0; background-color: rgba(10, 11, 18, 0.92);
          border-top-width: 1px; border-color: rgba(255, 255, 255, 0.09); border-top-left-radius: 22px; border-top-right-radius: 22px;
          padding: 12px 22px 30px 22px; }
-.grab { width: 40px; height: 5px; border-radius: 3px; background-color: #3a3a46; align-self: center; margin-bottom: 10px; }
+.grab { width: 44px; height: 5px; border-radius: 3px; background-color: #5d5b66; align-self: center; margin-bottom: 8px; }
 .lab { font-size: 12px; letter-spacing: 2px; color: #8a8796; }
 .tier-row { flex-direction: row; align-items: center; padding-top: 9px; padding-bottom: 9px;
             border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.09); }
@@ -38,6 +38,11 @@
        background-color: rgba(0, 0, 0, 0); color: #ece6d8; padding: 6px 4px; white-space: normal; -unity-text-align: middle-center; }
 .buy:disabled { opacity: 0.45; }
 .sheet--collapsed .tier-row { display: none; }
+/* the sheet's header is its handle (tap toggles, swipe down hides, swipe up shows) */
+.sheet-head { padding-top: 2px; padding-bottom: 6px; margin-left: -22px; margin-right: -22px; padding-left: 22px; padding-right: 22px; min-height: 44px; }
+.sheet-head-row { flex-direction: row; justify-content: space-between; align-items: center; }
+.sheet-toggle { font-size: 13px; color: #ece6d8; border-width: 1px; border-color: #3a3a46; border-radius: 14px; padding: 5px 14px; }
+.sheet--collapsed .sheet-toggle { color: #f2c46d; border-color: rgba(242, 196, 109, 0.5); }
 
 /* goals: goal strip, aims, Cascade advice, records (docs/UX_Gameplay_Improvements.md, step 1) */
 .goals { align-items: center; margin-top: 8px; padding: 4px 12px; min-width: 220px; }
