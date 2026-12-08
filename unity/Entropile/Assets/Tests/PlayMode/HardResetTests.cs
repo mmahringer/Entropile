@@ -36,7 +36,8 @@ namespace Entropile.Tests
             Assert.AreEqual(1, roots.Length, "expected exactly one GameRoot after the reset");
             var fresh = roots[0];
             Assert.IsNotNull(fresh.Session, "no game session after the reset");
-            Assert.Less(fresh.Session.Clock, 60, "the new game did not start from zero");
+            // the journey clock counts from 00:00 of the install day, so a new game starts at InstallT
+            Assert.Less(fresh.Session.Clock - fresh.Session.Rules.Config.InstallT, 60, "the new game did not start from zero");
             Assert.AreEqual(0, fresh.Session.State.Universes.Count, "past universes survived the reset");
         }
     }

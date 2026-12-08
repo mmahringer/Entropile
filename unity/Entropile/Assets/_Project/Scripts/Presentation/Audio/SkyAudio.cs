@@ -24,7 +24,13 @@ namespace Entropile.Presentation.Audio
 
         public SkyAudio(GameObject host)
         {
-            if (Object.FindAnyObjectByType<AudioListener>() == null) host.AddComponent<AudioListener>();
+            // the listener lives on its own object, so Start over (which destroys the root) never leaves the scene deaf
+            if (Object.FindAnyObjectByType<AudioListener>() == null)
+            {
+                var ear = new GameObject("Entropile Listener");
+                Object.DontDestroyOnLoad(ear);
+                ear.AddComponent<AudioListener>();
+            }
             foreach (var tier in Soundscape.Layered)
             {
                 var src = host.AddComponent<AudioSource>();
