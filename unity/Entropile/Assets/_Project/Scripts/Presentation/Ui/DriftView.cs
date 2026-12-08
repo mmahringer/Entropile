@@ -18,6 +18,8 @@ namespace Entropile.Presentation.Ui
         /// <summary>Released over a node: guide the light into its tier.</summary>
         public Action<Form, Vector2> Guided;
         public Action Touched;
+        /// <summary>How far the Sky's bodies sway off their places (SkyElement.Sway): halos and the catch follow them.</summary>
+        public Func<Vector2> Sway;
 
         readonly VisualElement _handle = new VisualElement();
         readonly Label _note = new Label(), _hint = new Label("drag the light into a star");
@@ -121,8 +123,9 @@ namespace Entropile.Presentation.Ui
             _dragging = false;
             float unit = contentRect.width / 430f;
             var nodes = _nodes?.Invoke();
-            var target = nodes == null ? null : Drift.Target(_finger.x, _finger.y, nodes, contentRect.width, contentRect.height, Drift.CatchRadius * unit);
-            if (target != null) Guided?.Invoke(target.Tier, new Vector2((float)(target.X * contentRect.width), (float)(target.Y * contentRect.height)));
+            var sway = Sway?.Invoke() ?? Vector2.zero;          // the bodies may hang a little off their places
+            var target = nodes == null ? null : Drift.Target(_finger.x - sway.x, _finger.y - sway.y, nodes, contentRect.width, contentRect.height, Drift.CatchRadius * unit);
+            if (target != null) Guided?.Invoke(target.Tier, new Vector2((float)(target.X * contentRect.width) + sway.x, (float)(target.Y * contentRect.height) + sway.y));
         }
 
         void Draw(MeshGenerationContext ctx)
@@ -135,13 +138,14 @@ namespace Entropile.Presentation.Ui
 
             // glowing tiers: a gold halo on each of their nodes
             var nodes = _nodes?.Invoke();
+            var sw = Sway?.Invoke() ?? Vector2.zero;
             if (nodes != null)
                 foreach (var n in nodes)
                 {
                     double left = _sim.GlowLeft(n.Tier);
                     if (left <= 0 || n.Leaving) continue;
                     float fade = (float)Math.Min(1, left / 10);
-                    var c = new Vector2((float)(n.X * w), (float)(n.Y * h));
+                    var c = new Vector2((float)(n.X * w) + sw.x, (float)(n.Y * h) + sw.y);
                     p.strokeColor = new Color(0.95f, 0.77f, 0.43f, (0.25f + 0.3f * pulse) * fade);
                     p.lineWidth = 2.5f * unit;
                     p.BeginPath();

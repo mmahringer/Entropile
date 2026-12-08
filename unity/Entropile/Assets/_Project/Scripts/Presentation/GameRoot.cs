@@ -68,6 +68,8 @@ namespace Entropile.Presentation
         StoreSheet _storeSheet;
         SkyAudio _audio;
         IHaptics _haptics;
+        readonly ITilt _tilt = TiltDevice.Create();
+        TiltState _tiltShown;
         int _lastEpoch = -1;
         bool _wasFlare;
         BraidReveal _braid;
@@ -241,7 +243,8 @@ namespace Entropile.Presentation
             _hud.Root.Add(_goals.Root);     // under the heat bar, in the HUD column
             _sheet.AddFooter(_dock.Root);
             root.Add(_sky);
-            _drift = new DriftView(() => _sky.Nodes) { Touched = () => _presence.Input(Now), Guided = GuideDrift };
+            _drift = new DriftView(() => _sky.Nodes) { Touched = () => _presence.Input(Now), Guided = GuideDrift, Sway = () => _sky.Sway };
+            _sideView.Sky.Look = _sky.Look;  // one look into the Sky, also inside a Brief Universe
             root.Add(_drift);               // over the Sky, under the HUD and the sheets; only the light takes a touch
             root.Add(_hud.Root);
             _hud.AttachOverlays(root);
@@ -298,6 +301,7 @@ namespace Entropile.Presentation
             _invariants.Closed = _menu.Closed = _patterns.Closed = _observatory.Closed = _settingsSheet.Closed = Touch;
             _settingsSheet.Changed = s => { _settings = s; ApplySettings(); Save(); };
             _settingsSheet.HardReset = HardReset;
+            _settingsSheet.LookNote = LookNote;
             _sideSheet.Closed = _atlas.Closed = _storeSheet.Closed = _creation.Closed = Touch;
             _storeSheet.Buy = Purchase;
             _storeSheet.Restore = RestorePurchases;
@@ -673,6 +677,8 @@ namespace Entropile.Presentation
             _witness.Setting = _settings.Witness;
             Application.targetFrameRate = _settings.TargetFrameRate;
             _sky.Sequential = _settings.SequentialWeave;
+            if (_settings.LookAround) _tilt.Start();
+            else { _tilt.Stop(); _sky.Look.PauseTilt(); }
             if (_audio != null) _audio.Enabled = _settings.Music;
             _settings.WriteTo(_session.Settings);
         }
@@ -868,6 +874,7 @@ namespace Entropile.Presentation
             if (_session.InFinale && sim != null) LastLight(sim);
             if (sim != null) ReadEvents(sim, inMenu);
 
+            LookAround(raw);
             _sky.Tick(sim, dt, now);
             _drift.ShowHint = _driftGuided < 3;
             _drift.Tick(sim, now, !inMenu && here && !_sideView.Shown);
@@ -930,6 +937,33 @@ namespace Entropile.Presentation
         }
 
         /// <summary>PROVISIONAL drifting light: dragged into a node, its tier glows (core rule: UniverseSim.Guide).</summary>
+        /// <summary>Per frame, in real seconds: the phone's turn moves the look into the endless Sky (not presence: a phone in a pocket moves too).</summary>
+        void LookAround(double raw)
+        {
+            if (_settings.LookAround && _tilt.Read(out var x, out var y)) _sky.Look.Tilt(x, y);
+            else _sky.Look.PauseTilt();
+            _sky.Look.Step(raw);
+            var state = _tilt.State;
+            if (state != _tiltShown)
+            {
+                _tiltShown = state;
+                if (_settingsSheet.Shown) _settingsSheet.Refresh();     // the note under "Look around" follows
+            }
+        }
+
+        string LookNote()
+        {
+            if (!_settings.LookAround) return "drag empty sky to look around";
+            switch (_tilt.State)
+            {
+                case TiltState.Live: return "turn your phone to look around · or drag empty sky";
+                case TiltState.NeedsTap: return "tap anywhere, then allow motion access";
+                case TiltState.Denied: return "motion access was declined · drag empty sky instead";
+                case TiltState.Waiting: return "waiting for the phone's motion · drag empty sky meanwhile";
+                default: return "no motion sensor here · drag empty sky to look around";
+            }
+        }
+
         void GuideDrift(Form tier, Vector2 at)
         {
             Touch();

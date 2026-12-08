@@ -268,7 +268,8 @@ namespace Entropile.Presentation.Ui
         };
 
         /// <summary>Era light, two nebulae and the star field. Drawn only when the era, the seed or the size changes.</summary>
-        public static void Backdrop(Painter2D p, float w, float h, Era era, int seed)
+        /// <summary>The era's light around the field: fixed to the screen, it does not move when the player looks around.</summary>
+        public static void Backdrop(Painter2D p, float w, float h, Era era)
         {
             float s = w / 430f;
             Vector2 P(float x, float y) => new Vector2(x * s, y * h / 932f);
@@ -280,29 +281,52 @@ namespace Entropile.Presentation.Ui
                 case Era.Red: Glow(p, P(215, 700), 600 * s, Hex(0x6a1812), 0.8f); Glow(p, P(215, 420), 380 * s, Hex(0xc4412f), 0.22f); break;
                 default: Glow(p, P(215, 600), 560 * s, Hex(0x2a0a0c), 0.9f); break;
             }
-            var r = new Rng(seed);
-            if (era != Era.Ir)
-            {
-                // two nebulae, as in mockup 06: blue on the left, violet on the right
-                Nebula(p, ref r, P(170 + r.Next() * 40, 290 + r.Next() * 60), s, Hex(era == Era.Red ? 0x7a3a3a : 0x7d8fd0));
-                Nebula(p, ref r, P(330 + r.Next() * 40, 270 + r.Next() * 60), s, Hex(era == Era.Red ? 0x8a4a30 : 0x9a80c8));
-            }
-            bool big = era == Era.Red || era == Era.Ir;
-            int n = big ? 120 : 300;
-            var cols = StarColors[(int)era];
-            float max = big ? 2f : 1.2f, alpha = big ? 0.4f : 0.6f;
-            for (int i = 0; i < n; i++)
-            {
-                float al = alpha * (0.3f + r.Next() * 0.7f);
-                var col = Hex(cols[(int)(r.Next() * cols.Length) % cols.Length], al);
-                Disc(p, new Vector2(r.Next() * w, r.Next() * h), (r.Next() * max + 0.3f) * s, col);
-            }
         }
 
-        static void Nebula(Painter2D p, ref Rng r, Vector2 c, float s, Color col)
+        /// <summary>
+        /// One layer of the endless star field: a tile of <paramref name="tw"/> × <paramref name="th"/> that
+        /// repeats without a seam, drawn twice across and twice down (the layer is moved by less than a tile,
+        /// so a screen never sees past it). The far layer has many faint stars; the near one fewer, brighter
+        /// stars and the nebulae of mockup 06. <paramref name="screens"/> is the tile's area in screens, so
+        /// the density stays that of the mockups.
+        /// </summary>
+        public static void StarTile(Painter2D p, float tw, float th, float s, Era era, int seed, bool near, float screens)
         {
-            for (int i = 0; i < 7; i++)
-                Glow(p, new Vector2(c.x + (r.Next() - 0.5f) * 70 * s, c.y + (r.Next() - 0.5f) * 50 * s), (40 + r.Next() * 40) * s, col, 0.25f);
+            var r = new Rng(seed * 31 + (near ? 17 : 5));
+            if (near && era != Era.Ir)
+            {
+                int clouds = Mathf.Max(2, Mathf.RoundToInt(2 * screens));
+                for (int i = 0; i < clouds; i++)
+                {
+                    var col = Hex(era == Era.Red ? (i % 2 == 0 ? 0x7a3a3a : 0x8a4a30) : (i % 2 == 0 ? 0x7d8fd0 : 0x9a80c8));
+                    var c = new Vector2(r.Next() * tw, r.Next() * th);
+                    for (int k = 0; k < 7; k++)
+                    {
+                        var at = new Vector2(c.x + (r.Next() - 0.5f) * 70 * s, c.y + (r.Next() - 0.5f) * 50 * s);
+                        float rad = (40 + r.Next() * 40) * s;
+                        for (int cx = -1; cx <= 1; cx++)          // the copy one tile back covers the seam at 0
+                            for (int cy = -1; cy <= 1; cy++)
+                            {
+                                var q = new Vector2(at.x + cx * tw, at.y + cy * th);
+                                if (q.x + rad < 0 || q.y + rad < 0) continue;
+                                Glow(p, q, rad, col, 0.25f);
+                            }
+                    }
+                }
+            }
+            bool big = era == Era.Red || era == Era.Ir;
+            int n = Mathf.RoundToInt((big ? 120 : 300) * (near ? 0.3f : 0.7f) * screens);
+            var cols = StarColors[(int)era];
+            float max = (big ? 2f : 1.2f) * (near ? 1.35f : 0.85f), alpha = (big ? 0.4f : 0.6f) * (near ? 1.1f : 0.9f);
+            for (int i = 0; i < n; i++)
+            {
+                float al = Mathf.Min(1f, alpha * (0.3f + r.Next() * 0.7f));
+                var col = Hex(cols[(int)(r.Next() * cols.Length) % cols.Length], al);
+                float x = r.Next() * tw, y = r.Next() * th, rad = (r.Next() * max + 0.3f) * s;
+                for (int cx = 0; cx <= 1; cx++)
+                    for (int cy = 0; cy <= 1; cy++)
+                        Disc(p, new Vector2(x + cx * tw, y + cy * th), rad, col);
+            }
         }
     }
 }

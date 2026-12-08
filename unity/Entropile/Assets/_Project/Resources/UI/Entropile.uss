@@ -1,6 +1,6 @@
 /* Entropile grey box — colours and type from mockups/src/style.css. Sizes are in panel points (430 x 932 reference). */
 .root { flex-grow: 1; background-color: #06070c; color: #ece6d8; }
-.sky { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.sky { position: absolute; left: 0; right: 0; top: 0; bottom: 0; overflow: hidden; }
 
 .hud { position: absolute; top: 54px; left: 0; right: 0; align-items: center; }
 .exp { font-size: 72px; color: #ece6d8; -unity-text-align: middle-center; }
@@ -283,6 +283,8 @@
 
 /* the Sky's drawing layers (backdrop, then bodies); the memory labels sit above them */
 .sky-layer { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+/* a star layer of the endless Sky: two tiles across and down, moved by translate (SkyElement.Follow) */
+.sky-tile { position: absolute; left: 0; top: 0; }
 
 /* impact: every act answers on the Sky (floaters, counters that pop, "Your universe") */
 .floater { position: absolute; translate: -50% -50%; font-size: 15px; letter-spacing: 1px; color: #ece6d8;

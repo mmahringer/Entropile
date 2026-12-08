@@ -17,6 +17,8 @@ namespace Entropile.Presentation.Ui
         public Action<GameSettings> Changed;
         /// <summary>The player confirmed "erase everything": wipe the save and begin a new first Big Bang.</summary>
         public Action HardReset;
+        /// <summary>How the phone's motion stands just now ("turn your phone to look around", "tap to allow motion").</summary>
+        public Func<string> LookNote;
         readonly Func<GameSettings> _settings;
         bool _confirming;
 
@@ -45,6 +47,8 @@ namespace Entropile.Presentation.Ui
 
             Body.Add(El.Label("DEVICE", "lab", "set-head"));
             Body.Add(El.Setting("Battery saver", $"{new GameSettings { BatterySaver = true }.TargetFrameRate} fps", El.Switch(s.BatterySaver, v => { s.BatterySaver = v; Apply(s, false); })));
+            Body.Add(El.Setting("Look around by moving the phone", LookNote?.Invoke() ?? "drag empty sky to look around",
+                El.Switch(s.LookAround, v => { s.LookAround = v; Apply(s); })));
             Body.Add(El.Setting("Weave by tapping nodes in turn", "tap the last one again to weave · same effect as drawing",
                 El.Switch(s.SequentialWeave, v => { s.SequentialWeave = v; Apply(s, false); })));
             Body.Add(El.Setting("Cloud save", null, El.Label("not connected yet", "setting-note")));
