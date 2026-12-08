@@ -75,8 +75,17 @@ namespace Entropile.Presentation.Ui
             Root.Add(bar);
             _witness.AddToClassList("witness");
             _soft.AddToClassList("soft");
-            foreach (var e in new VisualElement[] { _cosmos, _clarity, _exp, _era, _light, _meaning, _witness, _soft }) e.pickingMode = PickingMode.Ignore;
+            // the HUD floats over the Sky: only the Meaning number takes a touch, so a light under the numbers, the
+            // Tension dots or the heat bar can still be pressed and woven (web build check, Dec 2026)
+            IgnoreTouches(Root);
+            _witness.pickingMode = _soft.pickingMode = PickingMode.Ignore;     // these two sit on another layer
             _meaningStat.pickingMode = PickingMode.Position;
+        }
+
+        static void IgnoreTouches(VisualElement e)
+        {
+            e.pickingMode = PickingMode.Ignore;
+            for (int i = 0; i < e.childCount; i++) IgnoreTouches(e[i]);
         }
 
         /// <summary>
@@ -130,7 +139,7 @@ namespace Entropile.Presentation.Ui
             _lives.EnableInClassList("lives-value--pop", now < _livesPopUntil);
 
             int cap = sim.TensionCap;
-            while (_tension.childCount < cap) { var p = new VisualElement(); p.AddToClassList("pip"); _tension.Add(p); }
+            while (_tension.childCount < cap) { var p = new VisualElement { pickingMode = PickingMode.Ignore }; p.AddToClassList("pip"); _tension.Add(p); }
             while (_tension.childCount > cap) _tension.RemoveAt(_tension.childCount - 1);
             for (int i = 0; i < cap; i++) _tension[i].EnableInClassList("pip--full", i < (int)sim.Tension);
 
