@@ -68,23 +68,41 @@ namespace Entropile.Presentation.Ui
                 var l = _memoryLabels[i];
                 if (i >= nodes.Count || nodes[i].Leaving) { l.style.display = DisplayStyle.None; continue; }
                 l.style.display = DisplayStyle.Flex;
-                l.style.left = (float)(nodes[i].X * contentRect.width) + 8f;
-                l.style.top = (float)(nodes[i].Y * contentRect.height) - 6f;
+                l.style.left = (float)(nodes[i].X * contentRect.width) + 8f + _sway.x;
+                l.style.top = (float)(nodes[i].Y * contentRect.height) - 6f + _sway.y;
             }
         }
 
         bool MemoryHot(int i) => _memories != null && i < _memories.Count && _memories[i].hot;
 
-        readonly VisualElement _backdrop, _bodies;
+        readonly VisualElement _backdrop, _far, _near, _bodies;
         int _seed;
+
+        /// <summary>
+        /// Where the player looks into the endless Sky: turning the phone or dragging empty sky moves the two
+        /// star layers (they wrap, so the Sky never ends); the bodies only sway. The root shares one look
+        /// between the main Sky and the side slot's.
+        /// </summary>
+        public SkyLook Look = new SkyLook();
+        /// <summary>A drag on empty sky pans the stars (on unless the root turns it off).</summary>
+        public bool DragToLook = true;
+        // tile sizes in Sky widths and heights: different, so the two layers never repeat together
+        const float FarTileW = 1.25f, FarTileH = 1.1f, NearTileW = 1.7f, NearTileH = 1.45f, FarDepth = 0.55f;
+        Vector2 _sway;
+        bool _panCandidate, _panning;
+        double _downAt;
+        Vector2 _panFrom;
+
+        /// <summary>How far the bodies hang off their places just now (pixels), for overlays that point at nodes.</summary>
+        public Vector2 Sway => _sway;
         SkyArt.Era _era = SkyArt.Era.Blue;
         float _w, _h;
 
         /// <summary>A full-size drawing layer under the memory labels; it never takes a touch (the Sky does).</summary>
-        VisualElement Layer(System.Action<MeshGenerationContext> draw)
+        VisualElement Layer(System.Action<MeshGenerationContext> draw, string cls = "sky-layer")
         {
             var v = new VisualElement();
-            v.AddToClassList("sky-layer");
+            v.AddToClassList(cls);
             v.pickingMode = PickingMode.Ignore;
             v.generateVisualContent += draw;
             Add(v);
@@ -99,6 +117,8 @@ namespace Entropile.Presentation.Ui
             AddToClassList("sky");
             pickingMode = PickingMode.Position;
             _backdrop = Layer(DrawBackdrop);
+            _far = Layer(ctx => DrawStars(ctx, false), "sky-tile");
+            _near = Layer(ctx => DrawStars(ctx, true), "sky-tile");
             _bodies = Layer(Draw);
             RegisterCallback<PointerDownEvent>(OnDown);
             RegisterCallback<PointerMoveEvent>(OnMove);
@@ -128,6 +148,8 @@ namespace Entropile.Presentation.Ui
             _seed = seed;
             _era = SkyArt.Era.Blue;
             _backdrop.MarkDirtyRepaint();       // a new universe, a new star field
+            _far.MarkDirtyRepaint();
+            _near.MarkDirtyRepaint();
             _motes.Clear(); _rings.Clear(); _bumps.Clear(); _born.Clear(); _pulses.Clear();
             foreach (var f in _floaters) f.Until = 0;
         }
@@ -153,15 +175,47 @@ namespace Entropile.Presentation.Ui
                 _w = contentRect.width;
                 _h = contentRect.height;
                 _backdrop.MarkDirtyRepaint();   // the backdrop is redrawn only when the era or the size changes
+                SizeTile(_far, FarTileW, FarTileH);
+                SizeTile(_near, NearTileW, NearTileH);
             }
+            Follow();
             _bodies.MarkDirtyRepaint();
+        }
+
+        void SizeTile(VisualElement layer, float tw, float th)
+        {
+            layer.style.width = 2 * tw * _w;      // two tiles across and down: moved by less than a tile, it always covers the screen
+            layer.style.height = 2 * th * _h;
+            layer.MarkDirtyRepaint();
+        }
+
+        /// <summary>Per frame: the star layers move with the look (a transform, no redraw); the bodies sway.</summary>
+        void Follow()
+        {
+            float w = contentRect.width, h = contentRect.height;
+            if (w <= 0 || h <= 0) return;
+            var (fx, fy) = Look.TileOffset(w, FarTileW * w, FarTileH * h, FarDepth);
+            _far.style.translate = new StyleTranslate(new Translate(-(float)fx, -(float)fy));
+            var (nx, ny) = Look.TileOffset(w, NearTileW * w, NearTileH * h);
+            _near.style.translate = new StyleTranslate(new Translate(-(float)nx, -(float)ny));
+            var (sx, sy) = Look.Sway(w);
+            _sway = new Vector2((float)sx, (float)sy);
+            _bodies.style.translate = new StyleTranslate(new Translate(_sway.x, _sway.y));
+        }
+
+        void DrawStars(MeshGenerationContext ctx, bool near)
+        {
+            float w = contentRect.width, h = contentRect.height;
+            if (w <= 0 || h <= 0) return;
+            float tw = near ? NearTileW : FarTileW, th = near ? NearTileH : FarTileH;
+            SkyArt.StarTile(ctx.painter2D, tw * w, th * h, w / 430f, _era, _seed, near, tw * th);
         }
 
         void DrawBackdrop(MeshGenerationContext ctx)
         {
             float w = contentRect.width, h = contentRect.height;
             if (w <= 0 || h <= 0) return;
-            SkyArt.Backdrop(ctx.painter2D, w, h, _era, _seed);
+            SkyArt.Backdrop(ctx.painter2D, w, h, _era);
         }
 
         readonly Vector2[] _pts = new Vector2[16];
@@ -173,8 +227,9 @@ namespace Entropile.Presentation.Ui
             return n;
         }
 
+        /// <summary>A touch in this element to Sky units: the bodies' sway is taken off, so a finger finds the node it sees.</summary>
         (double x, double y) ToUnit(Vector2 p) =>
-            (contentRect.width > 0 ? p.x / contentRect.width : 0, contentRect.height > 0 ? p.y / contentRect.height : 0);
+            (contentRect.width > 0 ? (p.x - _sway.x) / contentRect.width : 0, contentRect.height > 0 ? (p.y - _sway.y) / contentRect.height : 0);
 
         Vector2 ToPx(double x, double y) => new Vector2((float)(x * contentRect.width), (float)(y * contentRect.height));
 
@@ -183,9 +238,29 @@ namespace Entropile.Presentation.Ui
             Touched?.Invoke();
             var (x, y) = ToUnit(e.localPosition);
             _gesture.Down(x, y, _clock);
-            _finger = e.localPosition;
+            _finger = (Vector2)e.localPosition - _sway;
             _down = true;
             this.CapturePointer(e.pointerId);
+            // empty sky under the finger: a quick drag looks around (a still press first may be a cut instead)
+            _panCandidate = DragToLook && _gesture.Preview.Count == 0 && !_gesture.Sequential;
+            _panning = false;
+            _downAt = _clock;
+            _panFrom = e.localPosition;
+        }
+
+        void Pan(Vector2 at)
+        {
+            float w = contentRect.width;
+            if (!_panCandidate || w <= 0) return;
+            if (!_panning)
+            {
+                if ((at - _panFrom).magnitude < _gesture.TapMaxMove * w) return;
+                if (_clock - _downAt > _gesture.LongPressSeconds) { _panCandidate = false; return; }   // held still: a cut, not a look
+                _panning = true;
+                Look.DragStart(_clock);
+            }
+            Look.DragBy((at.x - _panFrom.x) / w, (at.y - _panFrom.y) / w, _clock);
+            _panFrom = at;
         }
 
         void OnMove(PointerMoveEvent e)
@@ -193,7 +268,8 @@ namespace Entropile.Presentation.Ui
             if (!_down) return;
             var (x, y) = ToUnit(e.localPosition);
             _gesture.Move(x, y, _clock);
-            _finger = e.localPosition;
+            _finger = (Vector2)e.localPosition - _sway;
+            Pan(e.localPosition);
         }
 
         void OnUp(PointerUpEvent e)
@@ -202,6 +278,8 @@ namespace Entropile.Presentation.Ui
             _down = false;
             this.ReleasePointer(e.pointerId);
             Touched?.Invoke();
+            if (_panning) { Pan(e.localPosition); Look.DragEnd(_clock); }
+            _panning = _panCandidate = false;
             var (x, y) = ToUnit(e.localPosition);
             var r = _gesture.Up(x, y, _clock, _threadLines, _sim != null && _sim.HasKnots);
             if (r.Kind == GestureKind.Inspect && r.Nodes.Count > 0)
@@ -334,7 +412,7 @@ namespace Entropile.Presentation.Ui
             var fallback = new Vector2(contentRect.width * fx, contentRect.height * 0.2f);
             if (f == null) return fallback;
             var v = f();                                          // NaN until the HUD has been laid out
-            return float.IsNaN(v.x) || float.IsNaN(v.y) ? fallback : v;
+            return float.IsNaN(v.x) || float.IsNaN(v.y) ? fallback : v - _sway;   // the motes fly inside the swaying layer
         }
 
         readonly bool[] _ready = new bool[Forms.Count];
@@ -600,8 +678,8 @@ namespace Entropile.Presentation.Ui
                 double u = (_clock - f.Born) / (f.Until - f.Born);
                 if (u < 0) { f.L.style.opacity = 0; continue; }
                 float e = 1 - (1 - (float)u) * (1 - (float)u);
-                f.L.style.left = f.At.x;
-                f.L.style.top = f.At.y - e * f.Rise;
+                f.L.style.left = f.At.x + _sway.x;
+                f.L.style.top = f.At.y - e * f.Rise + _sway.y;
                 f.L.style.opacity = u < 0.12 ? (float)(u / 0.12) : u > 0.7 ? (float)((1 - u) / 0.3) : 1f;
             }
         }

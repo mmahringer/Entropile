@@ -21,13 +21,13 @@ namespace UnityEngine {
  public static class Screen{ public static Rect safeArea; public static int width,height; }
  public struct Rect{ public float xMin,yMin,xMax,yMax,width,height; public Vector2 center=>default; }
  public struct Vector2{ public float x,y; public Vector2(float x,float y){this.x=x;this.y=y;} public static Vector2 Lerp(Vector2 a,Vector2 b,float t)=>a;
-   public static Vector2 operator+(Vector2 a,Vector2 b)=>a; public static Vector2 operator-(Vector2 a,Vector2 b)=>a; public static Vector2 operator*(Vector2 a,float d)=>a; }
+   public static Vector2 operator+(Vector2 a,Vector2 b)=>a; public static Vector2 operator-(Vector2 a,Vector2 b)=>a; public static Vector2 operator*(Vector2 a,float d)=>a; public float magnitude=>0; public static Vector2 zero=>default; }
  public struct Vector3{ public float x,y,z; public static implicit operator Vector2(Vector3 v)=>new Vector2(v.x,v.y); }
  public struct Vector2Int{ public Vector2Int(int x,int y){} }
  public struct Color{ public float r,g,b,a; public Color(float r,float g,float b,float a){this.r=r;this.g=g;this.b=b;this.a=a;} public static Color Lerp(Color a,Color b,float t)=>a; }
  public class Display{} // as in Unity: a same-named type in our code is ambiguous
  public static class ColorUtility{ public static bool TryParseHtmlString(string s,out Color c){c=default;return false;} }
- public static class Mathf{ public const float PI=3.14159265f; public static float Sin(float v)=>0; public static float Cos(float v)=>0; public static int Max(int a,int b)=>a; public static float Clamp01(float v)=>v; public static int Min(int a,int b)=>a; public static float Min(float a,float b)=>a; public static float Max(float a,float b)=>a; public static float Clamp(float v,float a,float b)=>v; }
+ public static class Mathf{ public const float PI=3.14159265f; public static float Sin(float v)=>0; public static float Cos(float v)=>0; public static int Max(int a,int b)=>a; public static float Clamp01(float v)=>v; public static int Min(int a,int b)=>a; public static float Min(float a,float b)=>a; public static float Max(float a,float b)=>a; public static float Clamp(float v,float a,float b)=>v; public static int RoundToInt(float v)=>0; }
  public class SerializeField:Attribute{} public class MinAttribute:Attribute{public MinAttribute(float f){}}
  public enum RuntimeInitializeLoadType{AfterSceneLoad,BeforeSceneLoad}
  public class RuntimeInitializeOnLoadMethodAttribute:Attribute{public RuntimeInitializeOnLoadMethodAttribute(RuntimeInitializeLoadType t){}}
@@ -39,13 +39,15 @@ namespace UnityEngine.UIElements {
  public class StyleSheet:Object{} public class ThemeStyleSheet:StyleSheet{}
  public class PanelSettings:ScriptableObject{ public ThemeStyleSheet themeStyleSheet; public PanelScaleMode scaleMode; public Vector2Int referenceResolution; public PanelScreenMatchMode screenMatchMode; public float match; }
  public sealed class UIDocument:MonoBehaviour{ public PanelSettings panelSettings; public VisualElement rootVisualElement=>null; }
- public struct Length{ public static Length Percent(float v)=>default; }
+ public struct Length{ public static Length Percent(float v)=>default; public static implicit operator Length(float v)=>default; }
+ public struct Translate{ public Translate(Length x,Length y){} }
+ public struct StyleTranslate{ public StyleTranslate(Translate t){} }
  public struct Angle{ public static Angle Degrees(float v)=>default; }
  public struct StyleLength{ public static implicit operator StyleLength(float v)=>default; public static implicit operator StyleLength(Length v)=>default; }
  public struct StyleFloat{ public static implicit operator StyleFloat(float v)=>default; }
  public struct StyleColor{ public static implicit operator StyleColor(Color v)=>default; }
  public struct StyleEnum<T> where T:struct,IConvertible{ public static implicit operator StyleEnum<T>(T v)=>default; }
- public interface IStyle{ StyleFloat opacity{get;set;} StyleLength width{get;set;} StyleEnum<DisplayStyle> display{get;set;} StyleColor backgroundColor{get;set;}
+ public interface IStyle{ StyleFloat opacity{get;set;} StyleLength width{get;set;} StyleLength height{get;set;} StyleTranslate translate{get;set;} StyleEnum<DisplayStyle> display{get;set;} StyleColor backgroundColor{get;set;}
    StyleLength left{get;set;} StyleLength top{get;set;} StyleEnum<Position> position{get;set;} StyleLength paddingTop{get;set;} StyleLength paddingBottom{get;set;} StyleLength paddingLeft{get;set;} StyleLength paddingRight{get;set;} StyleFloat flexGrow{get;set;} StyleColor color{get;set;} }
  public class VisualElementStyleSheetSet{ public void Add(StyleSheet s){} }
  public delegate void EventCallback<in T>(T evt);

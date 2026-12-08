@@ -16,6 +16,7 @@ namespace Entropile.PresentationLogic
         public bool Music = true, Haptics = true;
         public bool BatterySaver;
         public bool SequentialWeave;       // accessibility: tap nodes in turn instead of drawing
+        public bool LookAround = true;     // turning the phone looks around the endless Sky (drag works either way)
 
         public static GameSettings From(JsonObject j)
         {
@@ -30,6 +31,7 @@ namespace Entropile.PresentationLogic
             s.Haptics = j.Bool("haptics", s.Haptics);
             s.BatterySaver = j.Bool("battery_saver", s.BatterySaver);
             s.SequentialWeave = j.Bool("sequential_weave", s.SequentialWeave);
+            s.LookAround = j.Bool("look_around", s.LookAround);
             return s;
         }
 
@@ -44,6 +46,7 @@ namespace Entropile.PresentationLogic
             j["haptics"] = Haptics;
             j["battery_saver"] = BatterySaver;
             j["sequential_weave"] = SequentialWeave;
+            j["look_around"] = LookAround;
         }
 
         /// <summary>Whether a planned notification of this kind may be sent (NotificationPlanner kinds).</summary>
