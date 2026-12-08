@@ -70,13 +70,31 @@ namespace Entropile.Presentation.Ui
 
         bool MemoryHot(int i) => _memories != null && i < _memories.Count && _memories[i].hot;
 
+        readonly VisualElement _backdrop, _bodies;
+        int _seed;
+        SkyArt.Era _era = SkyArt.Era.Blue;
+        float _w, _h;
+
+        /// <summary>A full-size drawing layer under the memory labels; it never takes a touch (the Sky does).</summary>
+        VisualElement Layer(System.Action<MeshGenerationContext> draw)
+        {
+            var v = new VisualElement();
+            v.AddToClassList("sky-layer");
+            v.pickingMode = PickingMode.Ignore;
+            v.generateVisualContent += draw;
+            Add(v);
+            return v;
+        }
+
         public SkyElement(int seed)
         {
+            _seed = seed;
             _layout = new NodeLayout(seed);
             _gesture = new WeaveGesture(_layout);
             AddToClassList("sky");
             pickingMode = PickingMode.Position;
-            generateVisualContent += Draw;
+            _backdrop = Layer(DrawBackdrop);
+            _bodies = Layer(Draw);
             RegisterCallback<PointerDownEvent>(OnDown);
             RegisterCallback<PointerMoveEvent>(OnMove);
             RegisterCallback<PointerUpEvent>(OnUp);
@@ -98,7 +116,14 @@ namespace Entropile.Presentation.Ui
         /// <summary>A first-time moment: the Threads brighten and settle.</summary>
         public void GlowThreads(double now) => _glowAt = now;
 
-        public void NewUniverse(int seed) { _gesture.ClearSequence(); _layout.Reseed(seed); }
+        public void NewUniverse(int seed)
+        {
+            _gesture.ClearSequence();
+            _layout.Reseed(seed);
+            _seed = seed;
+            _era = SkyArt.Era.Blue;
+            _backdrop.MarkDirtyRepaint();       // a new universe, a new star field
+        }
 
         /// <summary>Accessibility setting: weave by tapping nodes in turn.</summary>
         public bool Sequential { get => _gesture.Sequential; set => _gesture.Sequential = value; }
@@ -111,7 +136,31 @@ namespace Entropile.Presentation.Ui
             if (sim != null) _layout.Update(sim.LiveTiers(), sim.ShareOf, dt);
             RebuildThreadLines();
             PlaceMemories();
-            MarkDirtyRepaint();
+            var era = SkyArt.EraOf(sim == null ? 0 : Eras.PaletteT(sim.Epoch));
+            if (era != _era || contentRect.width != _w || contentRect.height != _h)
+            {
+                _era = era;
+                _w = contentRect.width;
+                _h = contentRect.height;
+                _backdrop.MarkDirtyRepaint();   // the backdrop is redrawn only when the era or the size changes
+            }
+            _bodies.MarkDirtyRepaint();
+        }
+
+        void DrawBackdrop(MeshGenerationContext ctx)
+        {
+            float w = contentRect.width, h = contentRect.height;
+            if (w <= 0 || h <= 0) return;
+            SkyArt.Backdrop(ctx.painter2D, w, h, _era, _seed);
+        }
+
+        readonly Vector2[] _pts = new Vector2[16];
+
+        int Points(IReadOnlyList<(double x, double y)> line)
+        {
+            int n = System.Math.Min(line.Count, _pts.Length);
+            for (int k = 0; k < n; k++) _pts[k] = ToPx(line[k].x, line[k].y);
+            return n;
         }
 
         (double x, double y) ToUnit(Vector2 p) =>
@@ -249,71 +298,70 @@ namespace Entropile.Presentation.Ui
             var p = ctx.painter2D;
             float w = contentRect.width, h = contentRect.height;
             if (w <= 0 || h <= 0) return;
-            double heatT = _sim == null ? 0 : Mathf.Clamp01((float)(_sim.Heat / System.Math.Max(1e-9, _sim.ScorchLine)));
-            var tint = Palette.EraTint(_sim == null ? 1 : Eras.PaletteT(_sim.Epoch));
+            float s = Mathf.Min(w / 430f, h / 932f * 1.15f);      // the mockups' points at a 430 pt wide screen
+            float heatT = _sim == null ? 0 : Mathf.Clamp01((float)(_sim.Heat / System.Math.Max(1e-9, _sim.ScorchLine)));
+            var era = Palette.EraTint(_sim == null ? 1 : Eras.PaletteT(_sim.Epoch));
+            var tint = Color.Lerp(era, Palette.Red, heatT);
+            float tintShare = 0.15f + 0.35f * heatT;
 
-            // Threads
+            // the heat lies over the whole field (concept 5.6): a warm veil that thickens towards Scorch
+            if (heatT > 0.05f)
+            {
+                p.fillColor = Palette.WithAlpha(Palette.Red, 0.10f * heatT);
+                p.BeginPath();
+                p.MoveTo(new Vector2(0, 0)); p.LineTo(new Vector2(w, 0)); p.LineTo(new Vector2(w, h)); p.LineTo(new Vector2(0, h));
+                p.ClosePath(); p.Fill();
+            }
+
+            // Threads: gold curves with a soft glow, amber when they hurry the fall
+            float glow = Glow();
             for (int i = 0; i < _threadLines.Count; i++)
             {
                 var line = _threadLines[i];
                 if (line.Count < 2) continue;
                 var th = _sim.Threads[i];
-                p.strokeColor = th.Accel ? Palette.WithAlpha(Palette.Amber, 0.8f) : Palette.WithAlpha(Palette.Gold, 0.55f + 0.3f * (float)System.Math.Min(1, th.Strength));
-                p.lineWidth = 1.5f + (float)System.Math.Min(3, th.Strength);
-                float glow = Glow();
-                if (glow > 0)
-                {
-                    p.strokeColor = Color.Lerp(p.strokeColor, Palette.Ink, glow * 0.6f);
-                    p.lineWidth += 4f * glow;
-                }
-                p.BeginPath();
-                p.MoveTo(ToPx(line[0].x, line[0].y));
-                for (int k = 1; k < line.Count; k++) p.LineTo(ToPx(line[k].x, line[k].y));
-                p.Stroke();
+                var col = th.Accel ? Palette.Amber : Color.Lerp(Palette.Gold, Palette.Ink, glow * 0.6f);
+                float width = (1.4f + (float)System.Math.Min(2.5, th.Strength)) * s + 3f * glow;
+                SkyArt.Thread(p, _pts, Points(line), col, width, th.Accel ? 0.85f : 0.6f + 0.3f * (float)System.Math.Min(1, th.Strength));
             }
 
-            // the chain being woven
+            // the chain being woven: dashed rings round its nodes, a thread to the finger (mockup 08)
             var chain = _gesture.Preview;
             if (_down && chain.Count > 0)
             {
-                p.strokeColor = Palette.WithAlpha(Palette.Ink, 0.7f);
-                p.lineWidth = 2f;
-                p.BeginPath();
-                p.MoveTo(ToPx(chain[0].X, chain[0].Y));
-                for (int k = 1; k < chain.Count; k++) p.LineTo(ToPx(chain[k].X, chain[k].Y));
-                p.LineTo(_finger);
-                p.Stroke();
+                foreach (var n in chain) SkyArt.DashedRing(p, ToPx(n.X, n.Y), 28 * s, Palette.WithAlpha(Palette.Gold, 0.8f));
+                int k = 0;
+                foreach (var n in chain) { if (k >= _pts.Length - 1) break; _pts[k++] = ToPx(n.X, n.Y); }
+                _pts[k++] = _finger;
+                SkyArt.Thread(p, _pts, k, Palette.Ink, 1.6f * s, 0.7f);
+                SkyArt.Disc(p, _finger, 17 * s, Palette.WithAlpha(Palette.Ink, 0.15f));
             }
 
             // the chain tapped so far (sequential selection)
             var seq = _gesture.Sequence;
             if (seq.Count > 0)
             {
-                p.strokeColor = Palette.WithAlpha(Palette.Gold, 0.6f);
-                p.lineWidth = 2f;
-                p.BeginPath();
-                p.MoveTo(ToPx(seq[0].X, seq[0].Y));
-                for (int k = 1; k < seq.Count; k++) p.LineTo(ToPx(seq[k].X, seq[k].Y));
-                if (seq.Count == 1) p.LineTo(ToPx(seq[0].X + 0.004, seq[0].Y));
-                p.Stroke();
+                int k = 0;
+                foreach (var n in seq) { if (k >= _pts.Length) break; _pts[k++] = ToPx(n.X, n.Y); SkyArt.DashedRing(p, ToPx(n.X, n.Y), 28 * s, Palette.WithAlpha(Palette.Gold, 0.7f)); }
+                SkyArt.Thread(p, _pts, k, Palette.Gold, 1.6f * s, 0.6f);
             }
 
             DrawGhost(p);
             DrawRipples(p);
 
-            // nodes
-            float r0 = Mathf.Min(w, h) * 0.018f;
+            // the bodies
             for (int ni = 0; ni < _layout.Nodes.Count; ni++)
             {
                 var n = _layout.Nodes[ni];
-                var c = Color.Lerp(Palette.Tier(n.Tier), tint, 0.35f);
-                if (MemoryHot(ni)) c = Palette.Red;
-                c = Color.Lerp(c, Palette.Red, (float)heatT * 0.4f);
                 var at = ToPx(n.X, n.Y);
-                p.fillColor = Palette.WithAlpha(c, 0.12f * (float)n.Fade);
-                p.BeginPath(); p.Arc(at, r0 * 2.6f, Angle.Degrees(0f), Angle.Degrees(360f)); p.Fill();
-                p.fillColor = Palette.WithAlpha(c, (float)n.Fade);
-                p.BeginPath(); p.Arc(at, r0, Angle.Degrees(0f), Angle.Degrees(360f)); p.Fill();
+                float a = (float)n.Fade;
+                if (_memories != null)
+                {
+                    bool hot = MemoryHot(ni);
+                    SkyArt.Memory(p, at, s, hot ? Palette.Amber : Color.Lerp(Palette.Tier(n.Tier), tint, tintShare), hot, a);
+                    continue;
+                }
+                SkyArt.Body(p, n.Tier, at, s, n.Id * 7919 + _seed, tint, tintShare, a, _clock);
             }
         }
     }

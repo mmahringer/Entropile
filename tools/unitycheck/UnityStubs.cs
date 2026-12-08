@@ -5,6 +5,10 @@ namespace UnityEngine {
  public class Component:Object{ public GameObject gameObject=>null; }
  public class Behaviour:Component{} public class MonoBehaviour:Behaviour{}
  public sealed class GameObject:Object{ public GameObject(string n){} public T AddComponent<T>() where T:Component=>null; }
+ public sealed class AudioListener:Behaviour{}
+ public sealed class AudioClip:Object{ public static AudioClip Create(string n,int len,int ch,int freq,bool stream)=>null; public bool SetData(float[] d,int off)=>true; }
+ public sealed class AudioSource:Behaviour{ public AudioClip clip{get;set;} public bool loop{get;set;} public float volume{get;set;} public float pitch{get;set;} public bool playOnAwake{get;set;} public void Play(){} public void PlayOneShot(AudioClip c,float v){} }
+ public static class Handheld{ public static void Vibrate(){} }
  public class ScriptableObject:Object{ public static T CreateInstance<T>() where T:ScriptableObject=>null; }
  public class TextAsset:Object{public string text=>"";}
  public class Font:Object{}
@@ -22,7 +26,7 @@ namespace UnityEngine {
  public struct Color{ public float r,g,b,a; public Color(float r,float g,float b,float a){this.r=r;this.g=g;this.b=b;this.a=a;} public static Color Lerp(Color a,Color b,float t)=>a; }
  public class Display{} // as in Unity: a same-named type in our code is ambiguous
  public static class ColorUtility{ public static bool TryParseHtmlString(string s,out Color c){c=default;return false;} }
- public static class Mathf{ public static float Clamp01(float v)=>v; public static int Min(int a,int b)=>a; public static float Min(float a,float b)=>a; public static float Max(float a,float b)=>a; }
+ public static class Mathf{ public const float PI=3.14159265f; public static float Sin(float v)=>0; public static float Cos(float v)=>0; public static int Max(int a,int b)=>a; public static float Clamp01(float v)=>v; public static int Min(int a,int b)=>a; public static float Min(float a,float b)=>a; public static float Max(float a,float b)=>a; }
  public class SerializeField:Attribute{} public class MinAttribute:Attribute{public MinAttribute(float f){}}
  public enum RuntimeInitializeLoadType{AfterSceneLoad,BeforeSceneLoad}
  public class RuntimeInitializeOnLoadMethodAttribute:Attribute{public RuntimeInitializeOnLoadMethodAttribute(RuntimeInitializeLoadType t){}}
@@ -50,7 +54,8 @@ namespace UnityEngine.UIElements {
  public sealed class PointerDownEvent:PointerEventBase<PointerDownEvent>{} public sealed class PointerMoveEvent:PointerEventBase<PointerMoveEvent>{} public sealed class PointerUpEvent:PointerEventBase<PointerUpEvent>{}
  public static class PointerCaptureHelper{ public static void CapturePointer(this IEventHandler h,int id){} public static void ReleasePointer(this IEventHandler h,int id){} }
  public class Painter2D{ public Color strokeColor,fillColor; public float lineWidth; public void BeginPath(){} public void MoveTo(Vector2 p){} public void LineTo(Vector2 p){}
-   public void Arc(Vector2 c,float r,Angle a,Angle b,ArcDirection d=ArcDirection.Clockwise){} public void Stroke(){} public void Fill(){} }
+   public void Arc(Vector2 c,float r,Angle a,Angle b,ArcDirection d=ArcDirection.Clockwise){} public void Stroke(){} public void Fill(){}
+   public void ClosePath(){} public void QuadraticCurveTo(Vector2 c,Vector2 p){} }
  public class MeshGenerationContext{ public Painter2D painter2D=>null; }
  public class VisualElement:Focusable{
    public IStyle style=>null; public PickingMode pickingMode{get;set;} public int childCount=>0; public VisualElement this[int i]=>null;

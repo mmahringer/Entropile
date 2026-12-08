@@ -40,8 +40,8 @@ namespace Entropile.Presentation.Ui
             Body.Add(El.Setting("Heat Death in ~1 h", null, El.Switch(s.NotifyHeatDeath, v => { s.NotifyHeatDeath = v; Apply(s, false); })));
 
             Body.Add(El.Label("SOUND AND TOUCH", "lab", "set-head"));
-            Body.Add(El.Setting("Music · tier layers", "comes with the sound pass", El.Switch(s.Music, v => { s.Music = v; Apply(s, false); })));
-            Body.Add(El.Setting("Haptics", "comes with the sound pass", El.Switch(s.Haptics, v => { s.Haptics = v; Apply(s, false); })));
+            Body.Add(El.Setting("Sound · tier layers and cues", "each tier adds a voice; the score sinks with the eras", El.Switch(s.Music, v => { s.Music = v; Apply(s, false); })));
+            Body.Add(El.Setting("Haptics", "a pulse per Epoch and Thread, a long fade at Heat Death", El.Switch(s.Haptics, v => { s.Haptics = v; Apply(s, false); })));
 
             Body.Add(El.Label("DEVICE", "lab", "set-head"));
             Body.Add(El.Setting("Battery saver", $"{new GameSettings { BatterySaver = true }.TargetFrameRate} fps", El.Switch(s.BatterySaver, v => { s.BatterySaver = v; Apply(s, false); })));
