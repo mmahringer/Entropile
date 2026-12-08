@@ -4,6 +4,7 @@ using Entropile.Core.Balance;
 using Entropile.Core.Universe;
 using Entropile.Meta;
 using Entropile.Platform;
+using Entropile.Presentation.Audio;
 using Entropile.Presentation.Ui;
 using Entropile.PresentationLogic;
 using Entropile.Services.Analytics;
@@ -64,6 +65,10 @@ namespace Entropile.Presentation
         TwelveWordsScreen _words;
         AfterlightScreen _afterlight;
         StoreSheet _storeSheet;
+        SkyAudio _audio;
+        IHaptics _haptics;
+        int _lastEpoch = -1;
+        bool _wasFlare;
         BraidReveal _braid;
         List<string> _lastLight;
         int _lastLightSaid = 99;
@@ -129,6 +134,8 @@ namespace Entropile.Presentation
             _attendedSeconds = PlayerPrefs.GetFloat(AttendedKey, 0);
 
             BuildUi();
+            _audio = new SkyAudio(gameObject);
+            _haptics = HapticsDevice.Create();
 
             var save = _saves.Load();
             if (save == null)
@@ -160,7 +167,7 @@ namespace Entropile.Presentation
             if (_session.InFinale) ResumeFinale();
             if (!double.IsNaN(_pausedAtUnix)) Return(SaveService.NowUnix - _pausedAtUnix);
             _sky.NewUniverse(_session.State.Universes.Count + 1);
-            if (_newGame) First("big_bang");
+            if (_newGame) { First("big_bang"); BigBangCue(); }
         }
 
         IUniversePlayer NewHuman()
@@ -233,10 +240,10 @@ namespace Entropile.Presentation
             root.Add(_moments.Root);        // first-time moments wash over everything, and never take a touch
 
             _sky.Touched = () => _presence.Input(Now);
-            _sky.Commanded = cmd => { _human?.Enqueue(cmd); if (cmd is Command.WeaveChain && !_wovenOnce) { _wovenOnce = true; Say("first_thread"); } if (cmd is Command.WeaveChain) First("first_thread"); };
+            _sky.Commanded = cmd => { _human?.Enqueue(cmd); if (cmd is Command.WeaveChain && !_wovenOnce) { _wovenOnce = true; Say("first_thread"); } if (cmd is Command.WeaveChain) { First("first_thread"); Cue("thread"); Haptic(HapticCues.Kind.Thread); } };
             _sky.Inspected = tier => _sheet.Focus(tier);
             _sky.Declined = why => _hud.Soft(why, Now);
-            _sheet.Buy = f => { _presence.Input(Now); _human?.Enqueue(new Command.BuyForm { Form = f }); if (!_boughtOnce) { _boughtOnce = true; Say("first_form"); } First("first_form"); };
+            _sheet.Buy = f => { _presence.Input(Now); Cue("form", 0.35f); _human?.Enqueue(new Command.BuyForm { Form = f }); if (!_boughtOnce) { _boughtOnce = true; Say("first_form"); } First("first_form"); };
             _heatDeath.Inscribe = name => _session.Inscribe(name);
             _heatDeath.Queue = name => _session.Queue(name);
             _heatDeath.OfferTapped = () => Purchase(LongDarkProduct);
@@ -470,6 +477,7 @@ namespace Entropile.Presentation
         void AfterlightBigBang()
         {
             _afterlight.Hide();
+            BigBangCue();
             _sky.NewUniverse(_session.State.Universes.Count + 1);
             _wasHaze = _wasFever = false;
             _eventsSeen = 0;
@@ -634,6 +642,7 @@ namespace Entropile.Presentation
             _witness.Setting = _settings.Witness;
             Application.targetFrameRate = _settings.TargetFrameRate;
             _sky.Sequential = _settings.SequentialWeave;
+            if (_audio != null) _audio.Enabled = _settings.Music;
             _settings.WriteTo(_session.Settings);
         }
 
@@ -760,6 +769,8 @@ namespace Entropile.Presentation
             if (sim != null) ReadEvents(sim, inMenu);
 
             _sky.Tick(sim, dt, now);
+            _audio.Tick(_sideView.Shown ? _session.Side?.Current : sim, raw, now, inMenu);
+            if (sim != null && !inMenu && here) SkyPulses(sim);
             if (_sideView.Shown) _sideView.Tick(_session.Side?.Current, sim, dt, now);
             if (now - _hudAt > 0.1)
             {
@@ -775,12 +786,31 @@ namespace Entropile.Presentation
             if (now - _lastSave > AutosaveSeconds) Save();
         }
 
+        /// <summary>Haptics and cues of the running universe: a soft pulse per Epoch, the Flare opening.</summary>
+        void SkyPulses(UniverseSim sim)
+        {
+            int ep = (int)System.Math.Ceiling(sim.Epoch);
+            if (_lastEpoch >= 0 && ep != _lastEpoch) Haptic(HapticCues.Kind.Epoch);
+            _lastEpoch = ep;
+            if (sim.FlareOpen && !_wasFlare) { Cue("flare", 0.45f); Haptic(HapticCues.Kind.Flare); }
+            _wasFlare = sim.FlareOpen;
+        }
+
+        void Cue(string name, float volume = 0.6f) { if (!_catchingUp) _audio?.Cue(name, volume); }
+
+        void Haptic(HapticCues.Kind kind)
+        {
+            if (_catchingUp || !_settings.Haptics || _haptics == null) return;
+            _haptics.Play(HapticCues.Pattern(kind), kind == HapticCues.Kind.HeatDeath || kind == HapticCues.Kind.Extinction);
+        }
+
         void ReadEvents(UniverseSim sim, bool inMenu)
         {
             for (; _eventsSeen < sim.Events.Count; _eventsSeen++)
             {
                 var ev = sim.Events[_eventsSeen];
                 if (ev.Kind != "heat_death") { Say(ev.Kind, inMenu); First(ev.Kind); }
+                if (ev.Kind == "extinction") { Cue("extinction"); Haptic(HapticCues.Kind.Extinction); }
             }
             if (sim.FlareOpen && sim.Threads.Count > 0 && !inMenu) First("flare");
             bool haze = sim.Heat >= sim.HazeLine, fever = sim.Heat >= sim.FeverLine;
@@ -830,6 +860,8 @@ namespace Entropile.Presentation
             }
             Say("heat_death");
             First("heat_death");
+            Cue("heat_death", 0.7f);
+            Haptic(HapticCues.Kind.HeatDeath);
             CloseAll();
             if (_sideView.Shown) LeaveSide();
             _heatDeath.Show(_session, rec, epitaph, offer, lettingGo, afterlight: _session.State.AtRest);
@@ -846,6 +878,8 @@ namespace Entropile.Presentation
             return false;
         }
 
+        void BigBangCue() { _lastEpoch = -1; _wasFlare = false; Cue("big_bang", 0.55f); Haptic(HapticCues.Kind.BigBang); }
+
         void DoBigBang()
         {
             _heatDeath.Hide();
@@ -853,6 +887,7 @@ namespace Entropile.Presentation
             _sky.NewUniverse(_session.State.Universes.Count + 1);
             _wasHaze = _wasFever = false;
             if (_session.Current.Setup.Scars > 0) Say("scar_carried");
+            BigBangCue();
             First("second_big_bang");
             _analytics.Track("big_bang");
             Save();

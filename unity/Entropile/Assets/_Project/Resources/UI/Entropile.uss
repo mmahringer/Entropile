@@ -244,3 +244,6 @@
          border-radius: 18px; padding: 8px 14px; margin-left: 10px; }
 .owned { font-size: 11px; letter-spacing: 2px; color: #7fe0c4; border-width: 1px; border-color: #7fe0c4; border-radius: 16px;
          padding: 6px 12px; margin-left: 10px; }
+
+/* the Sky's drawing layers (backdrop, then bodies); the memory labels sit above them */
+.sky-layer { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }

@@ -168,6 +168,22 @@ beats on would need that margin back, for example a slightly hotter Dusk.
   view); the twelve words are kept as the first law (shown in the Invariants view) and are the new
   voice's first, faint line. Patterns, the Observatory (with the final universe as its last page),
   the Atlas and settings stay.
+- **Sky art** (mockups 06–19, ported from `mockups/src/draw.js` to Painter2D in `Ui/SkyArt`): star
+  clusters for Stars, systems with orbits and a moon for Planets, living spheres for Life, wire
+  constellations for Minds, crystals for Archives, Red Dwarfs, Supernovae and Black Holes; each node
+  keeps its seeded shape. Threads are glowing curves; the chain being woven gets dashed rings. A
+  backdrop layer (era light, two nebulae, the star field) is redrawn only when the era changes; the
+  heat lies over the field as a red veil.
+- **Sound** (concept 8, `PresentationLogic/Soundscape`, `Presentation/Audio/SkyAudio`): one loop per
+  live tier (Stars glassy, Planets a drone that heat thickens, Minds a choir pad, Archives a bell),
+  mixed by share; Life plucks a pentatonic note, slower each era; the score sinks a semitone per era;
+  cues for a Form, a Thread, a Flare, an Extinction, the Big Bang and Heat Death's one sustained note.
+  The voices are synthesised placeholders (`Synth`) until the composer's stems replace the clips.
+  The Sound setting turns it all off.
+- **Haptics** (`PresentationLogic/HapticCues`, `Platform/Haptics`): a soft pulse per Epoch, a double
+  pulse per Thread, a long fading train at Heat Death, also Flares, Extinctions and the Big Bang.
+  Android: VibrationEffect waveforms; WebGL: navigator.vibrate (Android browsers); iOS: only Heat
+  Death and Extinction until the Core Haptics plugin. The Haptics setting turns it off.
 - **Return** (mockup 27): time away, universes that ran their course, Constants, best Meaning.
 - **Lifecycle**: save on pause, quit and every 30 s; catch-up on resume and at launch; Witness
   notifications planned on pause (logged in the editor, Unity Mobile Notifications on device
@@ -180,8 +196,9 @@ exists in the core), and the Afterlight/Letting Go screens.
 
 ## Not built yet
 
-- Art pass on the Sky (URP, particles, bloom), sharing a past universe as an image
-- Audio and haptics; cinematics; share images
+- Shader art on the Sky (URP, particles, bloom), sharing a past universe as an image; cinematics
+- The composer's stems (the score's rules are built, the voices are synthesised placeholders); the
+  iOS Core Haptics plugin (iOS gets only the strong cues until then)
 - Afterlight's ~60-line new voice; what follows Cosmos II's own end; real purchases (Unity IAP,
   receipts, refunds), cosmetics that do something
 - Real epitaph fragments (150+) and Witness lines (~30): the starter set is marked `source: starter`
