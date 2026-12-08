@@ -270,7 +270,6 @@ namespace Entropile.Presentation
             if (m.Flicker) _hud.Flicker(now);
             if (m.Emerge) _hud.Emerge(now);
             if (m.ThreadsGlow) _sky.GlowThreads(now);
-            _analytics.Track("first_moment", new Dictionary<string, object> { ["id"] = id });
         }
 
         // ---- the first-run guide (mockups 02-05) ----------------------------------------------------
