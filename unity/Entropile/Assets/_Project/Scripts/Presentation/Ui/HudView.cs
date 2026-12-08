@@ -13,6 +13,9 @@ namespace Entropile.Presentation.Ui
         readonly VisualElement _tension = new VisualElement(), _heatFill = new VisualElement();
         readonly Label _witness = new Label(), _soft = new Label();
         readonly VisualElement _cosmosRow = new VisualElement();
+        /// <summary>A soft light behind the Order, tinted by the era and slowly breathing (EntropileLook.uss).</summary>
+        readonly VisualElement _halo = new VisualElement();
+        int _eraClass = -1;
         readonly Label _cosmos = new Label(), _clarity = new Label();
         double _witnessUntil, _softUntil, _flickerAt = double.NaN, _emergeAt = double.NaN;
         readonly Label _lightLabel = new Label("light");
@@ -31,6 +34,9 @@ namespace Entropile.Presentation.Ui
         {
             Root.AddToClassList("hud");
             Root.pickingMode = PickingMode.Ignore;
+            _halo.AddToClassList("hud-halo");
+            _halo.pickingMode = PickingMode.Ignore;
+            Root.Add(_halo);
             _cosmosRow.AddToClassList("hud-cosmos");
             _cosmos.AddToClassList("hud-cosmos-exp");
             _clarity.AddToClassList("hud-cosmos-clarity");
@@ -102,7 +108,15 @@ namespace Entropile.Presentation.Ui
         public void Refresh(UniverseSim sim, double now)
         {
             if (sim == null) return;
-            _exp.text = NumberFormatter.Order(sim.LogOrder, UiPrefs.Notation);
+            _exp.text = Sup(NumberFormatter.Order(sim.LogOrder, UiPrefs.Notation));
+            int era = (int)System.Math.Round(Eras.PaletteT(sim.Epoch) * 4);   // blue, gold, amber, red, dark (Palette.EraTint)
+            if (era != _eraClass)
+            {
+                if (_eraClass >= 0) Root.RemoveFromClassList("hud--era-" + _eraClass);
+                Root.AddToClassList("hud--era-" + era);
+                _eraClass = era;
+            }
+            Root.EnableInClassList("hud--breathe", ((long)(now / 3.2)) % 2 == 0);
             _era.text = Eras.Name(sim.Epoch, sim.FormsOf(Form.M) > 0, sim.FormsOf(Form.A) > 0).ToUpperInvariant();
             _lightTarget = sim.Light;
             _meaningTarget = sim.MeaningSoFar;
@@ -137,9 +151,13 @@ namespace Entropile.Presentation.Ui
             bool on = clarity01.HasValue && Revelations.CosmosOnSky(clarity01.Value);
             _cosmosRow.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
             if (!on) return;
-            _cosmos.text = "Cosmos " + NumberFormatter.Order(Revelations.CosmosLog10(clarity01.Value), UiPrefs.Notation);
+            _cosmos.text = "Cosmos " + Sup(NumberFormatter.Order(Revelations.CosmosLog10(clarity01.Value), UiPrefs.Notation));
             _clarity.text = "CLARITY " + NumberFormatter.Percent(clarity01.Value);
         }
+
+        /// <summary>"10^87" as a real power: 10 with a raised exponent (rich text), as in the mockups. Other notations stay.</summary>
+        public static string Sup(string order) =>
+            order.StartsWith("10^", System.StringComparison.Ordinal) ? "10<sup>" + order.Substring(3) + "</sup>" : order;
 
         /// <summary>A first-time moment: the Order exponent flickers (mockup 03: paying shows in the number).</summary>
         public void Flicker(double now) => _flickerAt = now;

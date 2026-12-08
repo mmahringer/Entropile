@@ -40,6 +40,7 @@ namespace Entropile.Presentation.Ui
             _line3.text = s.UniversesEnded > 0 ? $"the best of them meant {NumberFormatter.Percent(s.BestMeaning)}" : "";
             if (s.Inscribed.Count > 0) _line3.text += $"\n{string.Join(", ", s.Inscribed).ToLowerInvariant()} was inscribed, as you asked.";
             Root.AddToClassList("screen--shown");
+            El.Enter(Root);
         }
     }
 }

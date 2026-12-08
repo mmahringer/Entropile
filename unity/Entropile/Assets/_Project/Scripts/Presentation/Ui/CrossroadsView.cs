@@ -64,6 +64,7 @@ namespace Entropile.Presentation.Ui
             if (open < 0 || _passed.Contains(open)) { if (_shownFor >= 0 || open < 0) Hide(); return; }
             var cr = sim.Params.Crossroads[open];
             if (_shownFor != open) Build(open, cr);
+            if (!Shown) El.Enter(Root);
             Root.style.display = DisplayStyle.Flex;
             Shown = true;
             double left = sim.CrossroadsLeft(open) / Math.Max(1e-9, sim.Params.CrossroadsWindow);

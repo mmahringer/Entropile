@@ -12,7 +12,7 @@ namespace Entropile.Presentation.Ui
         public readonly VisualElement Root = El.Box("screen", "moment");
         public bool Shown => Root.ClassListContains("screen--shown");
         public void Hide() => Root.RemoveFromClassList("screen--shown");
-        protected void Open() => Root.AddToClassList("screen--shown");
+        protected void Open() { Root.AddToClassList("screen--shown"); El.Enter(Root); }
     }
 
     /// <summary>

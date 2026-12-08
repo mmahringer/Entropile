@@ -28,7 +28,13 @@ namespace Entropile.Presentation.Ui
             foreach (var (place, label) in Entries)
             {
                 var p = place;
-                var b = El.Button(label, () => Open?.Invoke(p), "dock-item");
+                // an icon (Lucide, docs/third-party) over a small label; the button itself carries no text
+                var b = El.Button("", () => Open?.Invoke(p), "dock-item");
+                var icon = El.Box("dock-icon", "dock-icon--" + p.ToString().ToLowerInvariant());
+                var text = El.Label(label, "dock-label");
+                icon.pickingMode = text.pickingMode = PickingMode.Ignore;
+                b.Add(icon);
+                b.Add(text);
                 _buttons[p] = b;
                 Root.Add(b);
             }

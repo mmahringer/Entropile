@@ -67,6 +67,7 @@ namespace Entropile.Presentation.Ui
             _selected = null;
             Refresh();
             Root.AddToClassList("screen--shown");
+            El.Enter(Root);
         }
 
         public void Hide()
