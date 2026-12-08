@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Entropile: Outgrow the End</title>
-<meta name="claude:search" content="A throwaway touch prototype of a cosmic idle game. Hold gas clouds to ignite stars, touch dying stars to set off supernova chain reactions, drag worlds into orbit and throw comets to seed life, then watch the numbers explode before the universe burns out. Dark starry sky with glowing stars, gold counters and a fuel line.">
+<meta name="claude:search" content="A throwaway touch prototype of a cosmic idle game. Hold gas clouds to ignite stars, throw stars into clusters, touch dying stars to set off supernova chain reactions that push everything around, drop worlds into real orbits and throw comets to seed life, then watch the numbers explode before the universe burns out. Dark starry sky with glowing stars, gold counters and a fuel line.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -152,22 +152,22 @@ function buy(i){const c=cost(i);if(G.light<c||G.ended)return;G.light-=c;G.lvl[i]
 const rnd=(a,b)=>a+Math.random()*(b-a);
 function spawnNeb(force){if(G.fuel<12&&!force)return;if(G.neb.length>=nebMax()&&!force)return;
  G.neb.push({x:rnd(40,W-40),y:rnd(TOP()+20,BOT()-20),vx:rnd(-6,6),vy:rnd(-4,4),r:rnd(26,36),ch:0,seed:Math.random()*99,born:G.t})}
-function newStar(x,y,big=1){const s={x,y,age:0,life:rnd(26,34)*(has('fast')?.5:1)*(1+.4*(big-1)),size:8*big,pulse:1,big};G.stars.push(s);G.ignited++;return s}
+function newStar(x,y,big=1,vx=0,vy=0){const s={x,y,vx,vy,age:0,life:rnd(26,34)*(has('fast')?.5:1)*(1+.4*(big-1)),size:8*big,pulse:1,big};G.stars.push(s);G.ignited++;return s}
 function ignite(n){const i=G.neb.indexOf(n);if(i<0)return null;G.neb.splice(i,1);
- const big=1+Math.min(1,n.ch);const s=newStar(n.x,n.y,big);
- if(has('twin')){newStar(n.x+18,n.y+10,big)}
+ const big=1+Math.min(1,n.ch);let s;
+ if(has('twin')){const v=15;s=newStar(n.x-20,n.y,big,n.vx,n.vy-v);newStar(n.x+20,n.y,big,n.vx,n.vy+v)}else s=newStar(n.x,n.y,big,n.vx*.5,n.vy*.5);
  burst(n.x,n.y,'#ffd27a',18);return s}
 function nova(s,chain){const i=G.stars.indexOf(s);if(i<0)return;G.stars.splice(i,1);G.novae++;
  chain=chain||1;G.bestChain=Math.max(G.bestChain,chain);
  const gain=15*starMult()*chain*chain*s.big;G.light+=gain;
  floatText(s.x,s.y-10,'+'+fmt(gain)+(chain>1?'  ×'+chain:''),chain>1?'#fff1c4':'#ffd27a',chain>1?18+Math.min(chain,10)*2:15);
  burst(s.x,s.y,'#ffb35c',30+chain*6);boom(chain);note(chain*2+3,.6,'triangle',.22);G.shake=Math.min(18,4+chain*2);
- for(const w of G.worlds)if(w.star===s){w.star=null;w.vx=rnd(-30,30);w.vy=rnd(-30,30)}
+ for(const w of G.worlds)if(w.star===s)w.star=null;
  // the ash becomes a world
- const w={x:s.x,y:s.y,vx:rnd(-25,25),vy:rnd(-25,25),star:null,a:0,or:0,life:null,seed:Math.random(),free:0};G.worlds.push(w);G.worldsMade++;
+ const a0=Math.random()*6.283,w={x:s.x+Math.cos(a0)*14,y:s.y+Math.sin(a0)*14,vx:s.vx+Math.cos(a0)*60,vy:s.vy+Math.sin(a0)*60,star:null,a:0,or:0,life:null,seed:Math.random(),free:0};G.worlds.push(w);G.worldsMade++;
  G.shocks.push({x:s.x,y:s.y,r:0,max:shockR()*(.8+.2*s.big),c:chain,hit:new Set()});
  if(chain===3)toast('a cascade','chain of 3');if(chain===6)toast('a starburst','chain of 6');if(chain===10)toast('the sky catches fire','chain of 10');
- hint('nova',null);if(G.worldsMade===1)setTimeout(()=>hint('orbit','drag the world to a star'),700)}
+ hint('nova',null);if(G.worldsMade===1)setTimeout(()=>hint('orbit','drag the world next to a star and let go'),700)}
 function seedLife(w){if(w.life)return;w.life={name:civName(),lp:3,peak:3,mind:false};G.lifeOn=true;w.flash=1;G.civs.push(w.life);
  floatText(w.x,w.y-16,'the '+w.life.name,'#7fe0b4',17);note(12,.8,'sine',.2);note(14,.8,'sine',.15);
  if(G.civs.length===1){toast('life','the '+w.life.name+' awaken');hint('comet',null)}}
@@ -181,28 +181,66 @@ let toastT=0;function toast(a,b){const t=$('toast');t.innerHTML=a+(b?'<small>'+b
 let hintKey=null;function hint(k,txt){if(txt===null){if(hintKey===k){$('hint').style.opacity=0;hintKey=null}G.hints[k]=1;return}
  if(G.hints[k]||save.u>0&&k!=='orbit'&&k!=='comet')return;hintKey=k;$('hint').textContent=txt;$('hint').style.opacity=1}
 
+/* ---------- physics ---------- */
+const GM=72000,GSTAR=.07,EPS_W=100,EPS_S=900;
+function orbit(w,s,dir){const dx=w.x-s.x,dy=w.y-s.y,r=Math.max(20,Math.hypot(dx,dy)),v=Math.sqrt(GM*s.big/r);dir=dir||1;
+ w.vx=s.vx-dy/r*v*dir;w.vy=s.vy+dx/r*v*dir;w.star=s}
+function pull(o,k,eps,cap,range){let ax=0,ay=0;for(const s of G.stars){if(s===o)continue;const dx=s.x-o.x,dy=s.y-o.y,r2=dx*dx+dy*dy;if(range&&r2>range*range)continue;const r=Math.sqrt(r2)||1,a=k*GM*Math.min(s.big,cap||9)/(r2+eps);ax+=a*dx/r;ay+=a*dy/r}return[ax,ay]}
+function wall(o,m){const t=TOP(),b=BOT();if(o.x<m){o.x=m;o.vx=Math.abs(o.vx)*.6}if(o.x>W-m){o.x=W-m;o.vx=-Math.abs(o.vx)*.6}if(o.y<t){o.y=t;o.vy=Math.abs(o.vy)*.6}if(o.y>b){o.y=b;o.vy=-Math.abs(o.vy)*.6}}
+function host(w){let best=null,ba=0;for(const s of G.stars){const dx=w.x-s.x,dy=w.y-s.y,r2=dx*dx+dy*dy;if(r2>130*130)continue;
+  const r=Math.sqrt(r2),ve2=(w.vx-s.vx)**2+(w.vy-s.vy)**2;if(ve2/2-GM*s.big/Math.sqrt(r2+EPS_W)>=0)continue;const a=s.big/(r2+EPS_W);if(a>ba){ba=a;best=s}}return best}
+let mergedOnce=false;
+function physics(dt){const held=o=>P&&P.o===o&&P.drag!==false;
+ // stars pull each other, merge on contact
+ for(const s of G.stars){if(held(s))continue;const[ax,ay]=pull(s,GSTAR,EPS_S,1.5,170);s.vx+=ax*dt;s.vy+=ay*dt;const sp=Math.hypot(s.vx,s.vy),k=Math.exp(-dt*(.15+sp/400));s.vx*=k;s.vy*=k;s.x+=s.vx*dt;s.y+=s.vy*dt;wall(s,16)}
+ for(let i=0;i<G.stars.length;i++)for(let j=i+1;j<G.stars.length;j++){const a=G.stars[i],b=G.stars[j],rr=Math.max(46,(a.size+b.size)*1.4),dd=d2(a.x,a.y,b.x,b.y);if(dd<rr*rr){
+  const rv=Math.hypot(a.vx-b.vx,a.vy-b.vy);if(rv<140||dd>((a.size+b.size)*.8)**2){const d=Math.sqrt(dd)||1,nx=(b.x-a.x)/d,ny=(b.y-a.y)/d,o=(rr-d)/2;a.x-=nx*o;a.y-=ny*o;b.x+=nx*o;b.y+=ny*o;
+   const va=a.vx*nx+a.vy*ny,vb=b.vx*nx+b.vy*ny;if(va-vb>0){const m=(va+vb)/2;a.vx+=(m-va)*nx*1.4;a.vy+=(m-va)*ny*1.4;b.vx+=(m-vb)*nx*1.4;b.vy+=(m-vb)*ny*1.4}continue}
+  const m=a.big+b.big,keep=a.big>=b.big?a:b,lose=keep===a?b:a;keep.vx=(a.vx*a.big+b.vx*b.big)/m;keep.vy=(a.vy*a.big+b.vy*b.big)/m;keep.x=(a.x*a.big+b.x*b.big)/m;keep.y=(a.y*a.big+b.y*b.big)/m;
+  keep.big=Math.min(3.5,m);keep.size=8*keep.big;const fk=Math.max(keep.age/keep.life,lose.age/lose.life);keep.life=Math.max(keep.life,lose.life)+3;keep.age=fk*keep.life;keep.pulse=1;
+  G.stars.splice(G.stars.indexOf(lose),1);if(j<=i)i--;burst(keep.x,keep.y,'#fff0c8',24);note(10,.5,'sine',.16);floatText(keep.x,keep.y-18,'merged','#fff1c4',14);
+  for(const w of G.worlds)if(w.star===lose)w.star=keep;
+  if(!mergedOnce){mergedOnce=true;toast('two stars collide','thrown together they merge: a heavier star, a bigger blast')}}}
+ // worlds orbit for real
+ for(const w of G.worlds){if(held(w))continue;const[ax,ay]=pull(w,1,EPS_W);w.vx+=ax*dt;w.vy+=ay*dt;const sp=Math.hypot(w.vx,w.vy);if(sp>420){w.vx*=420/sp;w.vy*=420/sp}
+  const h=w.star;if(h&&G.stars.includes(h)){const dx=w.x-h.x,dy=w.y-h.y,r=Math.hypot(dx,dy)||1,nx=dx/r,ny=dy/r,rvx=w.vx-h.vx,rvy=w.vy-h.vy,vr=rvx*nx+rvy*ny,vt=-rvx*ny+rvy*nx,
+   vt0=Math.sign(vt||1)*Math.sqrt(GM*h.big/Math.max(r,24)),nvr=vr*Math.exp(-dt*1.2),nvt=vt+(vt0-vt)*(1-Math.exp(-dt*.8));w.vx=h.vx+nvr*nx-nvt*ny;w.vy=h.vy+nvr*ny+nvt*nx}
+  w.x+=w.vx*dt;w.y+=w.vy*dt;wall(w,12);
+  for(const s of G.stars){const dd=d2(w.x,w.y,s.x,s.y),rc=Math.max(26,s.size*1.8);if(dd<rc*rc){const d=Math.sqrt(dd)||1;w.x=s.x+(w.x-s.x)/d*rc;w.y=s.y+(w.y-s.y)/d*rc;
+   if(w.star!==s){const rvx=w.vx-s.vx,rvy=w.vy-s.vy;orbit(w,s,(w.x-s.x)*rvy-(w.y-s.y)*rvx<0?-1:1);if(w.capS!==s&&w.life)burst(w.x,w.y,'#bcd2ff',6);w.capS=s}break}}
+  w.star=host(w)}
+ // gas drifts toward stars and feeds them
+ for(const n of [...G.neb]){if(P&&P.o===n)continue;const[ax,ay]=pull(n,.08,EPS_S,9,200);n.vx+=ax*dt;n.vy+=ay*dt;const k=Math.exp(-dt*.6);n.vx*=k;n.vy*=k;n.x+=n.vx*dt;n.y+=n.vy*dt;wall(n,30);
+  for(const s of G.stars)if(d2(n.x,n.y,s.x,s.y)<(s.size*1.6)**2){G.neb.splice(G.neb.indexOf(n),1);s.big=Math.min(3.5,s.big+.2);s.size=8*s.big;s.life+=4;s.pulse=1;burst(n.x,n.y,'#c8b8ff',12);floatText(s.x,s.y-16,'fed','#c8b8ff',12);break}}
+ // comets slingshot around stars
+ for(const c of G.comets){if(P&&P.o===c)continue;const[ax,ay]=pull(c,.3,1600);c.vx+=ax*dt;c.vy+=ay*dt;const sp=Math.hypot(c.vx,c.vy);if(sp>700){c.vx*=700/sp;c.vy*=700/sp}c.x+=c.vx*dt;c.y+=c.vy*dt}}
+
 /* ---------- input ---------- */
 let P=null;
 const d2=(a,b,x,y)=>(a-x)**2+(b-y)**2;
 function pick(list,x,y,r){let best=null,bd=r*r;for(const o of list){const d=d2(o.x,o.y,x,y);if(d<bd){bd=d;best=o}}return best}
+const mkP=(k,o,x,y,drag)=>({k,o,x,y,x0:x,y0:y,lx:x,ly:y,lt:performance.now(),vx:0,vy:0,drag});
 cv.addEventListener('pointerdown',e=>{if(!G||G.ended)return;const x=e.clientX,y=e.clientY;
- const cm=pick(G.comets,x,y,44);if(cm){P={k:'comet',o:cm,x,y,lx:x,ly:y,lt:performance.now(),vx:0,vy:0};return}
+ const cm=pick(G.comets,x,y,44);if(cm){P=mkP('comet',cm,x,y,true);return}
  const st=pick(G.stars,x,y,40);if(st&&st.age>st.life*.5){nova(st,1);return}
- const w=pick(G.worlds,x,y,40);if(w){P={k:'world',o:w,x,y};w.star=null;return}
- const n=pick(G.neb,x,y,48);if(n){P={k:'neb',o:n,x,y};return}
- if(st){st.pulse=1;note(2,.2,'sine',.08);floatText(st.x,st.y-14,st.age>st.life*.4?'almost':'too young','#9a96a8',13)}
+ const w=pick(G.worlds,x,y,40);if(w){P=mkP('world',w,x,y,true);w.star=null;return}
+ const n=pick(G.neb,x,y,48);if(n){P=mkP('neb',n,x,y,false);return}
+ if(st){P=mkP('star',st,x,y,false);st.pulse=1}
 });
 cv.addEventListener('pointermove',e=>{if(!P)return;const x=e.clientX,y=e.clientY;P.x=x;P.y=y;
- if(P.k==='world'||P.k==='comet'){P.o.x=x;P.o.y=y}
- if(P.k==='comet'){const now=performance.now(),dt=Math.max(1,now-P.lt)/1000;P.vx=(x-P.lx)/dt;P.vy=(y-P.ly)/dt;P.lx=x;P.ly=y;P.lt=now}
+ const now=performance.now(),dt=Math.max(8,now-P.lt)/1000;P.vx=P.vx*.4+.6*(x-P.lx)/dt;P.vy=P.vy*.4+.6*(y-P.ly)/dt;P.lx=x;P.ly=y;P.lt=now;
+ if(P.k==='star'&&!P.drag&&d2(P.x0,P.y0,x,y)>12*12){P.drag=true;hint('throw',null)}
+ if(P.drag){P.o.x=x;P.o.y=y}
  if(P.k==='neb'&&d2(P.o.x,P.o.y,x,y)>70*70){P.o.ch=0;chargeTone(false);P=null}});
+const fling=(o,max)=>{const sp=Math.hypot(P.vx,P.vy),k=sp>max?max/sp:1;o.vx=P.vx*k;o.vy=P.vy*k;if(performance.now()-P.lt>90){o.vx=0;o.vy=0}};
 function up(){if(!P)return;
  if(P.k==='neb'){chargeTone(false);if(P.o.ch>=.35)ignite(P.o);else{P.o.ch=0}}
- if(P.k==='world'){const w=P.o;let best=null,bd=1e9;for(const s of G.stars){const d=Math.sqrt(d2(s.x,s.y,w.x,w.y));if(d<90&&d<bd){bd=d;best=s}}
-  if(best){w.star=best;w.or=Math.max(30,Math.min(60,bd));w.a=Math.atan2(w.y-best.y,w.x-best.x);note(7,.5,'sine',.18);burst(w.x,w.y,'#bcd2ff',10);hint('orbit',null);
+ if(P.k==='star'){if(P.drag){fling(P.o,520);note(4,.3,'sine',.1)}else{note(2,.2,'sine',.08);floatText(P.o.x,P.o.y-14,P.o.age>P.o.life*.4?'almost':'too young · drag to throw','#9a96a8',13)}}
+ if(P.k==='world'){const w=P.o;fling(w,520);let best=null,bd=1e9;for(const s of G.stars){const d=Math.sqrt(d2(s.x,s.y,w.x,w.y));if(d<90&&d<bd){bd=d;best=s}}
+  if(best&&(bd<70||Math.hypot(w.vx-best.vx,w.vy-best.vy)<260)){if(bd<Math.max(26,best.size*1.4)){const r=Math.max(26,best.size*1.4)+4;w.x=best.x+(w.x-best.x)/(bd||1)*r;w.y=best.y+(w.y-best.y)/(bd||1)*r}
+   orbit(w,best,(w.x-best.x)*(w.vy-best.vy)-(w.y-best.y)*(w.vx-best.vx)<0?-1:1);w.kept=true;note(7,.5,'sine',.18);burst(w.x,w.y,'#bcd2ff',10);hint('orbit',null);
    if(!G.hints.firstorbit){G.hints.firstorbit=1;toast('a world in orbit','its star shines brighter')}
-   if(G.worlds.filter(q=>q.star).length>=1&&!G.comets.length&&!G.lifeOn)G.cometT=99}
-  else{w.vx=0;w.vy=0}}
+   if(!G.comets.length&&!G.lifeOn)G.cometT=99}}
  if(P.k==='comet'){const c=P.o;const sp=Math.hypot(P.vx,P.vy);if(sp>60){const k=Math.min(1,700/sp);c.vx=P.vx*k;c.vy=P.vy*k}c.held=false}
  P=null}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
@@ -215,31 +253,31 @@ function step(dt){G.t+=dt;
  if(G.fuel<=0&&!G.ended){G.fuel=0;G.ended=true;G.endT=0;$('hint').style.opacity=0;hintKey=null;G.hints={orbit:1,comet:1,nova:1,hold:1,buy:1}}
  // nebulae
  G.nebT+=dt;if(G.nebT>nebEvery()){G.nebT=0;spawnNeb(false)}
- for(const n of G.neb){n.x+=n.vx*dt;n.y+=n.vy*dt;if(n.x<30||n.x>W-30)n.vx*=-1;if(n.y<TOP()||n.y>BOT())n.vy*=-1;
+ physics(dt);
+ for(const n of G.neb){
   if(P&&P.k==='neb'&&P.o===n){n.ch+=dt*1.6;chargeTone(true,Math.min(1,n.ch));if(n.ch>=1.25){chargeTone(false);ignite(n);P=null}}}
  // stars
  let rate=0;
  for(const s of [...G.stars]){s.age+=dt*(G.ended?6:1);s.pulse=Math.max(0,s.pulse-dt*2);
   const orb=G.worlds.filter(w=>w.star===s).length;rate+=starMult()*s.big*(1+.6*orb);
-  if(s.age>=s.life){const i=G.stars.indexOf(s);G.stars.splice(i,1);burst(s.x,s.y,'#776a5a',8);for(const w of G.worlds)if(w.star===s){w.star=null;w.vx=rnd(-10,10);w.vy=rnd(-10,10)}}
+  if(s.age>=s.life){const i=G.stars.indexOf(s);G.stars.splice(i,1);burst(s.x,s.y,'#776a5a',8);for(const w of G.worlds)if(w.star===s)w.star=null}
   if(!G.hints.nova&&s.age>s.life*.5&&G.novae===0)hint('nova','a star is dying. touch it.')}
  G.lightRate=rate;G.light+=rate*dt;
  // shocks
  for(const sh of [...G.shocks]){sh.r+=dt*sh.max*2.2;if(sh.ghost){if(sh.r>sh.max)G.shocks.splice(G.shocks.indexOf(sh),1);continue}
-  for(const n of [...G.neb])if(d2(n.x,n.y,sh.x,sh.y)<sh.r*sh.r){ignite(n);G.light+=5*starMult()*sh.c;note(sh.c*2+4,.3,'sine',.12)}
+  for(const o of [...G.worlds,...G.comets,...G.stars])if(!sh.hit.has(o)&&d2(o.x,o.y,sh.x,sh.y)<sh.r*sh.r){const dx=o.x-sh.x,dy=o.y-sh.y,r=Math.hypot(dx,dy)||1,k=(G.stars.includes(o)?110:200)*(1-r/sh.max)*(1+.15*sh.c);o.vx+=dx/r*k;o.vy+=dy/r*k;if(!G.stars.includes(o))sh.hit.add(o)}
+  for(const n of [...G.neb])if(d2(n.x,n.y,sh.x,sh.y)<sh.r*sh.r){const dx=n.x-sh.x,dy=n.y-sh.y,r=Math.hypot(dx,dy)||1;n.vx+=dx/r*90;n.vy+=dy/r*90;ignite(n);G.light+=5*starMult()*sh.c;note(sh.c*2+4,.3,'sine',.12)}
   for(const s of [...G.stars])if(!sh.hit.has(s)&&d2(s.x,s.y,sh.x,sh.y)<sh.r*sh.r){sh.hit.add(s);if(s.age>s.life*.4){const c=sh.c+1;setTimeout(()=>nova(s,c),90)}else s.pulse=1}
   if(has('dust'))for(const w of G.worlds)if(!w.life&&d2(w.x,w.y,sh.x,sh.y)<sh.r*sh.r)seedLife(w);
   if(sh.r>sh.max)G.shocks.splice(G.shocks.indexOf(sh),1)}
  // worlds and life
  let mindsNow=0;
  for(const w of G.worlds){w.flash=Math.max(0,(w.flash||0)-dt*1.5);
-  if(w.star){w.a+=dt*(40/w.or);w.x=w.star.x+Math.cos(w.a)*w.or;w.y=w.star.y+Math.sin(w.a)*w.or}
-  else if(!(P&&P.o===w)){w.x+=w.vx*dt;w.y+=w.vy*dt;w.vx*=.985;w.vy*=.985;if(w.x<20||w.x>W-20)w.vx*=-1;if(w.y<TOP()||w.y>BOT())w.vy*=-1;w.x=Math.max(20,Math.min(W-20,w.x));w.y=Math.max(TOP(),Math.min(BOT(),w.y))}
-  if(w.life){if(w.star){w.life.lp+=growth()*dt}
+  if(w.life){w.life.lp+=growth()*dt*(w.star?1:.25)
    w.life.peak=Math.max(w.life.peak,w.life.lp);
    if(!w.life.mind&&w.life.lp>7+5*G.minds){w.life.mind=true;G.minds++;toast('a mind wakes','the '+w.life.name+' think. all life grows faster');note(18,1.2,'sine',.2)}
    if(w.life.mind)mindsNow++}}
- for(const w of G.worlds)w.free=w.star||w.life?0:(w.free||0)+dt;
+ for(const w of G.worlds)w.free=w.life||(w.kept&&w.star)?0:(w.free||0)+dt*(w.star?.6:1);
  G.worlds=G.worlds.filter(w=>w.free<20||(P&&P.o===w));
  // lives lived: sum of peaks
  let L=-Infinity;for(const c of G.civs)L=lse(L,c.peak);G.logLives=L;
@@ -247,7 +285,7 @@ function step(dt){G.t+=dt;
  if(G.worlds.some(w=>w.star)&&G.fuel>12){G.cometT+=dt;const every=G.lifeOn?14:4;if(G.cometT>every&&G.comets.length<2){G.cometT=0;
   const fromL=Math.random()<.5;G.comets.push({x:fromL?-20:W+20,y:rnd(TOP(),BOT()-60),vx:(fromL?1:-1)*rnd(40,60),vy:rnd(-10,10),held:false,tail:[]});
   if(!G.lifeOn)hint('comet','throw the comet at a world in orbit')}}
- for(const c of [...G.comets]){if(!(P&&P.o===c)){c.x+=c.vx*dt;c.y+=c.vy*dt}c.tail.push([c.x,c.y]);if(c.tail.length>18)c.tail.shift();
+ for(const c of [...G.comets]){c.tail.push([c.x,c.y]);if(c.tail.length>18)c.tail.shift();
   const hit=G.worlds.find(w=>!w.life&&d2(w.x,w.y,c.x,c.y)<26*26);
   if(hit&&!(P&&P.o===c&&!hit.star)){seedLife(hit);burst(c.x,c.y,'#7fe0b4',20);G.comets.splice(G.comets.indexOf(c),1);continue}
   if(c.x<-60||c.x>W+60||c.y<-60||c.y>H+60)G.comets.splice(G.comets.indexOf(c),1)}
@@ -258,6 +296,7 @@ function step(dt){G.t+=dt;
  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}
  if(G.t>2&&G.ignited===0)hint('hold','hold a cloud of gas');
  if(G.ignited>0)hint('hold',null);
+ if(G.novae>=3&&G.lifeOn&&!G.hints.throw&&!hintKey)hint('throw','drag a young star to throw it. gravity does the rest');
  if(G.ended){G.endT+=dt;if(G.endT>3.5&&!G.shown){G.shown=true;endScreen()}}
 }
 
@@ -275,11 +314,11 @@ function draw(){const t=G.t,fade=G.ended?Math.max(0,1-G.endT/3):1;
   for(let k=0;k<4;k++){const ox=Math.cos(n.seed+k*1.7+t*.3)*n.r*.4,oy=Math.sin(n.seed+k*2.3+t*.25)*n.r*.35;glow(n.x+ox,n.y+oy,n.r*(1-ch*.45),k%2?'rgba(120,110,255,.5)':'rgba(255,140,200,.35)',a*.7)}
   if(ch>0){glow(n.x,n.y,10+ch*16,'rgba(255,230,170,1)',ch*.8);cx.strokeStyle='rgba(255,220,150,.8)';cx.lineWidth=2;cx.beginPath();cx.arc(n.x,n.y,n.r+6,-1.57,-1.57+6.283*Math.min(1,ch/1.25));cx.stroke()}}
  for(const s of G.stars){const [r,g,b]=starCol(s),k=s.age/s.life,dying=k>.5;const R=s.size*(1+s.pulse*.6)*(dying?1+.25*Math.sin(t*8):1);
-  glow(s.x,s.y,R*5,`rgba(${r},${g},${b},.55)`,fade);glow(s.x,s.y,R*1.6,`rgba(255,250,235,1)`,fade);
-  if(dying){cx.strokeStyle=`rgba(255,120,80,${.3+.3*Math.sin(t*6)})`;cx.lineWidth=1.5;cx.beginPath();cx.arc(s.x,s.y,R*3.2,0,6.283);cx.stroke()}}
+  glow(s.x,s.y,R*4,`rgba(${r},${g},${b},.32)`,fade);glow(s.x,s.y,R*1.6,`rgba(255,250,235,1)`,fade);
+  if(dying){cx.strokeStyle=`rgba(255,120,80,${.3+.3*Math.sin(t*6)})`;cx.lineWidth=1.5;cx.beginPath();cx.arc(s.x,s.y,R*2.2,0,6.283);cx.stroke()}}
  for(const sh of G.shocks){const a=1-sh.r/sh.max;cx.strokeStyle=sh.ghost?`rgba(200,190,255,${a*.4})`:`rgba(255,200,130,${a})`;cx.lineWidth=sh.ghost?1:3+sh.c;cx.beginPath();cx.arc(sh.x,sh.y,sh.r,0,6.283);cx.stroke();if(!sh.ghost)glow(sh.x,sh.y,sh.r,'rgba(255,170,90,.25)',a)}
  cx.globalCompositeOperation='source-over';
- for(const w of G.worlds){if(w.star){cx.strokeStyle=w.life?'rgba(127,224,180,.22)':'rgba(180,190,255,.07)';cx.lineWidth=1;cx.beginPath();cx.arc(w.star.x,w.star.y,w.or,0,6.283);cx.stroke()}
+ for(const w of G.worlds){if(w.star){cx.strokeStyle=w.life?'rgba(127,224,180,.22)':'rgba(180,190,255,.09)';cx.lineWidth=1;cx.beginPath();cx.arc(w.star.x,w.star.y,Math.sqrt(d2(w.x,w.y,w.star.x,w.star.y)),0,6.283);cx.stroke()}
   const L=w.life,col=L?(L.mind?'#c3a3ff':'#7fe0b4'):'#8f9bbf';
   if(L){cx.globalCompositeOperation='lighter';glow(w.x,w.y,16+Math.min(20,L.lp)+w.flash*20,L.mind?'rgba(195,163,255,.6)':'rgba(127,224,180,.55)',fade);cx.globalCompositeOperation='source-over'}
   cx.fillStyle=col;cx.globalAlpha=fade*(w.free>14?Math.max(0,(20-w.free)/6):1);cx.beginPath();cx.arc(w.x,w.y,7,0,6.283);cx.fill();cx.fillStyle='rgba(0,0,0,.35)';cx.beginPath();cx.arc(w.x+2.5,w.y+1.5,6,0,6.283);cx.fill();cx.globalAlpha=1;
@@ -289,7 +328,7 @@ function draw(){const t=G.t,fade=G.ended?Math.max(0,1-G.endT/3):1;
  for(const p of G.parts){cx.globalAlpha=1-p.t/p.l;cx.fillStyle=p.col;cx.fillRect(p.x-1.5,p.y-1.5,3,3)}cx.globalAlpha=1;
  cx.globalCompositeOperation='source-over';
  for(const tx of G.texts){cx.globalAlpha=Math.min(1,2.5*(1.4-tx.t));cx.fillStyle=tx.col;cx.font=`600 ${tx.size}px Inter`;cx.textAlign='center';cx.fillText(tx.s,tx.x,tx.y-tx.t*40)}cx.globalAlpha=1;
- if(P&&P.k==='world'){let best=null,bd=90;for(const s of G.stars){const d=Math.sqrt(d2(s.x,s.y,P.o.x,P.o.y));if(d<bd){bd=d;best=s}}if(best){cx.setLineDash([4,5]);cx.strokeStyle='rgba(190,200,255,.7)';cx.beginPath();cx.arc(best.x,best.y,Math.max(30,Math.min(60,bd)),0,6.283);cx.stroke();cx.setLineDash([])}}
+ if(P&&P.k==='world'){cx.strokeStyle='rgba(190,200,255,.5)';cx.beginPath();cx.moveTo(P.o.x,P.o.y);cx.lineTo(P.o.x+P.vx*.15,P.o.y+P.vy*.15);cx.stroke();let best=null,bd=90;for(const s of G.stars){const d=Math.sqrt(d2(s.x,s.y,P.o.x,P.o.y));if(d<bd){bd=d;best=s}}if(best){cx.setLineDash([4,5]);cx.strokeStyle='rgba(190,200,255,.7)';cx.beginPath();cx.arc(best.x,best.y,Math.max(26,bd),0,6.283);cx.stroke();cx.setLineDash([])}}
 }
 
 /* ---------- HUD ---------- */
@@ -328,7 +367,7 @@ let running=false;
 newUniverse(null);
 $('go').addEventListener('click',()=>{audio();$('start').classList.remove('on');G.t=0;running=true});
 requestAnimationFrame(frame);
-window.__g=()=>G;window.__api={nova,ignite,seedLife,buy,cost,UP};
+window.__g=()=>G;window.__api={nova,ignite,seedLife,buy,cost,UP,orbit};
 }
 </script>
 </body>
