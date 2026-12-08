@@ -175,8 +175,30 @@ Other interaction ideas, for the next steps (Martin picks):
 - **Tend a node**: hold a node to charge it with Tension; it grows and captures more, then cools.
 - **Catch a Flare's burst**: a Flare node bursts when woven through, scattering light to drag.
 
-## 6. Open decisions for Martin
+## 6. Step 3: "make it more fun" and "make the number bigger, ridiculous"
+
+Martin, 2026-12-08: *"Make it more fun!!!"* and *"make the number bigger, more bigger … ridiculous."*
+
+**Era crossroads** (PROVISIONAL, built). Three times per universe a card asks for a law for the rest
+of the universe. Unchosen within 4 Epochs, it passes and the physics stay plain. Each side is worth
+about the same (+3.5 % Meaning for always taking the first, also for the second), so the choice is
+about style and risk, not a right answer:
+
+| Crossroads | Side A | Side B |
+|---|---|---|
+| the first stars (Epoch 116) | **blaze**: Light ×1.5, a warmer sky (+0.05 heat) | **patience**: Forms fade 40 % slower |
+| the first life (104) | **fertile worlds**: Life +4 % above its cap, +0.06 heat | **the weave**: Threads ×1.5, +1 % on Stars, Planets, Life |
+| the dusk (40) | **burn bright**: Light ×1.5, Life +3 %, Dusk heat ×1.4 | **go gentle**: Dusk heat ×0.5, Light ×0.8 |
+
+**Ridiculous numbers** (built). The falling Order exponent is bigger (100 pt, bold). Under it, in
+gold, a number that only goes up: **lives lived**, 10^(Meaning so far × universe size). It counts
+from 1 to ~10^93 ("4.27 trigintillion") over universe 1, and past the centillion (10^303) in the large
+universes that Invariants make. It is the Meaning % as a count, so nothing in the balance changes,
+and it pops each time it reaches a new word.
+
+## 7. Open decisions for Martin
 1. Should aims pay something (e.g. +5 % Constants per aim met)? Needs the journey simulator to
    model aims; until then pride only.
 2. ~~Universe 1 pacing~~: decided 2026-12-08, keep ~65 min for now.
 3. Keep, tune or drop the drifting light after playing it.
+4. Keep, tune or drop the era crossroads; more crossroads (Minds at 80, Archives at 60) once these feel right.

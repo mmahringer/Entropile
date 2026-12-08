@@ -27,12 +27,49 @@ namespace Entropile.Services.Format
                     return Math.Pow(10, log10 - e).ToString("0.0", CultureInfo.InvariantCulture) + "e" + e.ToString("0", CultureInfo.InvariantCulture);
                 case Notation.Named:
                     int group = (int)Math.Floor(log10 / 3);
-                    if (group < Named.Length)
-                        return (Math.Pow(10, log10 - group * 3)).ToString("0.#", CultureInfo.InvariantCulture) + (group > 0 ? " " + Named[group] : "");
+                    string word = IllionName(group);
+                    if (word != null)
+                        return (Math.Pow(10, log10 - group * 3)).ToString("0.#", CultureInfo.InvariantCulture) + (group > 0 ? " " + word : "");
                     goto case Notation.Scientific;
                 default:
                     return "10^" + Math.Floor(log10).ToString("0", CultureInfo.InvariantCulture);
             }
+        }
+
+        static readonly string[] Units = { "", "un", "duo", "tre", "quattuor", "quin", "sex", "septen", "octo", "novem" };
+        static readonly string[] Tens = { "", "dec", "vigint", "trigint", "quadragint", "quinquagint", "sexagint", "septuagint", "octogint", "nonagint" };
+
+        /// <summary>
+        /// The short-scale name of 1000^group: "thousand", "million", ... "decillion", "undecillion", ... "nonagintillion",
+        /// "novemnonagintillion", "centillion" (10^303). Null past the centillion.
+        /// </summary>
+        public static string IllionName(int group)
+        {
+            if (group < 0) return null;
+            if (group < Named.Length) return Named[group];
+            int n = group - 1;                            // million = 1, decillion = 10, vigintillion = 20, ...
+            if (n == 100) return "centillion";
+            if (n > 100) return null;
+            return Units[n % 10] + Tens[n / 10] + "illion";
+        }
+
+        /// <summary>
+        /// A ridiculous number from its log10, always in words while words exist: "4.27 trigintillion", past the
+        /// centillion "4.27e350". Two decimals so it visibly counts (the lives counter on the HUD).
+        /// </summary>
+        public static string Huge(double log10)
+        {
+            if (double.IsNaN(log10) || log10 < 0) return "0";
+            if (log10 < 3) return Math.Floor(Math.Pow(10, log10)).ToString("0", CultureInfo.InvariantCulture);
+            int group = (int)Math.Floor(log10 / 3);
+            string word = IllionName(group);
+            if (word == null)
+            {
+                double e = Math.Floor(log10);
+                return Math.Pow(10, log10 - e).ToString("0.00", CultureInfo.InvariantCulture) + "e" + e.ToString("0", CultureInfo.InvariantCulture);
+            }
+            double m = Math.Pow(10, log10 - group * 3);
+            return m.ToString(m < 10 ? "0.00" : m < 100 ? "0.0" : "0", CultureInfo.InvariantCulture) + " " + word;
         }
 
         /// <summary>Meaning as a whole percentage ("137 %"), never decimals.</summary>

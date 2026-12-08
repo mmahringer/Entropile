@@ -22,7 +22,7 @@ Bump `version` when numbers change; parity fixtures carry the version they were 
 | Section | What | Python name |
 |---|---|---|
 | `universe` | One universe: decay, capture, Forms, Light, heat, Weaving, Knots, Flares, tuning, late Invariants | `C` |
-| `policies` | Scripted players for checks and bot runs (`schedule`, `act_every` s, `weave`, `knots`, `dodge`, `stop_buying_min`, `stir`, `drift`) | `POLICIES` |
+| `policies` | Scripted players for checks and bot runs (`schedule`, `act_every` s, `weave`, `knots`, `dodge`, `stop_buying_min`, `stir`, `drift`, `law`) | `POLICIES` |
 | `presets` | Named universe setups; `LATE` = all journey Invariants, week 8+ | `LATE` |
 | `journey` | Invariants and costs, check-in schedules, Cosmos/Clarity constants, Afterlight | `JOURNEY_INVARIANTS`, `SCHEDULES`, `COSMOS_C`, ... |
 
@@ -59,6 +59,7 @@ Bump `version` when numbers change; parity fixtures carry the version they were 
 | `flare_every`, `flare_len`, `flare_strength` | Flares: present-only windows, Thread strength inside |
 | `stir_light`, `stir_cooldown` | **PROVISIONAL tap boost** (Martin, 2026-12-08; bends "no tapping for progress"): a tap on a node gives `stir_light × light_w[tier] × (1 + light_per_form × Forms)` Light, then the tier rests `stir_cooldown` universe seconds. Policy `tapper` stirs every rested tier; check: feel, not power (< +5 % Meaning; measured +0.2 %, ~10–20 % more Forms in the first 10 min) |
 | `drift_every`, `drift_life`, `drift_bonus`, `drift_hold` | **PROVISIONAL drifting light** (`docs/UX_Gameplay_Improvements.md`, step 2): from the first Thread on, only while the player is present, a light crosses the Sky every `drift_every` s and fades after `drift_life` s. Dragged into a node, its tier glows: `+drift_bonus` capture, above the cap like a Knot but without heat, for `drift_hold` s. Policy `drifter` guides each into the weakest tier; check: +2…+8 % Meaning and less than Weaving (measured +3.4 %) |
+| `crossroads`, `crossroads_window` | **PROVISIONAL era crossroads** (`docs/UX_Gameplay_Improvements.md`, step 3): at each listed Epoch (116 the first stars, 104 the first life, 40 the dusk) the player may take one of two laws for the rest of the universe within `crossroads_window` Epochs; unchosen, no law. An effect multiplies capture `k` per tier, `thread` bonus, `light`, `aging`, `dusk` heat, adds capture above the cap per tier (`bonus`) or adds `heat`. Policies `law_a` / `law_b` always take the first / second side; check: both within −4…+8 % Meaning, gap < 6 points (measured +3.5 % / +3.5 %) |
 | `alpha_k`, `alpha_heat`, `grav_k`, `grav_aging` | Tuning sliders |
 | `arrow_window` | Arrow of Time reversal window (Epochs) |
 | `ember_*` | Cosmos II "Ember": heat feeds Light (bell curve) |

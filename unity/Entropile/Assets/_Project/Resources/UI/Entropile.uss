@@ -3,7 +3,7 @@
 .sky { position: absolute; left: 0; right: 0; top: 0; bottom: 0; overflow: hidden; }
 
 .hud { position: absolute; top: 54px; left: 0; right: 0; align-items: center; }
-.exp { font-size: 72px; color: #ece6d8; -unity-text-align: middle-center; }
+.exp { font-size: 100px; color: #ece6d8; -unity-text-align: middle-center; -unity-font-style: bold; margin-top: -10px; margin-bottom: -10px; }
 .era { font-size: 12px; letter-spacing: 3px; color: #9a97a3; margin-top: 6px; }
 .stats { flex-direction: row; justify-content: center; margin-top: 12px; }
 .stat { align-items: center; margin-left: 17px; margin-right: 17px; }
@@ -16,11 +16,11 @@
 .heat-fill { height: 100%; border-radius: 2px; background-color: #e8893a; }
 .heat-fill--fever { background-color: #c4412f; }
 
-.witness { position: absolute; left: 30px; right: 30px; top: 300px; font-size: 17px; -unity-font-style: italic;
+.witness { position: absolute; left: 30px; right: 30px; top: 372px; font-size: 17px; -unity-font-style: italic;
            color: rgba(236, 230, 216, 0.42); -unity-text-align: middle-center; white-space: normal;
            transition-property: opacity; transition-duration: 1.2s; }
 .witness--clear { color: rgba(236, 230, 216, 0.85); }
-.soft { position: absolute; left: 0; right: 0; top: 420px; font-size: 12px; letter-spacing: 2px; color: #8a8796;
+.soft { position: absolute; left: 0; right: 0; top: 450px; font-size: 12px; letter-spacing: 2px; color: #8a8796;
         -unity-text-align: middle-center; transition-property: opacity; transition-duration: 0.8s; }
 
 .sheet { position: absolute; left: 0; right: 0; bottom: 0; background-color: rgba(10, 11, 18, 0.92);
@@ -238,7 +238,7 @@
 /* first-time moments (mockups 02-19): colour wash, toast pill, Discovered card */
 .moments { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
 .moment-flash { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
-.moment-toast-row { position: absolute; left: 0; right: 0; top: 284px; flex-direction: row; justify-content: center; }
+.moment-toast-row { position: absolute; left: 0; right: 0; top: 350px; flex-direction: row; justify-content: center; }
 .moment-toast { font-size: 12px; letter-spacing: 2px; border-width: 1px; border-radius: 20px; padding: 7px 16px;
                 color: #ece6d8; border-color: rgba(236, 230, 216, 0.4); background-color: rgba(14, 15, 24, 0.6); }
 .moment-toast--gold { color: #f2c46d; border-color: rgba(242, 196, 109, 0.5); background-color: rgba(30, 22, 6, 0.6); }
@@ -307,3 +307,26 @@
 .creation-name { font-size: 15px; color: #ece6d8; width: 110px; }
 .creation-value { font-size: 20px; color: #ece6d8; width: 60px; -unity-text-align: middle-right; margin-right: 12px; }
 .creation-note { font-size: 12px; color: #9a97a3; }
+
+/* era crossroads (docs/UX_Gameplay_Improvements.md, step 3, PROVISIONAL): a card over the Sky, two laws */
+.crossroads { position: absolute; left: 22px; right: 22px; top: 372px; padding: 16px 16px 8px 16px; border-radius: 18px;
+              background-color: rgba(12, 13, 22, 0.94); border-width: 1px; border-color: rgba(242, 196, 109, 0.55); }
+.crossroads-title { font-size: 13px; letter-spacing: 4px; color: #f2c46d; -unity-text-align: middle-center; }
+.crossroads-ask { font-size: 15px; color: #ece6d8; -unity-text-align: middle-center; white-space: normal; margin-top: 4px; margin-bottom: 12px; }
+.crossroads-options { flex-direction: row; justify-content: space-between; }
+.crossroads-option { flex-grow: 1; flex-basis: 0; margin: 0 5px; padding: 14px 10px; border-radius: 14px; border-width: 1px;
+                     border-color: rgba(242, 196, 109, 0.45); background-color: rgba(40, 30, 10, 0.55); align-items: center; }
+.crossroads-option:active { background-color: rgba(242, 196, 109, 0.35); }
+.crossroads-name { font-size: 22px; color: #f2c46d; -unity-text-align: middle-center; white-space: normal; }
+.crossroads-line { font-size: 13px; color: #c9c5d2; -unity-text-align: middle-center; white-space: normal; margin-top: 6px; }
+.crossroads-bar { height: 3px; background-color: #1b1b24; border-radius: 2px; margin-top: 12px; }
+.crossroads-fill { height: 100%; border-radius: 2px; background-color: #f2c46d; }
+.crossroads .link { align-self: center; font-size: 13px; }
+.goals-laws { font-size: 13px; color: #f2c46d; white-space: normal; margin-top: 6px; }
+
+/* the ridiculous number (step 3): lives lived, rising while the Order falls */
+.lives { align-items: center; margin-top: 4px; }
+.lives-value { font-size: 28px; color: #f2c46d; -unity-font-style: bold; -unity-text-align: middle-center;
+               transition-property: scale; transition-duration: 0.25s; }
+.lives-value--pop { scale: 1.25 1.25; color: #fff3d6; }
+.lives-label { font-size: 12px; letter-spacing: 3px; color: #c9a85a; }

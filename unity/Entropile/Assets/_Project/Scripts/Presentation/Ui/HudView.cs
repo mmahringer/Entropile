@@ -16,6 +16,10 @@ namespace Entropile.Presentation.Ui
         readonly Label _cosmos = new Label(), _clarity = new Label();
         double _witnessUntil, _softUntil, _flickerAt = double.NaN, _emergeAt = double.NaN;
         readonly Label _lightLabel = new Label("light");
+        /// <summary>The ridiculous number (step 3): lives lived in this universe, 10^(Meaning × universe size), rising as Order falls.</summary>
+        readonly Label _lives = new Label(), _livesLabel = new Label("LIVES LIVED");
+        int _livesGroup = -1;
+        double _livesPopUntil;
         VisualElement _meaningStat;
         double _lightTarget, _lightShown, _meaningTarget, _meaningShown, _lastAnimate, _lightPopUntil, _meaningPopUntil;
         bool _rolled;
@@ -39,6 +43,15 @@ namespace Entropile.Presentation.Ui
             _era.AddToClassList("era");
             Root.Add(_exp);
             Root.Add(_era);
+            var lives = new VisualElement();
+            lives.AddToClassList("lives");
+            lives.pickingMode = PickingMode.Ignore;
+            _lives.AddToClassList("lives-value");
+            _livesLabel.AddToClassList("lives-label");
+            _lives.pickingMode = _livesLabel.pickingMode = PickingMode.Ignore;
+            lives.Add(_lives);
+            lives.Add(_livesLabel);
+            Root.Add(lives);
             var stats = new VisualElement();
             stats.AddToClassList("stats");
             stats.Add(Stat(_light, _lightLabel));
@@ -59,6 +72,12 @@ namespace Entropile.Presentation.Ui
             foreach (var e in new VisualElement[] { _cosmos, _clarity, _exp, _era, _light, _meaning, _witness, _soft }) e.pickingMode = PickingMode.Ignore;
             _meaningStat.pickingMode = PickingMode.Position;
         }
+
+        /// <summary>
+        /// Lives lived so far as a log10: Meaning so far times the universe's size in Epochs (Order0). Universe 1 ends near
+        /// 10^93; larger universes (Invariants) go far past the centillion. The same share the Meaning % shows, as a count.
+        /// </summary>
+        public static double LivesLog10(UniverseSim sim) => System.Math.Max(0, sim.MeaningSoFar) * sim.Setup.Order0;
 
         /// <summary>The Witness line and the soft notes live on the Sky layer, not in the HUD column.</summary>
         public void AttachOverlays(VisualElement layer)
@@ -89,6 +108,12 @@ namespace Entropile.Presentation.Ui
             _meaningTarget = sim.MeaningSoFar;
             if (!_rolled) { _rolled = true; _lightShown = _lightTarget; _meaningShown = _meaningTarget; }
             _lightLabel.text = "light  +" + NumberFormatter.Fine(sim.LightRate) + "/s";
+            double livesLog = LivesLog10(sim);
+            _lives.text = NumberFormatter.Huge(livesLog);
+            int group = (int)System.Math.Floor(livesLog / 3);
+            if (_livesGroup >= 0 && group > _livesGroup) _livesPopUntil = now + 0.5;     // a new word: it pops
+            _livesGroup = group;
+            _lives.EnableInClassList("lives-value--pop", now < _livesPopUntil);
 
             int cap = sim.TensionCap;
             while (_tension.childCount < cap) { var p = new VisualElement(); p.AddToClassList("pip"); _tension.Add(p); }
