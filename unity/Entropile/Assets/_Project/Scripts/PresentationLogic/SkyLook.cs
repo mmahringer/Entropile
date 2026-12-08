@@ -14,12 +14,14 @@ namespace Entropile.PresentationLogic
     {
         /// <summary>Degrees of turn that move the stars by one Sky width (a phone camera's field of view).</summary>
         public double DegreesPerScreen = 60;
-        /// <summary>How far the bodies may sway, as a share of the Sky's width.</summary>
-        public double MaxSway = 0.035;
+        /// <summary>How far the bodies may sway, as a share of the Sky's width (enough to see that they hang in space).</summary>
+        public double MaxSway = 0.07;
         /// <summary>Seconds the bodies take to settle back after a turn.</summary>
-        public double SwaySeconds = 0.45;
+        public double SwaySeconds = 0.9;
         /// <summary>How long a fling glides on (seconds to lose about two thirds of its speed).</summary>
         public double FlingSeconds = 0.35;
+        /// <summary>How much of a turn the bodies follow before they settle back (the stars follow all of it).</summary>
+        public double BodyDepth = 0.6;
 
         public double Yaw { get; private set; }
         public double Pitch { get; private set; }
@@ -132,7 +134,7 @@ namespace Entropile.PresentationLogic
         {
             double ppd = width / DegreesPerScreen;
             double max = MaxSway * width;
-            double x = -(Yaw - _smoothYaw) * ppd * 0.35, y = (Pitch - _smoothPitch) * ppd * 0.35;
+            double x = -(Yaw - _smoothYaw) * ppd * BodyDepth, y = (Pitch - _smoothPitch) * ppd * BodyDepth;
             return (Clamp(x, max), Clamp(y, max));
         }
 

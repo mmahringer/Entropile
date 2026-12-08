@@ -26,7 +26,8 @@ namespace Entropile.Platform
     /// </summary>
     public interface ITilt
     {
-        void Start();
+        /// <param name="askAgain">The player switched "Look around" on: offer the iOS question again even after "not now".</param>
+        void Start(bool askAgain = false);
         void Stop();
         TiltState State { get; }
         /// <summary>The turn so far; false while there is no reading.</summary>
@@ -50,7 +51,7 @@ namespace Entropile.Platform
     public sealed class NoTilt : ITilt
     {
         bool _on;
-        public void Start() => _on = true;
+        public void Start(bool askAgain = false) => _on = true;
         public void Stop() => _on = false;
         public TiltState State => _on ? TiltState.Unsupported : TiltState.Off;
         public bool Read(out double x, out double y) { x = y = 0; return false; }
@@ -59,13 +60,13 @@ namespace Entropile.Platform
 #if UNITY_WEBGL && !UNITY_EDITOR
     public sealed class WebTilt : ITilt
     {
-        [DllImport("__Internal")] static extern int EntropileTiltStart();
+        [DllImport("__Internal")] static extern int EntropileTiltStart(int askAgain);
         [DllImport("__Internal")] static extern void EntropileTiltStop();
         [DllImport("__Internal")] static extern int EntropileTiltState();
         [DllImport("__Internal")] static extern double EntropileTiltX();
         [DllImport("__Internal")] static extern double EntropileTiltY();
 
-        public void Start() { try { EntropileTiltStart(); } catch { } }
+        public void Start(bool askAgain = false) { try { EntropileTiltStart(askAgain ? 1 : 0); } catch { } }
         public void Stop() { try { EntropileTiltStop(); } catch { } }
 
         public TiltState State
@@ -103,7 +104,7 @@ namespace Entropile.Platform
         bool _on, _ok;
         double _x, _y;
 
-        public void Start()
+        public void Start(bool askAgain = false)
         {
             _on = true;
             try { _ok = SystemInfo.supportsGyroscope; if (_ok) Input.gyro.enabled = true; }

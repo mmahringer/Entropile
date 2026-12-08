@@ -24,7 +24,7 @@ namespace UnityEngine {
    public static Vector2 operator+(Vector2 a,Vector2 b)=>a; public static Vector2 operator-(Vector2 a,Vector2 b)=>a; public static Vector2 operator*(Vector2 a,float d)=>a; public float magnitude=>0; public static Vector2 zero=>default; }
  public struct Vector3{ public float x,y,z; public static implicit operator Vector2(Vector3 v)=>new Vector2(v.x,v.y); }
  public struct Vector2Int{ public Vector2Int(int x,int y){} }
- public struct Color{ public float r,g,b,a; public Color(float r,float g,float b,float a){this.r=r;this.g=g;this.b=b;this.a=a;} public static Color Lerp(Color a,Color b,float t)=>a; }
+ public struct Color{ public float r,g,b,a; public Color(float r,float g,float b,float a){this.r=r;this.g=g;this.b=b;this.a=a;} public static Color Lerp(Color a,Color b,float t)=>a; public static Color white=>default; }
  public class Display{} // as in Unity: a same-named type in our code is ambiguous
  public static class ColorUtility{ public static bool TryParseHtmlString(string s,out Color c){c=default;return false;} }
  public static class Mathf{ public const float PI=3.14159265f; public static float Sin(float v)=>0; public static float Cos(float v)=>0; public static int Max(int a,int b)=>a; public static float Clamp01(float v)=>v; public static int Min(int a,int b)=>a; public static float Min(float a,float b)=>a; public static float Max(float a,float b)=>a; public static float Clamp(float v,float a,float b)=>v; public static int RoundToInt(float v)=>0; }
@@ -97,3 +97,4 @@ namespace UnityEditor {
  public class MenuItem:System.Attribute{public MenuItem(string s){}} public class InitializeOnLoadMethodAttribute:System.Attribute{}
  public static class AssetDatabase{public static void ImportAsset(string s){}}
 }
+namespace UnityEngine.Rendering { public static class SplashScreen { public static bool isFinished => true; } }
