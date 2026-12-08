@@ -39,6 +39,15 @@ namespace Entropile.Meta.Save
             m["dimension"] = g.Meta.Dimension;
             m["paid"] = g.Meta.Paid;
             m["offer_ok"] = g.Meta.OfferOk;
+            if (g.Meta.FirstLaw != null) m["first_law"] = Strings(g.Meta.FirstLaw);
+            if (g.Meta.Finale != null)
+            {
+                var f = new JsonObject();
+                f["memories"] = g.Meta.Finale.Memories.ConvertAll(x => (object)x);
+                f["ended"] = g.Meta.Finale.Ended;
+                f["meaning"] = g.Meta.Finale.Meaning;
+                m["finale"] = f;
+            }
             var ash = new JsonObject();
             foreach (var kv in g.Meta.Ashfall)
             {
@@ -117,6 +126,12 @@ namespace Entropile.Meta.Save
             g.Meta.Dimension = m.Int("dimension");
             g.Meta.Paid = m.Bool("paid");
             g.Meta.OfferOk = m.Bool("offer_ok");
+            if (m.Has("first_law") && m["first_law"] is List<object> law) g.Meta.FirstLaw = StringList(law);
+            if (m.Has("finale") && m["finale"] is JsonObject fo)
+                g.Meta.Finale = new FinaleState
+                {
+                    Memories = fo.Arr("memories").ConvertAll(x => Convert.ToInt32(x)), Ended = fo.Bool("ended"), Meaning = fo.Num("meaning"),
+                };
             var ash = m.Obj("ashfall");
             foreach (var k in ash.Keys)
             {

@@ -18,10 +18,12 @@ namespace Entropile.Presentation.Ui
         /// <summary>Queue an Invariant to be inscribed while away once affordable (null clears).</summary>
         public Func<string, bool> Queue;
         public Action OfferTapped;
+        /// <summary>The point of light at 100 % Clarity (concept 5.14): opens the Letting Go invitation.</summary>
+        public Action LetGo;
 
         readonly Label _title = new Label("heat death"), _epitaph = new Label(), _meaning = new Label(), _budget = new Label();
         readonly VisualElement _list = new VisualElement();
-        readonly Button _offer = new Button(), _bang = new Button();
+        readonly Button _offer = new Button(), _bang = new Button(), _light = new Button();
         GameSession _session;
 
         public HeatDeathScreen()
@@ -45,13 +47,18 @@ namespace Entropile.Presentation.Ui
             _bang.AddToClassList("btn--pri");
             _bang.text = "big bang";
             _bang.clicked += () => BigBang?.Invoke();
-            foreach (var e in new VisualElement[] { _title, _epitaph, _meaning, _budget, lab, scroll, _offer, _bang }) Root.Add(e);
+            _light.AddToClassList("btn");
+            _light.AddToClassList("btn--gold");
+            _light.text = "a point of light";
+            _light.clicked += () => LetGo?.Invoke();
+            foreach (var e in new VisualElement[] { _title, _epitaph, _meaning, _budget, lab, scroll, _offer, _light, _bang }) Root.Add(e);
         }
 
         public bool Shown => Root.ClassListContains("screen--shown");
 
-        public void Show(GameSession session, UniverseRecord last, string epitaph, bool offer)
+        public void Show(GameSession session, UniverseRecord last, string epitaph, bool offer, bool lettingGo = false)
         {
+            _light.style.display = lettingGo ? DisplayStyle.Flex : DisplayStyle.None;
             _session = session;
             _epitaph.text = epitaph ?? "";
             _meaning.text = last == null ? "" : $"meaning {NumberFormatter.Percent(last.Meaning)} · constants {NumberFormatter.ShortNumber(last.Constants)}";

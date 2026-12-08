@@ -129,6 +129,21 @@ beats on would need that margin back, for example a slightly hotter Dusk.
   and a one-line epitaph from its own fragment set. Content: `Definitions/sideslot.json`
   (starter set).
 - **Atlas** (mockup 38): worlds, palettes, memories, seals. Permanent (save Archive).
+- **The Letting Go** (mockups 41–43): at 100 % Clarity (Cosmos I, unlocked game) the Heat Death
+  screen shows "a point of light"; the invitation is opt-in ("Not yet · a new Big Bang"). The final
+  universe starts at 10^120; its Sky nodes carry the epitaphs of the player's best 24 universes,
+  and nodes of universes that left a Scar burn red. Away time runs it down to Epoch 10 and then it
+  waits (no Auto Big Bang after it); the Last Light only moves with the player present. In the Last
+  Light the Witness speaks one clear line per Epoch from 10 to 1, counting back through the
+  player's history with real numbers, and ends on its second line ever. Then the twelve words:
+  up to 12 words picked from the player's own epitaphs. The ending's score (the final universe's
+  Meaning) is shown with them. Logic in `GameSession` (BeginLettingGo, the finale path in Play and
+  CatchUp) and `PresentationLogic/FinaleText`.
+- **Afterlight** (mockup 44): Cosmos II *Ember* begins with a Big Bang. Budget, Scars, size and the
+  Cosmos track start over; inscribed Invariants become Echoes (half price, marked in the Invariants
+  view); the twelve words are kept as the first law (shown in the Invariants view) and are the new
+  voice's first, faint line. Patterns, the Observatory (with the final universe as its last page),
+  the Atlas and settings stay.
 - **Return** (mockup 27): time away, universes that ran their course, Constants, best Meaning.
 - **Lifecycle**: save on pause, quit and every 30 s; catch-up on resume and at launch; Witness
   notifications planned on pause (logged in the editor, Unity Mobile Notifications on device
@@ -143,7 +158,9 @@ exists in the core), and the Afterlight/Letting Go screens.
 
 - Art pass on the Sky (URP, particles, bloom), sharing a past universe as an image
 - Audio and haptics; cinematics; share images
-- Braid, Letting Go, Afterlight content
+- The Braid reveal and the Cosmos on the Sky (mockups 39–40); Afterlight's ~60-line new voice;
+  Cosmos II as a paid expansion (the game opens it for everyone while the store is a fake door);
+  the first law has a name but no effect (the concept gives none); what follows Cosmos II's own end
 - Real epitaph fragments (150+) and Witness lines (~30): the starter set is marked `source: starter`
 - Unity Mobile Notifications, Unity IAP and UGS packages (code paths exist behind defines or interfaces)
 

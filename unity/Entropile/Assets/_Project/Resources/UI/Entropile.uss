@@ -169,3 +169,17 @@
 .atlas-name { font-size: 14px; -unity-font-style: italic; color: #ece6d8; }
 .atlas-frag { font-size: 11px; color: #5d5b66; }
 .atlas-memory { margin-top: 12px; font-size: 16px; }
+
+/* ---- the Letting Go, twelve words, Afterlight (mockups 41–44) ---- */
+.moment { background-color: rgba(6, 7, 12, 0.98); padding: 90px 26px 30px 26px; }
+.center { -unity-text-align: middle-center; }
+.point-of-light { width: 14px; height: 14px; border-radius: 7px; background-color: #ece6d8; align-self: center;
+                  margin: 120px 0 90px 0; border-width: 18px; border-color: rgba(236, 230, 216, 0.08); }
+.link--big { font-size: 15px; color: #9a97a3; margin-top: 12px; align-self: center; }
+.words-sentence { font-size: 26px; -unity-text-align: middle-left; min-height: 110px; margin-top: 20px; }
+.words-pool { flex-direction: row; flex-wrap: wrap; margin-top: 10px; }
+.word { font-size: 18px; -unity-font-style: italic; color: #ece6d8; background-color: rgba(0, 0, 0, 0); border-width: 1px;
+        border-color: #3a3a46; border-radius: 20px; padding: 6px 14px; margin: 0 8px 9px 0; }
+.word--on { color: #f2c46d; border-color: rgba(242, 196, 109, 0.6); }
+.memory { font-size: 10px; -unity-font-style: italic; color: rgba(236, 230, 216, 0.55); width: 130px; white-space: normal; }
+.memory--hot { color: rgba(232, 137, 58, 0.8); }

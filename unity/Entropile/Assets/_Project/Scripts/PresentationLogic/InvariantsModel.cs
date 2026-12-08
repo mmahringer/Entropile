@@ -21,6 +21,7 @@ namespace Entropile.PresentationLogic
         public double Cost;
         public InvariantStatus Status;
         public bool Queued;
+        public bool Echo;                         // inscribed in an earlier Cosmos: half cost now (Afterlight)
         public double X, Y;                       // constellation position, 0..1 in the view's box
     }
 
@@ -90,7 +91,7 @@ namespace Entropile.PresentationLogic
                 double cost = inv.Cost * rules.CostMult(s);
                 var e = new InvariantEntry
                 {
-                    Name = inv.Name, Cost = cost, Queued = s.Queued == inv.Name,
+                    Name = inv.Name, Cost = cost, Queued = s.Queued == inv.Name, Echo = s.Echoes.Contains(inv.Name),
                     Line = t?.Line ?? "", Effect = t?.Effect ?? "", Stage = t?.Stage ?? 0,
                     X = t?.X ?? 0.5, Y = t?.Y ?? 0.5,
                 };

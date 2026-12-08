@@ -79,6 +79,7 @@ namespace Entropile.Presentation.Ui
             _entries = InvariantsModel.Build(_session.Rules, s);
             _head.text = $"CONSTANTS {NumberFormatter.ShortNumber(s.Budget)} · {s.Inscribed.Count} INSCRIBED";
             _size.text = "Universes now begin at " + NumberFormatter.Order(InvariantsModel.StartOrder(_session.Rules, s), UiPrefs.Notation);
+            if (s.FirstLaw != null) _size.text += "\nThe first law: " + FinaleText.Sentence(s.FirstLaw);
             if (_selected != null) _selected = _entries.Find(e => e.Name == _selected.Name);
             _selected ??= InvariantsModel.Focus(_entries);
             _sky.Set(_entries, _selected);
@@ -99,7 +100,7 @@ namespace Entropile.Presentation.Ui
             if (e == null) return;
             var s = _session.State;
             var pv = InvariantsModel.Preview(_session.Rules, s, e);
-            _stage.text = e.Stage > 0 ? $"INVARIANT · STAGE {e.Stage}" : "INVARIANT";
+            _stage.text = (e.Echo ? "ECHO · " : "") + (e.Stage > 0 ? $"INVARIANT · STAGE {e.Stage}" : "INVARIANT");
             _name.text = e.Name;
             _effect.text = e.Effect.Length > 0 ? char.ToUpperInvariant(e.Effect[0]) + e.Effect.Substring(1) + "." : "";
             _line.text = e.Line;
