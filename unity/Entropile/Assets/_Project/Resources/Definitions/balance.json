@@ -117,13 +117,22 @@
     "vent_cool": 0.1,
     "comet_epochs": 2.0,
     "bh_k": 0.25,
-    "hawking": 0.25
+    "hawking": 0.25,
+    "stir_light": 3.0,
+    "stir_cooldown": 20.0,
+    "_provisional_stir": "PROVISIONAL (Martin 2026-12-08, not in concept v0.8; bends 'no tapping for progress'): tapping a node of a live tier stirs it: +stir_light x light_w[tier] x (1 + light_per_form x Forms in tiers) Light at once, then that tier rests stir_cooldown universe seconds. The 'tapper' policy models a player who stirs every tier whenever it is ready."
   },
   "policies": {
     "active": {
       "schedule": "always",
       "act_every": 30,
       "weave": "smart"
+    },
+    "tapper": {
+      "schedule": "always",
+      "act_every": 20,
+      "weave": "smart",
+      "stir": true
     },
     "checkin": {
       "schedule": "checkin",

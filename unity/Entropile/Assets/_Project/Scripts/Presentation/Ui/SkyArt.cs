@@ -219,6 +219,28 @@ namespace Entropile.Presentation.Ui
             Curve(p, pts, count); p.strokeColor = A(col, a); p.lineWidth = width; p.Stroke();
         }
 
+        /// <summary>The point at <paramref name="t"/> (0..1) along the curve <see cref="Thread"/> draws through the points.</summary>
+        public static Vector2 CurvePoint(Vector2[] pts, int count, float t)
+        {
+            if (count < 2) return count == 1 ? pts[0] : default;
+            float x = Mathf.Clamp01(t) * (count - 1);
+            int i = Mathf.Min((int)x, count - 2);
+            float u = x - i;
+            Vector2 a = pts[i], b = pts[i + 1];
+            var ctrl = new Vector2((a.x + b.x) / 2 + (b.y - a.y) * 0.18f, (a.y + b.y) / 2 - (b.x - a.x) * 0.18f);
+            float w0 = (1 - u) * (1 - u), w1 = 2 * (1 - u) * u, w2 = u * u;
+            return new Vector2(w0 * a.x + w1 * ctrl.x + w2 * b.x, w0 * a.y + w1 * ctrl.y + w2 * b.y);
+        }
+
+        /// <summary>A four-pointed glint (a rested tier waiting for a tap, a mote's head).</summary>
+        public static void Glint(Painter2D p, Vector2 c, float r, Color col)
+        {
+            p.strokeColor = col; p.lineWidth = Mathf.Max(1f, r * 0.18f);
+            p.BeginPath(); p.MoveTo(new Vector2(c.x - r, c.y)); p.LineTo(new Vector2(c.x + r, c.y)); p.Stroke();
+            p.BeginPath(); p.MoveTo(new Vector2(c.x, c.y - r)); p.LineTo(new Vector2(c.x, c.y + r)); p.Stroke();
+            Disc(p, c, r * 0.22f, col);
+        }
+
         static void Curve(Painter2D p, Vector2[] pts, int count)
         {
             p.BeginPath();

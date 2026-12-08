@@ -105,5 +105,91 @@ namespace Entropile.Core.Tests
             sim.Step();
             Assert.Empty(sim.Threads);
         }
-    }
+    
+        [Fact]
+        public void A_tap_stirs_a_tier_for_a_Light_burst_then_it_rests()
+        {
+            var human = new HumanPlayer();
+            var sim = new UniverseSim(Repo.Balance.Universe, new UniverseSetup(), human);
+            sim.Step();
+            double light = sim.Light, gain = sim.StirGain(Form.S);
+            Assert.True(gain > 0);
+            Command applied = null;
+            human.Applied = (c, ok) => { if (ok) applied = c; };
+            human.Enqueue(new Command.Stir { Tier = Form.S });
+            human.Flush(sim);                                  // answered in the same frame, not at the next step
+            Assert.Equal(light + gain, sim.Light, 9);
+            Assert.Equal(gain, ((Command.Stir)applied).Gained, 9);
+            Assert.False(sim.CanStir(Form.S));
+            Assert.Equal(0.0, sim.Stir(Form.S));               // resting
+            Assert.False(sim.CanStir(Form.L));                 // not live yet
+            while (sim.StirRest(Form.S) > 0) sim.Step();
+            Assert.True(sim.CanStir(Form.S));
+        }
+
+        [Fact]
+        public void The_stir_clock_survives_a_save()
+        {
+            var sim = new UniverseSim(Repo.Balance.Universe, new UniverseSetup(), new HumanPlayer());
+            sim.Step();
+            sim.Stir(Form.S);
+            var back = UniverseSim.Restore(Repo.Balance.Universe, sim.Snapshot(), new HumanPlayer());
+            Assert.False(back.CanStir(Form.S));
+            Assert.Equal(sim.StirRest(Form.S), back.StirRest(Form.S));
+        }
+
+        [Fact]
+        public void Impact_tells_hand_purchases_from_Self_Organization_and_fires_milestones_once()
+        {
+            var human = new HumanPlayer();
+            var sim = new UniverseSim(Repo.Balance.Universe, new UniverseSetup { AutoFromStart = true }, human);
+            var impact = new Impact();
+            human.Applied = (c, ok) => impact.Applied(c, ok, sim);
+            impact.Begin(1, sim);
+            int hand = 0, auto = 0, starMilestones = 0;
+            for (int t = 0; t < 900 && !sim.Ended; t++)
+            {
+                if (sim.Light >= sim.Cost(Form.S)) { human.Enqueue(new Command.BuyForm { Form = Form.S }); human.Flush(sim); }
+                sim.Step();
+                impact.Observe(sim);
+                foreach (var ev in impact.Pending)
+                {
+                    if (ev.Kind == ImpactKind.Bought) hand++;
+                    if (ev.Kind == ImpactKind.AutoBought) auto++;
+                    if (ev.Kind == ImpactKind.FormMilestone && ev.Tier == Form.S && ev.Value == 10) starMilestones++;
+                }
+                impact.Clear();
+            }
+            Assert.True(hand > 5);
+            Assert.Equal(hand, impact.Log.Bought[(int)Form.S]);
+            Assert.True(auto > 0);
+            Assert.Equal(1, starMilestones);
+            Assert.True(impact.Log.MeaningByEpoch.Count > 0);
+        }
+
+        [Fact]
+        public void The_creation_log_survives_a_save_and_a_new_universe_starts_a_new_one()
+        {
+            var log = new CreationLog();
+            log.Reset(3);
+            log.Bought[(int)Form.P] = 4; log.Woven = 2; log.LongestChain = 3; log.StirLight = 12.5;
+            log.MeaningByEpoch.Add(0.01); log.MeaningByEpoch.Add(0.02);
+            log.Milestones.Add("f:S:10");
+            var settings = new Entropile.Core.Json.JsonObject();
+            log.WriteTo(settings);
+            var json = Entropile.Core.Json.JsonWriter.Write(settings);
+            var back = CreationLog.From(Entropile.Core.Json.JsonReader.ParseObject(json));
+            Assert.Equal(3, back.Universe);
+            Assert.Equal(4, back.Bought[(int)Form.P]);
+            Assert.Equal(3, back.LongestChain);
+            Assert.Equal(12.5, back.StirLight);
+            Assert.Equal(2, back.MeaningByEpoch.Count);
+            Assert.Contains("f:S:10", back.Milestones);
+            var impact = new Impact { Log = back };
+            impact.Begin(3, null);
+            Assert.Equal(4, impact.Log.Bought[(int)Form.P]);
+            impact.Begin(4, null);
+            Assert.Equal(0, impact.Log.Bought[(int)Form.P]);
+        }
+}
 }

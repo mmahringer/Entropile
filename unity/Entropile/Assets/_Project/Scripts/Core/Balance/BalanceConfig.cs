@@ -46,11 +46,12 @@ namespace Entropile.Core.Balance
         public string Knots;           // null, "managed", "reckless"
         public bool Dodge;             // looks away when the fuse is lit
         public double? StopBuyingMin;  // stops buying (and automation) after this many minutes
+        public bool Stir;              // PROVISIONAL: taps every rested tier for its Light burst
 
         public static BotPolicyDef FromJson(string name, JsonObject o)
         {
             foreach (var k in o.Keys)
-                if (k != "schedule" && k != "act_every" && k != "weave" && k != "knots" && k != "dodge" && k != "stop_buying_min")
+                if (k != "schedule" && k != "act_every" && k != "weave" && k != "knots" && k != "dodge" && k != "stop_buying_min" && k != "stir")
                     throw new System.FormatException($"policy '{name}': unknown key '{k}'");
             return new BotPolicyDef
             {
@@ -60,6 +61,7 @@ namespace Entropile.Core.Balance
                 Weave = o.Has("weave") ? (string)o["weave"] : null,
                 Knots = o.Has("knots") ? (string)o["knots"] : null,
                 Dodge = o.Bool("dodge"),
+                Stir = o.Bool("stir"),
                 StopBuyingMin = o.Has("stop_buying_min") ? o.Num("stop_buying_min") : (double?)null,
             };
         }

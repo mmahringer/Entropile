@@ -48,6 +48,14 @@ namespace Entropile.Core.Universe
         int _maxChain = 2, _handActs, _scarNew, _lastEpoch;
         readonly List<double> _extinctions = new List<double>();
         readonly Dictionary<string, double> _unlockTimes = new Dictionary<string, double>();
+        readonly double[] _lastStir = NewStirClock();
+
+        static double[] NewStirClock()
+        {
+            var a = new double[Forms.Count];
+            for (int i = 0; i < a.Length; i++) a[i] = -1e9;
+            return a;
+        }
 
         // per-step values the player can read while acting
         double _e;
@@ -355,6 +363,37 @@ namespace Entropile.Core.Universe
             return true;
         }
 
+        // ---- the tap boost (PROVISIONAL, Martin 2026-12-08; bends "no tapping for progress") ---------
+        /// <summary>Is this tier live and rested, so a tap on one of its nodes would stir it?</summary>
+        public bool CanStir(Form tier) => IsLiveTier(tier) && _t - _lastStir[(int)tier] >= _p.StirCooldown;
+
+        /// <summary>Universe seconds until the tier can be stirred again (0 = ready).</summary>
+        public double StirRest(Form tier) => Math.Max(0.0, _p.StirCooldown - (_t - _lastStir[(int)tier]));
+
+        /// <summary>The Light a stir of this tier would release now: stir_light x light_w x (1 + light_per_form x Forms).</summary>
+        public double StirGain(Form tier)
+        {
+            var fs = new PyMath.Sum();
+            foreach (var tr in _tiers) fs.Add(_f[(int)tr]);
+            return _p.StirLight * _p.LightW[(int)tier] * (1 + _p.LightPerForm * fs.Value);
+        }
+
+        /// <summary>A tap on a node: a burst of Light from its tier, then the tier rests. Returns the Light gained (0 if resting).</summary>
+        public double Stir(Form tier)
+        {
+            if (!CanStir(tier)) return 0.0;
+            _lastStir[(int)tier] = _t;
+            double g = StirGain(tier);
+            _light += g;
+            return g;
+        }
+
+        bool IsLiveTier(Form tier)
+        {
+            foreach (var tr in LiveTiers()) if (tr == tier) return true;
+            return false;
+        }
+
         /// <summary>Cuts a Thread (long-press and drag off). Nothing is refunded.</summary>
         public bool CutThread(WovenThread th) => _threads.Remove(th);
 
@@ -508,6 +547,20 @@ namespace Entropile.Core.Universe
 
         /// <summary>Capture η of a tier in the last step, after the heat penalty (the Cascade sheet's %).</summary>
         public double CaptureOf(Form tier) => _lastEta[(int)tier];
+
+        /// <summary>
+        /// Light per universe second at the last step's shares (no Ember, no Hawking): what the HUD shows as "+x/s".
+        /// Read-only: it changes nothing in the run.
+        /// </summary>
+        public double LightRate
+        {
+            get
+            {
+                double lw = 0, fs = 0;
+                foreach (var tr in _tiers) { lw += _p.LightW[(int)tr] * _lastShares[(int)tr]; fs += _f[(int)tr]; }
+                return (_p.LightBase + lw) * (1 + _p.LightPerForm * fs);
+            }
+        }
 
         /// <summary>Share of the Order flux that reached a tier in the last step.</summary>
         public double ShareOf(Form tier) => _lastShares[(int)tier];
@@ -675,6 +728,9 @@ namespace Entropile.Core.Universe
             var ut = new JsonObject();
             foreach (var kv in _unlockTimes) ut[kv.Key] = kv.Value;
             o["unlock_times"] = ut;
+            var ls = new JsonObject();
+            for (int i = 0; i < Forms.Count; i++) if (_lastStir[i] > -1e9) ls[Forms.Keys[i]] = _lastStir[i];
+            o["last_stir"] = ls;
             return o;
         }
 
@@ -707,6 +763,11 @@ namespace Entropile.Core.Universe
             foreach (var x in snap.Arr("extinctions")) sim._extinctions.Add(Convert.ToDouble(x));
             var ut = snap.Obj("unlock_times");
             foreach (var k in ut.Keys) sim._unlockTimes[k] = ut.Num(k);
+            if (snap.Has("last_stir"))
+            {
+                var ls = snap.Obj("last_stir");
+                foreach (var k in ls.Keys) sim._lastStir[(int)Forms.Parse(k)] = ls.Num(k);
+            }
             return sim;
         }
 
