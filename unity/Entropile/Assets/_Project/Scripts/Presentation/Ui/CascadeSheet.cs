@@ -16,6 +16,8 @@ namespace Entropile.Presentation.Ui
         public readonly VisualElement Root = new VisualElement();
         public Action<Form> Buy;
         readonly Label _caption = new Label("CASCADE");
+        /// <summary>Live Meaning and the Constants it has made so far (concept 7: live Meaning and projected Constants).</summary>
+        readonly Label _projection = new Label();
         readonly Dictionary<Form, Row> _rows = new Dictionary<Form, Row>();
         readonly VisualElement _list = new VisualElement();
         bool _collapsed;
@@ -23,7 +25,7 @@ namespace Entropile.Presentation.Ui
         sealed class Row
         {
             public VisualElement El, Fill;
-            public Label Pct;
+            public Label Pct, Note, Weak;
             public Button BuyBtn;
         }
 
@@ -37,6 +39,9 @@ namespace Entropile.Presentation.Ui
             _caption.AddToClassList("lab");
             _caption.RegisterCallback<PointerUpEvent>(_ => Toggle());
             Root.Add(_caption);
+            _projection.AddToClassList("cascade-projection");
+            _projection.pickingMode = PickingMode.Ignore;
+            Root.Add(_projection);
             Root.Add(_list);
         }
 
@@ -60,11 +65,16 @@ namespace Entropile.Presentation.Ui
         Row RowFor(Form f)
         {
             if (_rows.TryGetValue(f, out var r)) return r;
-            r = new Row { El = new VisualElement(), Fill = new VisualElement(), Pct = new Label(), BuyBtn = new Button() };
+            r = new Row { El = new VisualElement(), Fill = new VisualElement(), Pct = new Label(), BuyBtn = new Button(), Note = new Label(), Weak = new Label("weakest link") };
             r.El.AddToClassList("tier-row");
             r.El.focusable = true;
+            var nameCol = new VisualElement();
+            nameCol.AddToClassList("tier-name-col");
             var name = new Label(Eras.TierName(f));
             name.AddToClassList("tier-name");
+            r.Weak.AddToClassList("tier-weak");
+            nameCol.Add(name);
+            nameCol.Add(r.Weak);
             var bar = new VisualElement();
             bar.AddToClassList("bar");
             r.Fill.AddToClassList("bar-fill");
@@ -73,20 +83,33 @@ namespace Entropile.Presentation.Ui
             r.Pct.AddToClassList("pct");
             r.BuyBtn.AddToClassList("buy");
             r.BuyBtn.clicked += () => Buy?.Invoke(f);
-            r.El.Add(name);
+            var buyCol = new VisualElement();
+            buyCol.AddToClassList("buy-col");
+            r.Note.AddToClassList("buy-note");
+            buyCol.Add(r.BuyBtn);
+            buyCol.Add(r.Note);
+            r.El.Add(nameCol);
             r.El.Add(bar);
             r.El.Add(r.Pct);
-            r.El.Add(r.BuyBtn);
+            r.El.Add(buyCol);
             _list.Add(r.El);
             _rows[f] = r;
             return r;
         }
 
-        public void Refresh(UniverseSim sim)
+        public void Refresh(UniverseSim sim) => Refresh(sim, null, 1.0);
+
+        /// <summary>
+        /// With the Light income: buttons the Light does not cover yet say when it will ("in 8 s"); the others say
+        /// what one more Form carries to the end of the cascade ("+2.1 %", or "full"). The weakest link is marked.
+        /// </summary>
+        public void Refresh(UniverseSim sim, LightIncome income, double constantsMult)
         {
             if (sim == null) return;
             var buyable = sim.BuyOptions();
             var live = sim.LiveTiers();
+            var weakest = CascadeAdvice.Weakest(sim);
+            _projection.text = $"meaning {NumberFormatter.Percent(sim.MeaningSoFar)} · ≈ {NumberFormatter.ShortNumber(CascadeAdvice.ConstantsSoFar(sim, constantsMult))} constants so far";
             foreach (var b in buyable) if (!live.Contains(b)) live.Add(b);    // Red Dwarfs, Supernovae: bought, not cascaded
             foreach (var f in live)
             {
@@ -95,8 +118,19 @@ namespace Entropile.Presentation.Ui
                 r.Fill.style.width = Length.Percent((float)Math.Min(100, share * 100));
                 r.Pct.text = NumberFormatter.Percent(share);
                 bool can = buyable.Contains(f);
-                r.BuyBtn.SetEnabled(can && sim.Light >= sim.Cost(f));
-                r.BuyBtn.text = can ? $"+1 · {NumberFormatter.ShortNumber(sim.Cost(f))}" : "—";
+                double cost = sim.Cost(f);
+                bool afford = sim.Light >= cost;
+                r.BuyBtn.SetEnabled(can && afford);
+                r.BuyBtn.text = can ? $"+1 · {NumberFormatter.ShortNumber(cost)}" : "—";
+                bool weak = weakest.HasValue && weakest.Value == f;
+                r.El.EnableInClassList("tier-row--weak", weak);
+                r.Weak.style.display = weak ? DisplayStyle.Flex : DisplayStyle.None;
+                string note = "";
+                if (can && income != null)
+                    note = afford ? CascadeAdvice.GainLabel(sim.ProductGain(f)) : LightIncome.Label(income.SecondsTo(cost, sim.Light));
+                r.Note.text = note;
+                r.Note.EnableInClassList("buy-note--full", note == "full");
+                r.Note.style.display = note.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
                 r.El.style.display = DisplayStyle.Flex;
             }
             foreach (var kv in _rows) if (!live.Contains(kv.Key)) kv.Value.El.style.display = DisplayStyle.None;

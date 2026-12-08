@@ -8,6 +8,7 @@ using Entropile.Presentation.Audio;
 using Entropile.Presentation.Ui;
 using Entropile.PresentationLogic;
 using Entropile.Services.Analytics;
+using Entropile.Services.Format;
 using Entropile.Services.Notifications;
 using Entropile.Services.Presence;
 using Entropile.Services.Store;
@@ -81,6 +82,13 @@ namespace Entropile.Presentation
         UniverseSim _impactSim;
         SkyNode _tapped;
         MomentView _moments;
+        // goal strip, aims and the Light income for the Cascade (docs/UX_Gameplay_Improvements.md, step 1)
+        GoalsView _goals;
+        Aims _aims = new Aims();
+        readonly LightIncome _income = new LightIncome();
+        UniverseSim _goalsSim;
+        int _aimThreads, _aimKnots;
+        double _incomeAt = double.NaN;
         bool _newGame;
         double _guideStepAt;
 
@@ -163,6 +171,7 @@ namespace Entropile.Presentation
             StartGuide(newGame: save == null);
             _firsts = FirstMoments.From(_session.Settings);
             _impact.Log = CreationLog.From(_session.Settings);
+            _aims = Aims.From(_session.Settings);
             _newGame = save == null;
             _analytics.Track("session_start");
         }
@@ -223,6 +232,8 @@ namespace Entropile.Presentation
             _braid = new BraidReveal();
             _guideView = new GuideView();
             _moments = new MomentView();
+            _goals = new GoalsView { Touched = () => _presence.Input(Now) };
+            _hud.Root.Add(_goals.Root);     // under the heat bar, in the HUD column
             _sheet.AddFooter(_dock.Root);
             root.Add(_sky);
             root.Add(_hud.Root);
@@ -859,7 +870,8 @@ namespace Entropile.Presentation
             {
                 _hudAt = now;
                 _hud.Refresh(sim, now);
-                _sheet.Refresh(sim);
+                TickGoals(sim, now, inMenu);
+                _sheet.Refresh(sim, _income, _session.ConstantsMult);
                 TickGuide(sim, inMenu);
             }
             _hud.Animate(now);
@@ -867,6 +879,62 @@ namespace Entropile.Presentation
             _braid.Tick(now);
             if (now - _dockAt > 1.0) { _dockAt = now; RefreshDock(); TickReveals(now, inMenu); if (_creation.Shown) _creation.Refresh(); }
             if (now - _lastSave > AutosaveSeconds) Save();
+        }
+
+        // ---- goal strip and aims (docs/UX_Gameplay_Improvements.md, step 1) -------------------------------
+
+        /// <summary>Best Meaning of the universes before this one (main chain), NaN if there is none.</summary>
+        double BestMeaning()
+        {
+            double best = double.NaN;
+            foreach (var u in _session.State.Universes)
+                if (u.Kind == null && (double.IsNaN(best) || u.Meaning > best)) best = u.Meaning;
+            return best;
+        }
+
+        /// <summary>Every HUD refresh: the Light income, the next beat, the aims of this universe.</summary>
+        void TickGoals(UniverseSim sim, double now, bool inMenu)
+        {
+            if (sim == null || _session.InFinale) { _goals.Hide(); _goalsSim = null; return; }
+            if (!ReferenceEquals(sim, _goalsSim))
+            {
+                _goalsSim = sim;
+                _income.Reset();
+                _incomeAt = double.NaN;
+                _aimThreads = sim.Threads.Count;
+                _aimKnots = sim.KnotCount;
+                var tiers = new HashSet<Form>(sim.Tiers);
+                _aims.Begin(_session.State.Universes.Count + 1, tiers.Contains(Form.M), sim.HasKnots, BestMeaning());
+            }
+            if (!double.IsNaN(_incomeAt)) _income.Sample(sim.Light, now - _incomeAt);
+            else _income.Sample(sim.Light, 0);
+            _incomeAt = now;
+
+            bool here = _presence.State == PresenceState.Present && !inMenu;
+            bool wovenInFlare = here && sim.Threads.Count > _aimThreads && sim.FlareOpen;
+            bool knotCool = here && sim.KnotCount > _aimKnots && sim.Heat < sim.HazeLine;
+            _aimThreads = sim.Threads.Count;
+            _aimKnots = sim.KnotCount;
+            foreach (var id in _aims.Update(Aims.View(sim, wovenInFlare, knotCool)))
+                if (!_catchingUp) { _goals.AimMet(id, now); Cue("form", 0.5f); }
+            _goals.Refresh(Goals.Next(sim), _aims, now);
+        }
+
+        /// <summary>Heat Death: the end-only aims (a cool dusk), and the records line for the Heat Death screen.</summary>
+        string Records(UniverseRecord rec, out string aims)
+        {
+            aims = "";
+            var sim = _session.Current;
+            if (sim != null && ReferenceEquals(sim, _goalsSim)) { _aims.Update(Aims.View(sim, false, false)); aims = _aims.Summary(); }
+            UniverseRecord last = null;
+            for (int i = _session.State.Universes.Count - 1; i >= 0 && last == null; i--)
+                if (_session.State.Universes[i].Kind == null) last = _session.State.Universes[i];
+            if (last == null) return "the first universe";
+            double best = BestMeaning();
+            if (rec.Meaning > best) return "a new best · " + NumberFormatter.Percent(best) + " before";
+            double d = (rec.Meaning - last.Meaning) * 100;
+            string pts = (d >= 0 ? "+" : "−") + System.Math.Abs(System.Math.Round(d)).ToString("0") + " pts";
+            return pts + " against the last universe · best " + NumberFormatter.Percent(best);
         }
 
         /// <summary>Haptics and cues of the running universe: a soft pulse per Epoch, the Flare opening.</summary>
@@ -948,6 +1016,8 @@ namespace Entropile.Presentation
             CloseAll();
             if (_sideView.Shown) LeaveSide();
             _heatDeath.Show(_session, rec, epitaph, offer, lettingGo, afterlight: _session.State.AtRest);
+            string recordLine = Records(rec, out string aimsLine);
+            _heatDeath.ShowRecords(recordLine, aimsLine, recordLine.StartsWith("a new best"));
             Save();
         }
 
@@ -1056,6 +1126,7 @@ namespace Entropile.Presentation
             _impact.Log.WriteTo(_session.Settings);
             _lastSave = Now;
             PlayerPrefs.SetFloat(AttendedKey, (float)_attendedSeconds);
+            _aims?.WriteTo(_session.Settings);
             try { _saves.Save(_session.ToSave(SaveService.NowUnix)); }
             catch (Exception e) { Debug.LogException(e); }
         }
