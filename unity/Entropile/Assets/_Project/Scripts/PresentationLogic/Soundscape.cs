@@ -144,12 +144,14 @@ namespace Entropile.PresentationLogic
                 case "flare": return Shimmer(Soundscape.Root * 16, 2.2);
                 case "extinction": return Tone(Soundscape.Root / 2, 2.5, new[] { (1.0, 1.0), (1.06, 0.6), (0.5, 0.5) }, 0.01, 0.8, 0.5f);
                 case "big_bang": return Bloom(3.5);
+                case "stir": return Mix(Pluck(Soundscape.Root * 8, 0.7, 11), Pluck(Soundscape.Root * 12, 0.7, 12), 0.18);
+                case "milestone": return Mix(Tone(Soundscape.Root * 4, 1.6, new[] { (1.0, 1.0), (1.25, 0.7), (1.5, 0.6), (2.0, 0.4) }, 0.01, 1.2, 0.35f), Shimmer(Soundscape.Root * 16, 1.6), 0.15);
                 case "heat_death": return Tone(Soundscape.Root, 9.0, new[] { (1.0, 1.0), (2.0, 0.35), (3.0, 0.12) }, 0.25, 0.7, 0.5f);
                 default: return new float[0];
             }
         }
 
-        public static readonly string[] Cues = { "form", "thread", "flare", "extinction", "big_bang", "heat_death" };
+        public static readonly string[] Cues = { "form", "thread", "flare", "extinction", "big_bang", "heat_death", "stir", "milestone" };
 
         static float[] Tone(double freq, double seconds, (double r, double g)[] parts, double attack, double release, float gain)
         {
@@ -220,7 +222,7 @@ namespace Entropile.PresentationLogic
     /// <summary>The haptic language (concept 8): soft pulses on Epochs and Thread completion, a long fading vibration at Heat Death.</summary>
     public static class HapticCues
     {
-        public enum Kind { None, Epoch, Thread, Flare, Extinction, HeatDeath, BigBang }
+        public enum Kind { None, Epoch, Thread, Flare, Extinction, HeatDeath, BigBang, Tap, Milestone }
 
         /// <summary>One pulse or a fading train: (milliseconds, amplitude 0..1) steps.</summary>
         public static (int ms, float amp)[] Pattern(Kind k)
@@ -232,6 +234,8 @@ namespace Entropile.PresentationLogic
                 case Kind.Flare: return new[] { (25, 0.5f) };
                 case Kind.Extinction: return new[] { (60, 0.8f), (80, 0f), (40, 0.5f) };
                 case Kind.BigBang: return new[] { (30, 0.6f), (60, 0.35f), (90, 0.15f) };
+                case Kind.Tap: return new[] { (10, 0.3f) };
+                case Kind.Milestone: return new[] { (20, 0.5f), (50, 0f), (20, 0.5f), (60, 0f), (35, 0.35f) };
                 case Kind.HeatDeath:
                     var steps = new List<(int, float)>();
                     for (int i = 0; i < 10; i++) steps.Add((120, 0.7f * (1 - i / 10f)));

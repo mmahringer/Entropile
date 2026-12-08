@@ -49,6 +49,10 @@ namespace Entropile.Services.Format
             return (v < 10 ? v.ToString("0.0", CultureInfo.InvariantCulture) : Math.Floor(v).ToString("0", CultureInfo.InvariantCulture)) + Short[g];
         }
 
+        /// <summary>Like <see cref="ShortNumber"/>, with one decimal below 10 ("2.4"): rates and small bursts of Light.</summary>
+        public static string Fine(double x) =>
+            Math.Abs(x) < 10 && !double.IsNaN(x) ? (Math.Floor(x * 10) / 10).ToString("0.0", CultureInfo.InvariantCulture) : ShortNumber(x);
+
         /// <summary>Away time on the return screen: "40 min", "6 h", "2 days".</summary>
         public static string Duration(double seconds)
         {

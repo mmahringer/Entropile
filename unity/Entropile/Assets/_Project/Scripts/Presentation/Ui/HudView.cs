@@ -15,6 +15,13 @@ namespace Entropile.Presentation.Ui
         readonly VisualElement _cosmosRow = new VisualElement();
         readonly Label _cosmos = new Label(), _clarity = new Label();
         double _witnessUntil, _softUntil, _flickerAt = double.NaN, _emergeAt = double.NaN;
+        readonly Label _lightLabel = new Label("light");
+        VisualElement _meaningStat;
+        double _lightTarget, _lightShown, _meaningTarget, _meaningShown, _lastAnimate, _lightPopUntil, _meaningPopUntil;
+        bool _rolled;
+
+        /// <summary>A tap on the Meaning number: the root opens "Your universe".</summary>
+        public System.Action Admire;
 
         public HudView()
         {
@@ -34,8 +41,11 @@ namespace Entropile.Presentation.Ui
             Root.Add(_era);
             var stats = new VisualElement();
             stats.AddToClassList("stats");
-            stats.Add(Stat(_light, "light"));
-            stats.Add(Stat(_meaning, "meaning"));
+            stats.Add(Stat(_light, _lightLabel));
+            _meaningStat = Stat(_meaning, new Label("meaning  ›"));
+            _meaningStat.AddToClassList("stat--tappable");
+            _meaningStat.RegisterCallback<PointerUpEvent>(_ => Admire?.Invoke());
+            stats.Add(_meaningStat);
             Root.Add(stats);
             _tension.AddToClassList("tension");
             Root.Add(_tension);
@@ -47,6 +57,7 @@ namespace Entropile.Presentation.Ui
             _witness.AddToClassList("witness");
             _soft.AddToClassList("soft");
             foreach (var e in new VisualElement[] { _cosmos, _clarity, _exp, _era, _light, _meaning, _witness, _soft }) e.pickingMode = PickingMode.Ignore;
+            _meaningStat.pickingMode = PickingMode.Position;
         }
 
         /// <summary>The Witness line and the soft notes live on the Sky layer, not in the HUD column.</summary>
@@ -56,12 +67,13 @@ namespace Entropile.Presentation.Ui
             layer.Add(_soft);
         }
 
-        static VisualElement Stat(Label value, string label)
+        static VisualElement Stat(Label value, Label l)
         {
             var s = new VisualElement();
             s.AddToClassList("stat");
+            s.pickingMode = PickingMode.Ignore;
             value.AddToClassList("stat-value");
-            var l = new Label(label);
+            l.pickingMode = PickingMode.Ignore;
             l.AddToClassList("stat-label");
             s.Add(value);
             s.Add(l);
@@ -73,8 +85,10 @@ namespace Entropile.Presentation.Ui
             if (sim == null) return;
             _exp.text = NumberFormatter.Order(sim.LogOrder, UiPrefs.Notation);
             _era.text = Eras.Name(sim.Epoch, sim.FormsOf(Form.M) > 0, sim.FormsOf(Form.A) > 0).ToUpperInvariant();
-            _light.text = NumberFormatter.ShortNumber(sim.Light);
-            _meaning.text = NumberFormatter.Percent(sim.MeaningSoFar);
+            _lightTarget = sim.Light;
+            _meaningTarget = sim.MeaningSoFar;
+            if (!_rolled) { _rolled = true; _lightShown = _lightTarget; _meaningShown = _meaningTarget; }
+            _lightLabel.text = "light  +" + NumberFormatter.Fine(sim.LightRate) + "/s";
 
             int cap = sim.TensionCap;
             while (_tension.childCount < cap) { var p = new VisualElement(); p.AddToClassList("pip"); _tension.Add(p); }
@@ -108,9 +122,38 @@ namespace Entropile.Presentation.Ui
         /// <summary>A first-time moment: the exponent fades in out of the Big Bang's light.</summary>
         public void Emerge(double now) => _emergeAt = now;
 
+        /// <summary>The Light number jumps (a stir, a purchase): it pops, gold for a gain.</summary>
+        public void PopLight(double now) => _lightPopUntil = now + 0.14;
+
+        /// <summary>The Meaning number passed a milestone.</summary>
+        public void PopMeaning(double now) => _meaningPopUntil = now + 0.2;
+
+        /// <summary>Where the Light and Meaning numbers are on screen (motes fly to them).</summary>
+        public UnityEngine.Rect LightBounds => _light.worldBound;
+        public UnityEngine.Rect MeaningBounds => _meaning.worldBound;
+
+        /// <summary>A new universe or a loaded game: the numbers start where they are, without rolling.</summary>
+        public void Snap() => _rolled = false;
+
+        /// <summary>Per frame: the counters roll towards their values (the Light quickly, the Meaning steadily).</summary>
+        void Roll(double now)
+        {
+            double dt = System.Math.Min(0.25, System.Math.Max(0, now - _lastAnimate));
+            _lastAnimate = now;
+            double k = 1 - System.Math.Exp(-dt * (_lightTarget < _lightShown ? 14 : 7));
+            _lightShown += (_lightTarget - _lightShown) * k;
+            if (System.Math.Abs(_lightTarget - _lightShown) < 0.05) _lightShown = _lightTarget;
+            _meaningShown += (_meaningTarget - _meaningShown) * (1 - System.Math.Exp(-dt * 5));
+            _light.text = NumberFormatter.ShortNumber(_lightShown);
+            _meaning.text = (_meaningShown * 100).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " %";
+            _light.EnableInClassList("stat-value--pop", now < _lightPopUntil);
+            _meaning.EnableInClassList("stat-value--pop", now < _meaningPopUntil);
+        }
+
         /// <summary>Per frame: the exponent's own animations.</summary>
         public void Animate(double now)
         {
+            Roll(now);
             float a = 1;
             if (!double.IsNaN(_emergeAt))
             {

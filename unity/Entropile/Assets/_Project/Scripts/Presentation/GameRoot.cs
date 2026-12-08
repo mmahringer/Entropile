@@ -76,6 +76,10 @@ namespace Entropile.Presentation
         Onboarding _guide = new Onboarding();
         GuideView _guideView;
         FirstMoments _firsts = new FirstMoments();
+        readonly Impact _impact = new Impact();
+        CreationSheet _creation;
+        UniverseSim _impactSim;
+        SkyNode _tapped;
         MomentView _moments;
         bool _newGame;
         double _guideStepAt;
@@ -158,6 +162,7 @@ namespace Entropile.Presentation
             ApplySettings();
             StartGuide(newGame: save == null);
             _firsts = FirstMoments.From(_session.Settings);
+            _impact.Log = CreationLog.From(_session.Settings);
             _newGame = save == null;
             _analytics.Track("session_start");
         }
@@ -173,6 +178,7 @@ namespace Entropile.Presentation
         IUniversePlayer NewHuman()
         {
             _human = new HumanPlayer { Present = _presence == null || _presence.State == PresenceState.Present };
+            _human.Applied = (c, ok) => _impact.Applied(c, ok, _session?.Current);
             _eventsSeen = 0;
             return _human;
         }
@@ -213,6 +219,7 @@ namespace Entropile.Presentation
             _words = new TwelveWordsScreen();
             _afterlight = new AfterlightScreen();
             _storeSheet = new StoreSheet(_catalog, _entitlements, () => _store);
+            _creation = new CreationSheet(() => _session, () => _impact.Log);
             _braid = new BraidReveal();
             _guideView = new GuideView();
             _moments = new MomentView();
@@ -230,6 +237,7 @@ namespace Entropile.Presentation
             root.Add(_sideSheet.Root);
             root.Add(_atlas.Root);
             root.Add(_storeSheet.Root);
+            root.Add(_creation.Root);
             root.Add(_invariants.Root);
             root.Add(_heatDeath.Root);
             root.Add(_return.Root);
@@ -240,10 +248,15 @@ namespace Entropile.Presentation
             root.Add(_moments.Root);        // first-time moments wash over everything, and never take a touch
 
             _sky.Touched = () => _presence.Input(Now);
-            _sky.Commanded = cmd => { _human?.Enqueue(cmd); if (cmd is Command.WeaveChain && !_wovenOnce) { _wovenOnce = true; Say("first_thread"); } if (cmd is Command.WeaveChain) { First("first_thread"); Cue("thread"); Haptic(HapticCues.Kind.Thread); } };
+            _sky.Commanded = cmd => { _human?.Enqueue(cmd); _human?.Flush(_session.Current); if (cmd is Command.WeaveChain && !_wovenOnce) { _wovenOnce = true; Say("first_thread"); } if (cmd is Command.WeaveChain) { First("first_thread"); Cue("thread"); Haptic(HapticCues.Kind.Thread); } };
             _sky.Inspected = tier => _sheet.Focus(tier);
+            _sky.Tapped = Stir;                 // PROVISIONAL tap boost; the side slot's Sky still only inspects
+            _sky.ShowStir = true;
+            _sky.LightAnchor = () => _sky.WorldToLocal(_hud.LightBounds.center);
+            _sky.MeaningAnchor = () => _sky.WorldToLocal(_hud.MeaningBounds.center);
+            _hud.Admire = () => { Touch(); CloseAll(); _creation.Show(); };
             _sky.Declined = why => _hud.Soft(why, Now);
-            _sheet.Buy = f => { _presence.Input(Now); Cue("form", 0.35f); _human?.Enqueue(new Command.BuyForm { Form = f }); if (!_boughtOnce) { _boughtOnce = true; Say("first_form"); } First("first_form"); };
+            _sheet.Buy = f => { _presence.Input(Now); Cue("form", 0.35f); _human?.Enqueue(new Command.BuyForm { Form = f }); _human?.Flush(_session.Current); if (!_boughtOnce) { _boughtOnce = true; Say("first_form"); } First("first_form"); };
             _heatDeath.Inscribe = name => _session.Inscribe(name);
             _heatDeath.Queue = name => _session.Queue(name);
             _heatDeath.OfferTapped = () => Purchase(LongDarkProduct);
@@ -267,7 +280,7 @@ namespace Entropile.Presentation
             _invariants.Closed = _menu.Closed = _patterns.Closed = _observatory.Closed = _settingsSheet.Closed = Touch;
             _settingsSheet.Changed = s => { _settings = s; ApplySettings(); Save(); };
             _settingsSheet.HardReset = HardReset;
-            _sideSheet.Closed = _atlas.Closed = _storeSheet.Closed = Touch;
+            _sideSheet.Closed = _atlas.Closed = _storeSheet.Closed = _creation.Closed = Touch;
             _storeSheet.Buy = Purchase;
             _storeSheet.Restore = RestorePurchases;
             _afterlight.Buy = () => Purchase(EmberProduct);
@@ -675,7 +688,7 @@ namespace Entropile.Presentation
             }
         }
 
-        bool InPlace => _menu.Shown || _invariants.Shown || _patterns.Shown || _observatory.Shown || _settingsSheet.Shown || _sideSheet.Shown || _atlas.Shown || _storeSheet.Shown;
+        bool InPlace => _menu.Shown || _invariants.Shown || _patterns.Shown || _observatory.Shown || _settingsSheet.Shown || _sideSheet.Shown || _atlas.Shown || _storeSheet.Shown || _creation.Shown;
 
         void CloseAll()
         {
@@ -687,6 +700,7 @@ namespace Entropile.Presentation
             _sideSheet.Hide();
             _atlas.Hide();
             _storeSheet.Hide();
+            _creation.Hide();
         }
 
         /// <summary>Tests and debug tools: open a place even if the journey has not unlocked it yet.</summary>
@@ -732,6 +746,74 @@ namespace Entropile.Presentation
             root.style.paddingRight = (Screen.width - sa.xMax) * k;
         }
 
+        // ---- impact: every act answers (purchases, taps, Threads, milestones) -----------------------------
+
+        int MainUniverses()
+        {
+            int n = 0;
+            foreach (var r in _session.State.Universes) if (r.Kind == null) n++;
+            return n;
+        }
+
+        /// <summary>A tap on a node: stir its tier (PROVISIONAL tap boost). The answer comes back through Applied.</summary>
+        void Stir(SkyNode node)
+        {
+            Touch();
+            if (_human == null || _session.Current == null || node == null) return;
+            _tapped = node;
+            _human.Enqueue(new Command.Stir { Tier = node.Tier });
+            _human.Flush(_session.Current);
+        }
+
+        void ImpactFrame(UniverseSim sim, double now)
+        {
+            if (sim != _impactSim)
+            {
+                _impactSim = sim;
+                _impact.Begin(MainUniverses() + 1, sim);
+                _hud.Snap();
+            }
+            if (sim == null || _catchingUp) { _impact.Clear(); return; }
+            _impact.Observe(sim);
+            foreach (var ev in _impact.Pending)
+            {
+                switch (ev.Kind)
+                {
+                    case ImpactKind.Bought:
+                        _sky.Bought(ev.Tier);
+                        Haptic(HapticCues.Kind.Tap);
+                        break;
+                    case ImpactKind.AutoBought:
+                        _sky.AutoBought(ev.Tier);
+                        break;
+                    case ImpactKind.Stirred:
+                        _sky.Stirred(_tapped, ev.Value);
+                        _hud.PopLight(now);
+                        Cue("stir", 0.4f);
+                        Haptic(HapticCues.Kind.Tap);
+                        break;
+                    case ImpactKind.Resting:
+                        _sky.Resting(_tapped, ev.Value);
+                        break;
+                    case ImpactKind.Woven:
+                        _sky.Woven(sim.Threads.Count - 1, (int)ev.Value);
+                        break;
+                    case ImpactKind.FormMilestone:
+                        _sky.Milestone(ev.Tier, ((int)ev.Value).ToString(System.Globalization.CultureInfo.InvariantCulture) + " " + Eras.TierName(ev.Tier), Palette.Tier(ev.Tier));
+                        Cue("milestone", 0.5f);
+                        Haptic(HapticCues.Kind.Milestone);
+                        break;
+                    case ImpactKind.MeaningMilestone:
+                        _sky.Milestone(null, "Meaning " + (ev.Value * 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " %", Palette.Life);
+                        _hud.PopMeaning(now);
+                        Cue("milestone", 0.5f);
+                        Haptic(HapticCues.Kind.Milestone);
+                        break;
+                }
+            }
+            _impact.Clear();
+        }
+
         // ---- frame loop ------------------------------------------------------------------------------
 
         void Update()
@@ -769,6 +851,7 @@ namespace Entropile.Presentation
             if (sim != null) ReadEvents(sim, inMenu);
 
             _sky.Tick(sim, dt, now);
+            if (!_resetting) ImpactFrame(sim, now);
             _audio.Tick(_sideView.Shown ? _session.Side?.Current : sim, raw, now, inMenu);
             if (sim != null && !inMenu && here) SkyPulses(sim);
             if (_sideView.Shown) _sideView.Tick(_session.Side?.Current, sim, dt, now);
@@ -782,7 +865,7 @@ namespace Entropile.Presentation
             _hud.Animate(now);
             _moments.Tick(now);
             _braid.Tick(now);
-            if (now - _dockAt > 1.0) { _dockAt = now; RefreshDock(); TickReveals(now, inMenu); }
+            if (now - _dockAt > 1.0) { _dockAt = now; RefreshDock(); TickReveals(now, inMenu); if (_creation.Shown) _creation.Refresh(); }
             if (now - _lastSave > AutosaveSeconds) Save();
         }
 
@@ -947,6 +1030,10 @@ namespace Entropile.Presentation
             else if (_session.WaitingForBigBang) _session.BigBang(present: true);
             else _session.Resume();
             _eventsSeen = _session.Current?.Events.Count ?? 0;
+            _impactSim = _session.Current;
+            _impact.Begin(MainUniverses() + 1, _impactSim);
+            _impact.Quiet(_impactSim);          // the return tells the absence; no burst of blooms for it
+            _hud.Snap();
             if (_sideView.Shown)
             {
                 if (_session.Side != null && _session.Side.Busy) _session.Side.Hand(_sideHuman ??= new HumanPlayer());
@@ -966,6 +1053,7 @@ namespace Entropile.Presentation
         void Save()
         {
             if (_resetting) return;
+            _impact.Log.WriteTo(_session.Settings);
             _lastSave = Now;
             PlayerPrefs.SetFloat(AttendedKey, (float)_attendedSeconds);
             try { _saves.Save(_session.ToSave(SaveService.NowUnix)); }

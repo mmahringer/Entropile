@@ -548,6 +548,20 @@ namespace Entropile.Core.Universe
         /// <summary>Capture η of a tier in the last step, after the heat penalty (the Cascade sheet's %).</summary>
         public double CaptureOf(Form tier) => _lastEta[(int)tier];
 
+        /// <summary>
+        /// Light per universe second at the last step's shares (no Ember, no Hawking): what the HUD shows as "+x/s".
+        /// Read-only: it changes nothing in the run.
+        /// </summary>
+        public double LightRate
+        {
+            get
+            {
+                double lw = 0, fs = 0;
+                foreach (var tr in _tiers) { lw += _p.LightW[(int)tr] * _lastShares[(int)tr]; fs += _f[(int)tr]; }
+                return (_p.LightBase + lw) * (1 + _p.LightPerForm * fs);
+            }
+        }
+
         /// <summary>Share of the Order flux that reached a tier in the last step.</summary>
         public double ShareOf(Form tier) => _lastShares[(int)tier];
 

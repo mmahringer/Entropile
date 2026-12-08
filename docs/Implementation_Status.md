@@ -7,7 +7,7 @@ provisional. Updated with every implementation PR.
 
 | Area | Where | Tests (`dotnet test dotnet/Entropile.sln`) |
 |---|---|---|
-| Shared numbers | `balance/balance.json` | Python `--checks` 34/34; fixture freshness in CI |
+| Shared numbers | `balance/balance.json` | Python `--checks` 35/35; fixture freshness in CI |
 | Universe simulation (Entropile.Core) | `unity/.../Scripts/Core` | 42 per-Epoch parity cases, **bit-identical** to `balance_sim.py`; bot pillars; ±20 % sweep; properties |
 | Journey layer (Entropile.Meta) | `unity/.../Scripts/Meta` | 6 journey cases (Invariants, tuning, Scars, Brief Universes, offer, Cosmos weight, Clarity) **bit-identical** to `simulate_journey` |
 | Snapshot / restore of a running universe | `UniverseSim.Snapshot`, `Restore` | continues bit for bit after a JSON round trip |
@@ -184,6 +184,23 @@ beats on would need that margin back, for example a slightly hotter Dusk.
   pulse per Thread, a long fading train at Heat Death, also Flares, Extinctions and the Big Bang.
   Android: VibrationEffect waveforms; WebGL: navigator.vibrate (Android browsers); iOS: only Heat
   Death and Extinction until the Core Haptics plugin. The Haptics setting turns it off.
+- **Impact: every act answers on the Sky** (`PresentationLogic/Impact`, `Ui/SkyElement`, `Ui/CreationSheet`):
+  a bought Form sends Light from the counter into a body of its tier, which swells, rings and shows
+  "+1 Star"; bodies grow with their tier's Forms (×1 to ×1.5) and new bodies grow in with a ring;
+  Self-Organization's purchases ring quietly; beads of light run along every Thread and a new
+  Thread carries one bright pulse ("resonance ×1.35" for longer chains); Light drifts from the
+  bodies to the Light number, Meaning from Life to the Meaning number; milestones (10/25/50/100/200
+  Forms of a tier, Meaning 5 % … 200 %) ring the Sky with a large line, a chord and a haptic. The
+  Light number rolls and pops, shows "+x/s"; Meaning shows a decimal. Purchases, taps and Threads
+  apply in the same frame (`HumanPlayer.Flush`), not at the next whole-second step.
+  Tapping the Meaning number opens **Your universe**: Meaning against the best and the last
+  universe, its curve over the Epochs, Forms per tier (and how many by hand), Threads, Knots, Light.
+  Its log (`CreationLog`) lives in the Archive settings.
+- **Tap boost** (PROVISIONAL, Martin 2026-12-08, bends concept 5.8 "no tapping for progress"): a
+  tap on a node stirs its tier: a burst of Light (`stir_light` × tier weight × Form bonus) that flies
+  to the counter, then the tier rests 20 s; rested tiers carry a small gold glint. Simulated in
+  `balance_sim.py` (policy `tapper`, parity case) and checked to stay feel, not power. The side
+  slot's Sky still only inspects.
 - **Return** (mockup 27): time away, universes that ran their course, Constants, best Meaning.
 - **Lifecycle**: save on pause, quit and every 30 s; catch-up on resume and at launch; Witness
   notifications planned on pause (logged in the editor, Unity Mobile Notifications on device
