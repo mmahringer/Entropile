@@ -42,6 +42,8 @@ namespace Entropile.Core.Balance
         public double SnAgingMult, VentCool, CometEpochs, BhK, Hawking;
         /// <summary>PROVISIONAL tap boost (Martin 2026-12-08): stirring a tier releases a burst of Light, then it rests.</summary>
         public double StirLight, StirCooldown;
+        /// <summary>PROVISIONAL drifting light (docs/UX_Gameplay_Improvements.md step 2): guide it into a node, the tier glows.</summary>
+        public double DriftEvery, DriftLife, DriftBonus, DriftHold;
 
         /// <summary>Unlock Epoch of a named beat (tiers, threads, selforg, reddwarfs, ...).</summary>
         public double UnlockAt(string name)
@@ -93,6 +95,8 @@ namespace Entropile.Core.Balance
                 Beats = u.Bool("beats"), SnAgingMult = u.Num("sn_aging_mult", 1.0), VentCool = u.Num("vent_cool", 0.0),
                 CometEpochs = u.Num("comet_epochs", 0.0), BhK = u.Num("bh_k", 0.0), Hawking = u.Num("hawking", 0.0),
                 StirLight = u.Num("stir_light", 0.0), StirCooldown = u.Num("stir_cooldown", 20.0),
+                DriftEvery = u.Num("drift_every", 90.0), DriftLife = u.Num("drift_life", 40.0),
+                DriftBonus = u.Num("drift_bonus", 0.0), DriftHold = u.Num("drift_hold", 0.0),
             };
             var unlock = u.Obj("unlock");
             foreach (var k in unlock.Keys) p.Unlock.Add(new KeyValuePair<string, double>(k, unlock.Num(k)));

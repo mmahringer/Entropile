@@ -23,6 +23,13 @@ namespace Entropile.PresentationLogic
             public override bool Apply(UniverseSim sim) => (Gained = sim.Stir(Tier)) > 0;
         }
 
+        /// <summary>PROVISIONAL drifting light: swiped into a node, its tier glows.</summary>
+        public sealed class GuideDrift : Command
+        {
+            public Form Tier;
+            public override bool Apply(UniverseSim sim) => sim.Guide(Tier);
+        }
+
         public sealed class WeaveChain : Command
         {
             public Form[] Tiers;

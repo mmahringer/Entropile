@@ -208,6 +208,13 @@ beats on would need that margin back, for example a slightly hotter Dusk.
   weakest link and says what one more Form carries (`+2.1 %`, `full`) or when the Light will cover
   it (`in 8 s`, `PresentationLogic/LightIncome`, `CascadeAdvice`); the Heat Death screen shows a new
   best or the change against the last universe and the aims met. Dim text contrast 3:1 → 5.7:1.
+- **Drifting light** (PROVISIONAL, `docs/UX_Gameplay_Improvements.md` step 2): while the player is
+  present, from the first Thread on, a light crosses the Sky every 90 s; dragging it into a node makes
+  that tier glow for 90 s (+6 % capture above the cap, no heat; a gold halo on its nodes). It fades
+  unguided after 40 s and never appears while away. Core rule in `UniverseSim` (`DriftOpen`, `Guide`,
+  `GlowLeft`), mirrored in `balance_sim.py` (policy `drifter`, parity case, check: +3.4 % Meaning,
+  less than Weaving). Overlay `Ui/DriftView`, path and target in `PresentationLogic/Drift`. A new aim,
+  "a guided light".
 - **Return** (mockup 27): time away, universes that ran their course, Constants, best Meaning.
 - **Lifecycle**: save on pause, quit and every 30 s; catch-up on resume and at launch; Witness
   notifications planned on pause (logged in the editor, Unity Mobile Notifications on device

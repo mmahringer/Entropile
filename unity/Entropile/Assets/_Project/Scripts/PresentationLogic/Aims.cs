@@ -30,6 +30,8 @@ namespace Entropile.PresentationLogic
         public double MinFormsLive;
         public int LiveTiers;
         public bool Fever;
+        /// <summary>A tier glows from a guided drifting light (PROVISIONAL, step 2).</summary>
+        public bool Glowing;
     }
 
     /// <summary>
@@ -52,6 +54,7 @@ namespace Entropile.PresentationLogic
             new AimDef { Id = "wide", Name = "no tier starving", Hint = "25 Forms in every live tier" },
             new AimDef { Id = "cool_dusk", Name = "a cool dusk", Hint = "no Fever in the Long Dusk" },
             new AimDef { Id = "early_life", Name = "life early", Hint = "half the flux reaches Life before Epoch 96" },
+            new AimDef { Id = "drift", Name = "a guided light", Hint = "drag a drifting light into a node" },
             new AimDef { Id = "best", Name = "beyond your best", Hint = "more Meaning than any universe before", NeedsBest = true },
             new AimDef { Id = "minds", Name = "a thinking sky", Hint = "Minds hold 5 % of the flux", NeedsMinds = true },
             new AimDef { Id = "over", Name = "more than it held", Hint = "Meaning above 100 %", NeedsMinds = true },
@@ -138,6 +141,7 @@ namespace Entropile.PresentationLogic
                 case "minds": return v.MindShare >= MindShareAim;
                 case "over": return v.Meaning > 1.0;
                 case "cool_knot": return v.KnotTiedCool;
+                case "drift": return v.Glowing;
                 default: return false;
             }
         }
@@ -149,6 +153,8 @@ namespace Entropile.PresentationLogic
             double min = double.PositiveInfinity;
             foreach (var t in live) min = Math.Min(min, sim.FormsOf(t));
             var tiers = sim.Tiers;
+            bool glowing = false;
+            foreach (var t in live) if (sim.GlowLeft(t) > 0) glowing = true;
             int longest = 0;
             foreach (var th in sim.Threads)
                 if (!th.Vent && InOrder(th.Tiers, tiers)) longest = Math.Max(longest, th.Tiers.Length);
@@ -165,6 +171,7 @@ namespace Entropile.PresentationLogic
                 MinFormsLive = live.Count == 0 ? 0 : min,
                 LiveTiers = live.Count,
                 Fever = sim.Heat >= sim.FeverLine,
+                Glowing = glowing,
             };
         }
 

@@ -10,6 +10,10 @@
       "policy": "tapper"
     },
     {
+      "name": "drifter",
+      "policy": "drifter"
+    },
+    {
       "name": "checkin",
       "policy": "checkin"
     },

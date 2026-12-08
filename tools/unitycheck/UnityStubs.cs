@@ -50,7 +50,7 @@ namespace UnityEngine.UIElements {
  public class VisualElementStyleSheetSet{ public void Add(StyleSheet s){} }
  public delegate void EventCallback<in T>(T evt);
  public interface IEventHandler{}
- public class EventBase{} 
+ public class EventBase{ public void StopPropagation(){} } 
  public class PointerEventBase<T>:EventBase{ public Vector3 localPosition=>default; public int pointerId=>0; }
  public sealed class PointerDownEvent:PointerEventBase<PointerDownEvent>{} public sealed class PointerMoveEvent:PointerEventBase<PointerMoveEvent>{} public sealed class PointerUpEvent:PointerEventBase<PointerUpEvent>{}
  public static class PointerCaptureHelper{ public static void CapturePointer(this IEventHandler h,int id){} public static void ReleasePointer(this IEventHandler h,int id){} }

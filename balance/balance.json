@@ -120,6 +120,11 @@
     "hawking": 0.25,
     "stir_light": 3.0,
     "stir_cooldown": 20.0,
+    "drift_every": 90.0,
+    "drift_life": 40.0,
+    "drift_bonus": 0.06,
+    "drift_hold": 90.0,
+    "_provisional_drift": "PROVISIONAL (docs/UX_Gameplay_Improvements.md step 2, not in concept v0.8): from the first Thread on, while the player is present, a drifting light crosses the Sky every drift_every universe seconds and fades after drift_life. Swiping it into a node makes that tier glow: +drift_bonus capture, above the cap like a Knot but without heat, for drift_hold universe seconds. Never while away. The 'drifter' policy guides each one into the weakest tier.",
     "_provisional_stir": "PROVISIONAL (Martin 2026-12-08, not in concept v0.8; bends 'no tapping for progress'): tapping a node of a live tier stirs it: +stir_light x light_w[tier] x (1 + light_per_form x Forms in tiers) Light at once, then that tier rests stir_cooldown universe seconds. The 'tapper' policy models a player who stirs every tier whenever it is ready."
   },
   "policies": {
@@ -127,6 +132,12 @@
       "schedule": "always",
       "act_every": 30,
       "weave": "smart"
+    },
+    "drifter": {
+      "schedule": "always",
+      "act_every": 30,
+      "weave": "smart",
+      "drift": true
     },
     "tapper": {
       "schedule": "always",
