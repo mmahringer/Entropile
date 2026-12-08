@@ -52,6 +52,17 @@ namespace Entropile.Core.Universe
         // PROVISIONAL drifting light (docs/UX_Gameplay_Improvements.md, step 2)
         double _driftUntil = double.NaN, _driftNext;
         readonly double[] _glow = NewGlowClock();
+        // PROVISIONAL era crossroads (docs/UX_Gameplay_Improvements.md, step 3): the chosen laws, folded in
+        readonly double[] _lawK = Ones(), _lawBonus = new double[Forms.Count];
+        double _lawThread = 1.0, _lawLight = 1.0, _lawAging = 1.0, _lawDusk = 1.0, _lawHeat;
+        readonly List<int[]> _lawChoice = new List<int[]>();         // [crossroads, option] in the order chosen
+
+        static double[] Ones()
+        {
+            var a = new double[Forms.Count];
+            for (int i = 0; i < a.Length; i++) a[i] = 1.0;
+            return a;
+        }
 
         static double[] NewGlowClock()
         {
@@ -216,17 +227,17 @@ namespace Entropile.Core.Universe
                 if (tier == Form.S && e <= _uRedDwarfs) f += fx[(int)Form.RD];   // Red Dwarfs ignore difficulty
                 if (_p.Beats && tier == Form.P && e <= _uSupernovae) f += fx[(int)Form.SN];   // PROVISIONAL (Q3)
                 double cap = cap0 - (tier.IsLifeOrAbove() ? _p.ScarCap * _scars : 0.0);
-                double bse = cap * (1 - Math.Exp(-_kt[(int)tier] * _kMult * f));
+                double bse = cap * (1 - Math.Exp(-_kt[(int)tier] * _kMult * _lawK[(int)tier] * f));
                 var tg = new PyMath.Sum();
                 foreach (var th in thr) if (th.Links(tier)) tg.Add(ThreadGain(th));
                 bse += tg.Value;
                 double glowB = _t < _glow[(int)tier] ? _p.DriftBonus : 0.0;      // PROVISIONAL: a guided light
-                outp[(int)tier] = Math.Min(0.995, Math.Min(cap, bse) + knotB + glowB);   // Knots break the ceiling
+                outp[(int)tier] = Math.Min(0.995, Math.Min(cap, bse) + knotB + glowB + _lawBonus[(int)tier]);   // Knots break the ceiling
             }
             return outp;
         }
 
-        double ThreadGain(WovenThread th) => th.Strength * _p.ThreadBonus * th.Res;
+        double ThreadGain(WovenThread th) => th.Strength * _p.ThreadBonus * th.Res * _lawThread;
 
         /// <summary>Share of the Order flux reaching each tier (the cascade).</summary>
         double[] Shares(double[] eta, double e)
@@ -417,6 +428,55 @@ namespace Entropile.Core.Universe
             _driftUntil = double.NaN;
             _driftNext = _t + _p.DriftEvery;
             return true;
+        }
+
+        // ---- era crossroads (PROVISIONAL, docs/UX_Gameplay_Improvements.md step 3) ------------------
+        /// <summary>The crossroads open now (index into Params.Crossroads), or -1. Open for crossroads_window Epochs from its Epoch.</summary>
+        public int OpenCrossroads()
+        {
+            for (int i = 0; i < _p.Crossroads.Count; i++)
+            {
+                var cr = _p.Crossroads[i];
+                if (!Decided(i) && cr.At - _p.CrossroadsWindow < _e && _e <= cr.At) return i;
+            }
+            return -1;
+        }
+
+        /// <summary>Epochs left to choose at crossroads <paramref name="i"/> (0 when closed).</summary>
+        public double CrossroadsLeft(int i) => i < 0 ? 0 : Math.Max(0, _e - (_p.Crossroads[i].At - _p.CrossroadsWindow));
+
+        public bool Decided(int i)
+        {
+            foreach (var c in _lawChoice) if (c[0] == i) return true;
+            return false;
+        }
+
+        /// <summary>The option chosen at crossroads i, or -1.</summary>
+        public int ChosenAt(int i)
+        {
+            foreach (var c in _lawChoice) if (c[0] == i) return c[1];
+            return -1;
+        }
+
+        /// <summary>Takes one side of the open crossroads: its law holds for the rest of the universe.</summary>
+        public bool ChooseLaw(int i, int option)
+        {
+            if (i < 0 || i != OpenCrossroads() || option < 0 || option >= _p.Crossroads[i].Options.Count) return false;
+            ApplyLaw(i, option);
+            return true;
+        }
+
+        void ApplyLaw(int i, int option)
+        {
+            _lawChoice.Add(new[] { i, option });
+            var fx = _p.Crossroads[i].Options[option];
+            foreach (var kv in fx.K) _lawK[(int)kv.Key] *= kv.Value;
+            foreach (var kv in fx.Bonus) _lawBonus[(int)kv.Key] += kv.Value;
+            _lawThread *= fx.Thread;
+            _lawLight *= fx.Light;
+            _lawAging *= fx.Aging;
+            _lawDusk *= fx.Dusk;
+            _lawHeat += fx.Heat;
         }
 
         /// <summary>Universe seconds the tier still glows from a guided light (0 = not glowing).</summary>
@@ -633,6 +693,7 @@ namespace Entropile.Core.Universe
             var thHeat = new PyMath.Sum();
             foreach (var th in _threads) thHeat.Add(th.Strength * (th.Leak + (th.Accel ? _p.AccelHeat : 0.0)));
             x += thHeat.Value;
+            x += _lawHeat;                                 // PROVISIONAL era crossroads
             if (_p.Beats)
             {
                 var vs = new PyMath.Sum();
@@ -642,7 +703,7 @@ namespace Entropile.Core.Universe
             if (e < _uRedDwarfs)
             {
                 double ramp = Math.Min(1.0, (_uRedDwarfs - e) / _p.DuskRamp);
-                x += _p.DuskHeat * ramp * Math.Exp(-_p.RdCool * _f[(int)Form.RD]);
+                x += _p.DuskHeat * ramp * Math.Exp(-_p.RdCool * _f[(int)Form.RD]) * _lawDusk;
             }
             x *= Math.Exp(-_p.RadiatorK * _f[(int)Form.R]);
             if (_p.Beats) x *= Math.Exp(-_p.BhK * _f[(int)Form.BH]);
@@ -671,12 +732,12 @@ namespace Entropile.Core.Universe
             var lw = new PyMath.Sum();
             var fs = new PyMath.Sum();
             foreach (var tr in _tiers) { lw.Add(_p.LightW[(int)tr] * s[(int)tr]); fs.Add(_f[(int)tr]); }
-            double gain = (_p.LightBase + lw.Value) * (1 + _p.LightPerForm * fs.Value) * step;
+            double gain = (_p.LightBase + lw.Value) * (1 + _p.LightPerForm * fs.Value) * step * _lawLight;
             if (_setup.Ember)          // heat feeds Light, best near Haze, poor at the away clamp
                 gain *= 1 + _p.EmberGain * Math.Exp(-Math.Pow((_h - _p.EmberPeak) / _p.EmberWidth, 2));
             if (_p.Beats) gain += _p.Hawking * _f[(int)Form.BH] * step;   // PROVISIONAL (Q3): Hawking flux
             _light += gain;
-            double aging = _p.Aging * (_h >= _fever ? _p.FeverAgingMult : 1.0);
+            double aging = _p.Aging * (_h >= _fever ? _p.FeverAgingMult : 1.0) * _lawAging;
             for (int i = 0; i < Forms.Count; i++)
                 _f[i] *= Math.Exp(-aging * (_p.Beats && i == (int)Form.SN ? _p.SnAgingMult : 1.0) * dEpoch);
             double fray = Math.Exp(-PyMath.Ln2 * step / _p.ThreadHalfLife);
@@ -779,6 +840,9 @@ namespace Entropile.Core.Universe
             var gl = new JsonObject();
             for (int i = 0; i < Forms.Count; i++) if (_glow[i] > _t) gl[Forms.Keys[i]] = _glow[i];
             o["glow"] = gl;
+            var laws = new List<object>();
+            foreach (var c in _lawChoice) laws.Add(new List<object> { (double)c[0], (double)c[1] });
+            o["laws"] = laws;
             return o;
         }
 
@@ -823,6 +887,12 @@ namespace Entropile.Core.Universe
                 var gl = snap.Obj("glow");
                 foreach (var k in gl.Keys) sim._glow[(int)Forms.Parse(k)] = gl.Num(k);
             }
+            if (snap.Has("laws"))
+                foreach (var x in snap.Arr("laws"))
+                {
+                    var pair = (List<object>)x;
+                    sim.ApplyLaw(Convert.ToInt32(pair[0]), Convert.ToInt32(pair[1]));    // replayed in order: same products
+                }
             return sim;
         }
 

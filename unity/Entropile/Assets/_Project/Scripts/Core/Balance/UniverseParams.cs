@@ -44,6 +44,9 @@ namespace Entropile.Core.Balance
         public double StirLight, StirCooldown;
         /// <summary>PROVISIONAL drifting light (docs/UX_Gameplay_Improvements.md step 2): guide it into a node, the tier glows.</summary>
         public double DriftEvery, DriftLife, DriftBonus, DriftHold;
+        /// <summary>PROVISIONAL era crossroads (docs/UX_Gameplay_Improvements.md step 3).</summary>
+        public double CrossroadsWindow;
+        public List<CrossroadsDef> Crossroads = new List<CrossroadsDef>();
 
         /// <summary>Unlock Epoch of a named beat (tiers, threads, selforg, reddwarfs, ...).</summary>
         public double UnlockAt(string name)
@@ -97,7 +100,10 @@ namespace Entropile.Core.Balance
                 StirLight = u.Num("stir_light", 0.0), StirCooldown = u.Num("stir_cooldown", 20.0),
                 DriftEvery = u.Num("drift_every", 90.0), DriftLife = u.Num("drift_life", 40.0),
                 DriftBonus = u.Num("drift_bonus", 0.0), DriftHold = u.Num("drift_hold", 0.0),
+                CrossroadsWindow = u.Num("crossroads_window", 4.0),
             };
+            if (u.Has("crossroads"))
+                foreach (var x in u.Arr("crossroads")) p.Crossroads.Add(CrossroadsDef.FromJson((JsonObject)x));
             var unlock = u.Obj("unlock");
             foreach (var k in unlock.Keys) p.Unlock.Add(new KeyValuePair<string, double>(k, unlock.Num(k)));
             FormTable(u.Obj("k"), p.K);
@@ -135,6 +141,48 @@ namespace Entropile.Core.Balance
         static void FormTable(JsonObject o, double[] into)
         {
             foreach (var k in o.Keys) into[(int)Forms.Parse(k)] = o.Num(k);
+        }
+    }
+
+    /// <summary>PROVISIONAL: one era crossroads, two laws to choose from (balance.json "crossroads").</summary>
+    public sealed class CrossroadsDef
+    {
+        public double At;
+        public string Name;
+        public List<LawDef> Options = new List<LawDef>();
+
+        public static CrossroadsDef FromJson(JsonObject o)
+        {
+            var c = new CrossroadsDef { At = o.Num("at"), Name = o.Str("name") };
+            foreach (var x in o.Arr("options")) c.Options.Add(LawDef.FromJson((JsonObject)x));
+            return c;
+        }
+    }
+
+    /// <summary>PROVISIONAL: a law's effect for the rest of the universe (multipliers, capture above the cap, heat).</summary>
+    public sealed class LawDef
+    {
+        public string Id, Name, Line;
+        public List<KeyValuePair<Form, double>> K = new List<KeyValuePair<Form, double>>(), Bonus = new List<KeyValuePair<Form, double>>();
+        public double Thread = 1.0, Light = 1.0, Aging = 1.0, Dusk = 1.0, Heat;
+
+        public static LawDef FromJson(JsonObject o)
+        {
+            var l = new LawDef { Id = o.Str("id"), Name = o.Str("name"), Line = o.Has("line") ? o.Str("line") : "" };
+            var fx = o.Obj("effect");
+            foreach (var key in fx.Keys)
+                switch (key)
+                {
+                    case "k": foreach (var t in fx.Obj("k").Keys) l.K.Add(new KeyValuePair<Form, double>(Forms.Parse(t), fx.Obj("k").Num(t))); break;
+                    case "bonus": foreach (var t in fx.Obj("bonus").Keys) l.Bonus.Add(new KeyValuePair<Form, double>(Forms.Parse(t), fx.Obj("bonus").Num(t))); break;
+                    case "thread": l.Thread = fx.Num(key); break;
+                    case "light": l.Light = fx.Num(key); break;
+                    case "aging": l.Aging = fx.Num(key); break;
+                    case "dusk": l.Dusk = fx.Num(key); break;
+                    case "heat": l.Heat = fx.Num(key); break;
+                    default: throw new FormatException($"law '{l.Id}': unknown effect '{key}'");
+                }
+            return l;
         }
     }
 }

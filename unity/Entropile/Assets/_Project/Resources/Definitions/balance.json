@@ -120,6 +120,19 @@
     "hawking": 0.25,
     "stir_light": 3.0,
     "stir_cooldown": 20.0,
+    "crossroads_window": 4.0,
+    "crossroads": [
+      {"at": 116.0, "name": "the first stars", "options": [
+        {"id": "blaze", "name": "blaze", "line": "half again the light, and a warmer sky", "effect": {"light": 1.5, "heat": 0.05}},
+        {"id": "patience", "name": "patience", "line": "every Form fades slower", "effect": {"aging": 0.6}}]},
+      {"at": 104.0, "name": "the first life", "options": [
+        {"id": "fertile", "name": "fertile worlds", "line": "life past its limit, and a warmer sky", "effect": {"bonus": {"L": 0.04}, "heat": 0.06}},
+        {"id": "weave", "name": "the weave", "line": "threads pull harder, every link a little more", "effect": {"thread": 1.5, "bonus": {"S": 0.01, "P": 0.01, "L": 0.01}}}]},
+      {"at": 40.0, "name": "the dusk", "options": [
+        {"id": "burn", "name": "burn bright", "line": "more light and life, a much hotter dusk", "effect": {"light": 1.5, "bonus": {"L": 0.03}, "dusk": 1.4}},
+        {"id": "gentle", "name": "go gentle", "line": "half the dusk heat, less light", "effect": {"dusk": 0.5, "light": 0.8}}]}
+    ],
+    "_provisional_crossroads": "PROVISIONAL (docs/UX_Gameplay_Improvements.md step 3, not in concept v0.8): at each listed Epoch the player may pick one of two laws for the rest of the universe within crossroads_window Epochs; unpicked, no law. Effects multiply capture k per tier, thread bonus, Light, aging and Dusk heat, add capture above the cap per tier (bonus), or add heat. Policies law_a / law_b always take the first / second side.",
     "drift_every": 90.0,
     "drift_life": 40.0,
     "drift_bonus": 0.06,
@@ -132,6 +145,18 @@
       "schedule": "always",
       "act_every": 30,
       "weave": "smart"
+    },
+    "law_a": {
+      "schedule": "always",
+      "act_every": 30,
+      "weave": "smart",
+      "law": 0
+    },
+    "law_b": {
+      "schedule": "always",
+      "act_every": 30,
+      "weave": "smart",
+      "law": 1
     },
     "drifter": {
       "schedule": "always",

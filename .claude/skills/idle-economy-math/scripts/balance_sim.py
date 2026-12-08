@@ -163,6 +163,26 @@ def simulate(policy="active", setup=None, params=None, presence_fn=None, t0=0.0,
     last_stir = {}                                # PROVISIONAL tap boost: universe second each tier was stirred
     drift_until, drift_next = None, 0.0           # PROVISIONAL drifting light: open until, next one from
     glow = {}                                     # PROVISIONAL: tier -> universe second its guided glow ends
+    # PROVISIONAL era crossroads: the laws chosen so far multiply these (1 / 0 = no law)
+    law = {"k": {x_: 1.0 for x_ in ORDER}, "bonus": {x_: 0.0 for x_ in ORDER}, "thread": 1.0, "light": 1.0, "aging": 1.0, "dusk": 1.0, "heat": 0.0}
+    law_choice = {}                               # crossroads index -> option index chosen
+
+    def open_crossroads(e_):
+        for i_, cr in enumerate(p["crossroads"]):
+            if i_ not in law_choice and cr["at"] - p["crossroads_window"] < e_ <= cr["at"]:
+                return i_
+        return None
+
+    def choose_law(i_, o_):
+        law_choice[i_] = o_
+        fx = p["crossroads"][i_]["options"][o_]["effect"]
+        for tr_, v_ in fx.get("k", {}).items():
+            law["k"][tr_] *= v_
+        for tr_, v_ in fx.get("bonus", {}).items():
+            law["bonus"][tr_] += v_
+        for key_ in ("thread", "light", "aging", "dusk"):
+            law[key_] *= fx.get(key_, 1.0)
+        law["heat"] += fx.get("heat", 0.0)
     if trace is not None:
         trace["rows"], trace["events"] = [], []
     last_epoch, in_fever = math.floor(120.0), False
@@ -189,7 +209,7 @@ def simulate(policy="active", setup=None, params=None, presence_fn=None, t0=0.0,
         return e <= p["unlock"][name]
 
     def thread_gain(th):
-        return th["strength"] * p["thread_bonus"] * th.get("res", 1.0)
+        return th["strength"] * p["thread_bonus"] * th.get("res", 1.0) * law["thread"]
 
     def etas(e, Fx, thr, kn):
         D = 1 + (120 - e) * p["slope"]
@@ -204,10 +224,10 @@ def simulate(policy="active", setup=None, params=None, presence_fn=None, t0=0.0,
             if beats and tier == "P" and e <= p["unlock"]["supernovae"]:
                 f += Fx["SN"]                     # provisional: Supernovae seed Systems, ignoring difficulty
             cap = cap0 - (p["scar_cap"] * scars if tier in ("L", "M", "A") else 0.0)
-            base = cap * (1 - math.exp(-kt[tier] * kmult * f))
+            base = cap * (1 - math.exp(-kt[tier] * kmult * law["k"][tier] * f))
             base += sum(thread_gain(th) for th in thr if tier in th["tiers"])
             glow_b = p["drift_bonus"] if t < glow.get(tier, -1.0) else 0.0   # PROVISIONAL: a guided light
-            out[tier] = min(0.995, min(cap, base) + knot_b + glow_b)          # Knots break the ceiling
+            out[tier] = min(0.995, min(cap, base) + knot_b + glow_b + law["bonus"][tier])          # Knots break the ceiling
         return out
 
     def shares(eta, e):
@@ -318,6 +338,10 @@ def simulate(policy="active", setup=None, params=None, presence_fn=None, t0=0.0,
                     last_stir[tr] = t
                     light += p["stir_light"] * p["light_w"][tr] \
                         * (1 + p["light_per_form"] * sum(F[x_] for x_ in tiers))
+        if acting and "law" in extra:
+            i_cr = open_crossroads(e)              # PROVISIONAL: always takes the same side of a crossroads
+            if i_cr is not None:
+                choose_law(i_cr, extra["law"])
         if acting and extra.get("drift") and drift_until is not None:
             target = None                             # PROVISIONAL: guide it into the weakest live tier
             for tr in live_tiers(e):
@@ -435,11 +459,12 @@ def simulate(policy="active", setup=None, params=None, presence_fn=None, t0=0.0,
         x = waste / total + p["knot_heat"] * sum(knots)
         x += sum(th["strength"] * (th.get("leak", 0.0) + (p["accel_heat"] if th["accel"] else 0.0))
                  for th in threads)
+        x += law["heat"]
         if beats:
             x = max(0.0, x - p["vent_cool"] * sum(th["strength"] for th in threads if th.get("vent")))
         if e < p["unlock"]["reddwarfs"]:
             ramp = min(1.0, (p["unlock"]["reddwarfs"] - e) / p["dusk_ramp"])
-            x += p["dusk_heat"] * ramp * math.exp(-p["rd_cool"] * F["RD"])
+            x += p["dusk_heat"] * ramp * math.exp(-p["rd_cool"] * F["RD"]) * law["dusk"]
         x *= math.exp(-p["radiator_k"] * F["R"])
         if beats:
             x *= math.exp(-p["bh_k"] * F["BH"])
@@ -463,13 +488,13 @@ def simulate(policy="active", setup=None, params=None, presence_fn=None, t0=0.0,
         if arrow and p["arrow_window"][0] <= e <= p["arrow_window"][1]:
             meaning_acc += echo * (1.0 if active_now else 0.5 * attune)   # the rewound Epochs
         gain = (p["light_base"] + sum(p["light_w"][x_] * s.get(x_, 0.0) for x_ in tiers)) \
-            * (1 + p["light_per_form"] * sum(F[x_] for x_ in tiers)) * step
+            * (1 + p["light_per_form"] * sum(F[x_] for x_ in tiers)) * step * law["light"]
         if ember:                      # heat feeds Light, best near Haze, poor at the away clamp
             gain *= 1 + p["ember_gain"] * math.exp(-((h - p["ember_peak"]) / p["ember_width"]) ** 2)
         if beats:
             gain += p["hawking"] * F["BH"] * step  # provisional: Hawking flux returns as Light
         light += gain
-        aging = p["aging"] * (p["fever_aging_mult"] if h >= lines["fever"] else 1.0)
+        aging = p["aging"] * (p["fever_aging_mult"] if h >= lines["fever"] else 1.0) * law["aging"]
         for tr in F:
             F[tr] *= math.exp(-aging * (p["sn_aging_mult"] if beats and tr == "SN" else 1.0) * d_epoch)
         fray = math.exp(-math.log(2) * step / p["thread_half_life"])
@@ -579,6 +604,11 @@ def checks(sweep=True):
     check("Drifting light (PROVISIONAL) rewards guiding it: +2..+8 % Meaning, weaving stays bigger",
           0.02 <= dr <= 0.08 and dr < gain,
           f"drifter {m['drifter']*100:.1f} vs active {m['active']*100:.1f} % (+{dr*100:.1f} %)")
+    la, lb = m["law_a"] / m["active"] - 1, m["law_b"] / m["active"] - 1
+    check("Era crossroads (PROVISIONAL): both sides matter, neither dominates (each within -4..+8 % Meaning, gap < 6 pts)",
+          -0.04 <= la <= 0.08 and -0.04 <= lb <= 0.08 and abs(la - lb) < 0.06,
+          f"law_a {la*100:+.1f} %, law_b {lb*100:+.1f} % vs active {m['active']*100:.1f} %; "
+          f"C/h {res['law_a']['constants_per_h']:.0f} / {res['law_b']['constants_per_h']:.0f} vs {res['active']['constants_per_h']:.0f}")
     tap = m["tapper"] / m["active"] - 1
     check("Tap boost (PROVISIONAL) is feel, not power: < +5 % Meaning, weaving stays bigger",
           0 <= tap < 0.05 and tap < gain,
