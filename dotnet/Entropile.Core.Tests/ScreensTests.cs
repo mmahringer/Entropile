@@ -355,6 +355,24 @@ namespace Entropile.Core.Tests
         }
 
         [Fact]
+        public void Frame_by_frame_play_runs_in_real_time()
+        {
+            // 30 fps for 60 s: the universe must age ~60 s, not one whole Step per frame (was 30x)
+            var rules = Rules();
+            var s = GameSession.NewGame(Repo.Balance, rules, () => new Entropile.Core.Bots.BotPlayer(Repo.Balance.Policies["active"]));
+            double clock0 = s.Clock;
+            for (int f = 0; f < 30 * 60; f++) s.Play(1.0 / 30);
+            Assert.InRange(s.Current.T, 59, 61);
+            Assert.InRange(s.Clock - clock0, 59.9, 60.1);
+
+            var fin = FinaleSession();
+            Assert.True(fin.BeginLettingGo());
+            double t0 = fin.Current.T;
+            for (int f = 0; f < 30 * 60; f++) fin.Play(1.0 / 30);
+            Assert.InRange(fin.Current.T - t0, 59, 61);
+        }
+
+        [Fact]
         public void The_Letting_Go_is_offered_only_at_full_Clarity_between_universes()
         {
             var s = FinaleSession();

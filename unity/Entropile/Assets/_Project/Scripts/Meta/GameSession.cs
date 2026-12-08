@@ -39,6 +39,7 @@ namespace Entropile.Meta
         public double ConstantsMult { get; private set; } = 1.0;
         /// <summary>Game clock: seconds since 00:00 of the install day.</summary>
         public double Clock { get; private set; }
+        double _finaleCarry;
         public double DtAway = 5.0;           // away step (real seconds), as in the journey simulation
         /// <summary>Off only in tests: every away universe is simulated instead of looked up.</summary>
         public bool UseAshfall = true;
@@ -213,8 +214,14 @@ namespace Entropile.Meta
             if (InFinale)
             {
                 // the final universe keeps its own time: it waited in the Last Light while the player was away
-                double simTarget = Current.StartTime + Current.T + seconds;
-                while (!Current.Ended && Current.StartTime + Current.T < simTarget) Current.Step();
+                // carry the unspent part of a step to the next frame (a Step is a whole second, a frame is not)
+                _finaleCarry += seconds;
+                while (!Current.Ended && _finaleCarry > 0)
+                {
+                    double t0 = Current.T;
+                    Current.Step();
+                    _finaleCarry -= Current.T - t0;
+                }
                 Clock = target;
                 if (Current.Ended) EndFinale();
                 return;
@@ -227,7 +234,9 @@ namespace Entropile.Meta
                 Current = null;                 // the Big Bang screen: inscribe, then BigBang(true)
                 return;
             }
-            Clock = Current.StartTime + Current.T;
+            // Real time, not the end of the last Step: a Step is a whole second and a frame is ~1/30 s.
+            // Snapping the clock to the Step made every frame start a new Step (30x speed at 30 fps).
+            Clock = target;
         }
 
         /// <summary>The player was away for <paramref name="seconds"/>: finish, chain, summarize.</summary>
