@@ -28,6 +28,8 @@ namespace Entropile.Presentation.Ui
         public string OfferLabel = "The Long Dark";
 
         readonly Label _title = new Label("heat death"), _epitaph = new Label(), _meaning = new Label(), _budget = new Label();
+        /// <summary>Records (docs/UX_Gameplay_Improvements.md, step 1): a new best or the change, and the aims met.</summary>
+        readonly Label _record = new Label(), _aims = new Label();
         readonly VisualElement _list = new VisualElement();
         readonly Button _offer = new Button(), _bang = new Button(), _light = new Button();
         GameSession _session;
@@ -40,6 +42,10 @@ namespace Entropile.Presentation.Ui
             _epitaph.AddToClassList("epitaph");
             _meaning.AddToClassList("sub");
             _budget.AddToClassList("sub");
+            _record.AddToClassList("sub");
+            _record.AddToClassList("record");
+            _aims.AddToClassList("sub");
+            _aims.AddToClassList("record-aims");
             var lab = new Label("INVARIANTS");
             lab.AddToClassList("lab");
             _list.AddToClassList("list");
@@ -63,7 +69,7 @@ namespace Entropile.Presentation.Ui
             _light.AddToClassList("btn--gold");
             _light.text = "a point of light";
             _light.clicked += () => { if (_lightIsAfterlight) Afterlight?.Invoke(); else LetGo?.Invoke(); };
-            foreach (var e in new VisualElement[] { _title, _epitaph, _meaning, _budget, lab, scroll, _offer, _light, _bang }) Root.Add(e);
+            foreach (var e in new VisualElement[] { _title, _epitaph, _meaning, _record, _aims, _budget, lab, scroll, _offer, _light, _bang }) Root.Add(e);
         }
 
         public bool Shown => Root.ClassListContains("screen--shown");
@@ -84,6 +90,16 @@ namespace Entropile.Presentation.Ui
         }
 
         public void Hide() => Root.RemoveFromClassList("screen--shown");
+
+        /// <summary>Under the Meaning line: how this universe compares, and the aims it met. Empty hides a line.</summary>
+        public void ShowRecords(string record, string aims, bool newBest)
+        {
+            _record.text = record ?? "";
+            _record.style.display = string.IsNullOrEmpty(record) ? DisplayStyle.None : DisplayStyle.Flex;
+            _record.EnableInClassList("record--best", newBest);
+            _aims.text = aims ?? "";
+            _aims.style.display = string.IsNullOrEmpty(aims) ? DisplayStyle.None : DisplayStyle.Flex;
+        }
 
         void Rebuild()
         {
