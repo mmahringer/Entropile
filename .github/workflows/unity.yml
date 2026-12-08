@@ -184,6 +184,14 @@ jobs:
           SITE=$(dirname "$(find webgl -name index.html | head -1)")
           echo "site: $SITE"
           echo "SITE=$SITE" >> "$GITHUB_ENV"
+      # Throwaway web prototypes (docs/Fun_Redesign.md section 8) ride along at /proto/.
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+          sparse-checkout: prototype
+      - name: Add prototypes
+        run: |
+          if [ -d repo/prototype/outgrow ]; then mkdir -p "$SITE/proto" && cp -r repo/prototype/outgrow/. "$SITE/proto/"; fi
       - uses: actions/configure-pages@v5
       # One artifact name per attempt: "Re-run failed jobs" keeps the earlier attempt's artifacts, and
       # deploy-pages refuses a run with two artifacts of the same name.
