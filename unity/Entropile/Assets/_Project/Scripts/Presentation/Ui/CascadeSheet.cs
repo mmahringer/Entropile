@@ -72,6 +72,29 @@ namespace Entropile.Presentation.Ui
         /// <summary>The dock sits under the sheet and stays when it is collapsed (mockup 06).</summary>
         public void AddFooter(VisualElement footer) => Root.Add(footer);
 
+        /// <summary>The goal card sits on top of the sheet and stays when it is collapsed.</summary>
+        public void AddHeader(VisualElement header) => Root.Insert(0, header);
+
+        /// <summary>
+        /// Progressive disclosure: until the Path reveals them, the Cascade shows only name, bar and buy button
+        /// (no projection line, no %, no gains, no weakest link).
+        /// </summary>
+        public void SetDetails(bool details) => Root.EnableInClassList("sheet--simple", !details);
+
+        Form? _goalTier;
+
+        /// <summary>The goal points at a buy: that row and its button glow. Null clears.</summary>
+        public void Highlight(Form? tier)
+        {
+            _goalTier = tier;
+            foreach (var kv in _rows)
+            {
+                bool on = tier.HasValue && kv.Key == tier.Value;
+                kv.Value.El.EnableInClassList("tier-row--goal", on);
+                kv.Value.BuyBtn.EnableInClassList("buy--goal", on);
+            }
+        }
+
         public void Expand() { if (_collapsed) Toggle(); }
 
         public bool Collapsed => _collapsed;
@@ -125,6 +148,7 @@ namespace Entropile.Presentation.Ui
             r.El.Add(buyCol);
             _list.Add(r.El);
             _rows[f] = r;
+            Highlight(_goalTier);
             return r;
         }
 

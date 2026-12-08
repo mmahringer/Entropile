@@ -24,6 +24,8 @@ namespace Entropile.Presentation.Ui
         int _livesGroup = -1;
         double _livesPopUntil;
         VisualElement _meaningStat;
+        readonly VisualElement _livesRow = new VisualElement(), _heatBar = new VisualElement();
+        bool _showTension = true, _showHeat = true, _showMeaning = true, _showLives = true;
         double _lightTarget, _lightShown, _meaningTarget, _meaningShown, _lastAnimate, _lightPopUntil, _meaningPopUntil;
         bool _rolled;
 
@@ -49,7 +51,7 @@ namespace Entropile.Presentation.Ui
             _era.AddToClassList("era");
             Root.Add(_exp);
             Root.Add(_era);
-            var lives = new VisualElement();
+            var lives = _livesRow;
             lives.AddToClassList("lives");
             lives.pickingMode = PickingMode.Ignore;
             _lives.AddToClassList("lives-value");
@@ -68,7 +70,7 @@ namespace Entropile.Presentation.Ui
             Root.Add(stats);
             _tension.AddToClassList("tension");
             Root.Add(_tension);
-            var bar = new VisualElement();
+            var bar = _heatBar;
             bar.AddToClassList("heat-bar");
             _heatFill.AddToClassList("heat-fill");
             bar.Add(_heatFill);
@@ -80,6 +82,25 @@ namespace Entropile.Presentation.Ui
             IgnoreTouches(Root);
             _witness.pickingMode = _soft.pickingMode = PickingMode.Ignore;     // these two sit on another layer
             _meaningStat.pickingMode = PickingMode.Position;
+        }
+
+        /// <summary>
+        /// Progressive disclosure (the Path): a newcomer sees the falling number, the era and Light; Tension, the heat
+        /// line and Meaning with the lives counter appear when the Path introduces them. A part that appears pops in.
+        /// </summary>
+        public void Reveal(bool tension, bool heat, bool meaning)
+        {
+            Show(_tension, tension, ref _showTension);
+            Show(_heatBar, heat, ref _showHeat);
+            Show(_meaningStat, meaning, ref _showMeaning);
+            Show(_livesRow, meaning, ref _showLives);
+        }
+
+        static void Show(VisualElement e, bool on, ref bool shown)
+        {
+            if (on == shown) return;
+            shown = on;
+            e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         static void IgnoreTouches(VisualElement e)

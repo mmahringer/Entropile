@@ -66,7 +66,7 @@ namespace UnityEngine.UIElements {
  public class VisualElement:Focusable{
    public IStyle style=>null; public PickingMode pickingMode{get;set;} public int childCount=>0; public VisualElement this[int i]=>null;
    public IVisualElementScheduler schedule=>null; public Rect contentRect=>default; public Action<MeshGenerationContext> generateVisualContent{get;set;} public VisualElementStyleSheetSet styleSheets=>null;
-   public void Add(VisualElement c){} public void Remove(VisualElement c){} public void RemoveAt(int i){} public void Clear(){} public void AddToClassList(string c){} public void RemoveFromClassList(string c){}
+   public void Add(VisualElement c){} public void Insert(int i, VisualElement c){} public void Remove(VisualElement c){} public void RemoveAt(int i){} public void Clear(){} public void AddToClassList(string c){} public void RemoveFromClassList(string c){}
    public bool ClassListContains(string c)=>false; public void EnableInClassList(string c,bool e){} public void SetEnabled(bool e){} public void MarkDirtyRepaint(){}
    public void RegisterCallback<T>(EventCallback<T> cb) where T:EventBase{} public Rect worldBound=>default; }
  public static class VisualElementExtensions{ public static Vector2 WorldToLocal(this VisualElement e,Vector2 p)=>p; }

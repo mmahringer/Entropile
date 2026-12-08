@@ -77,8 +77,9 @@ namespace Entropile.Presentation
         List<string> _lastLight;
         int _lastLightSaid = 99;
         GameSettings _settings = new GameSettings();
-        Onboarding _guide = new Onboarding();
-        GuideView _guideView;
+        // the Path: one goal, always; teaches universe 1 and reveals the screen bit by bit (docs/UX_Gameplay_Improvements.md §8)
+        GuidePath _path = new GuidePath();
+        bool _pathStirred, _pathGuided;
         FirstMoments _firsts = new FirstMoments();
         readonly Impact _impact = new Impact();
         CreationSheet _creation;
@@ -247,10 +248,9 @@ namespace Entropile.Presentation
             _storeSheet = new StoreSheet(_catalog, _entitlements, () => _store);
             _creation = new CreationSheet(() => _session, () => _impact.Log);
             _braid = new BraidReveal();
-            _guideView = new GuideView();
             _moments = new MomentView();
             _goals = new GoalsView { Touched = () => _presence.Input(Now) };
-            _hud.Root.Add(_goals.Root);     // under the heat bar, in the HUD column
+            _sheet.AddHeader(_goals.Root);  // the one goal, on top of the Cascade; it stays when the sheet is collapsed
             _sheet.AddFooter(_dock.Root);
             root.Add(_sky);
             var vignette = El.Box("vignette");   // dark corners and floor over the Sky, under everything else
@@ -262,7 +262,6 @@ namespace Entropile.Presentation
             root.Add(_hud.Root);
             _hud.AttachOverlays(root);
             root.Add(_sheet.Root);
-            root.Add(_guideView.Root);
             _cross = new CrossroadsView { Touched = () => _presence.Input(Now), Chose = ChooseLaw };
             root.Add(_cross.Root);          // PROVISIONAL era crossroads: over the Sky and the sheet, under every place      // the hint card sits over the Sky and the sheet, under every place
             root.Add(_menu.Root);           // places open over the Sky; Heat Death and the return cover them
@@ -287,7 +286,7 @@ namespace Entropile.Presentation
             _sky.Commanded = cmd => { _human?.Enqueue(cmd); _human?.Flush(_session.Current); if (cmd is Command.WeaveChain && !_wovenOnce) { _wovenOnce = true; Say("first_thread"); } if (cmd is Command.WeaveChain) { First("first_thread"); Cue("thread"); Haptic(HapticCues.Kind.Thread); } };
             _sky.Inspected = tier => _sheet.Focus(tier);
             _sky.Tapped = Stir;                 // PROVISIONAL tap boost; the side slot's Sky still only inspects
-            _sky.ShowStir = true;
+            _sky.ShowStir = true;               // until the Path says otherwise (Reveal)
             _sky.LightAnchor = () => _sky.WorldToLocal(_hud.LightBounds.center);
             _sky.MeaningAnchor = () => _sky.WorldToLocal(_hud.MeaningBounds.center);
             _hud.Admire = () => { Touch(); CloseAll(); _creation.Show(); };
@@ -305,9 +304,8 @@ namespace Entropile.Presentation
             _dock.Open = Open;
             _menu.Open = Open;
             _menu.ShowCascade = _sheet.Expand;
-            _menu.ShowGuide = () => { _guide.Restart(); GuideChanged(); };
-            _guideView.Next = () => { Touch(); _guide.Next(); GuideChanged(); };
-            _guideView.Skip = () => { Touch(); _guide.Skip(); GuideChanged(); };
+            _menu.ShowGuide = () => { _path.Restart(); _pathStirred = _pathGuided = false; GuideChanged(); };
+            _goals.Skip = () => { Touch(); _path.Finish(); GuideChanged(); };
             _invariants.Inscribe = name => SavedIf(_session.Inscribe(name));
             _invariants.Queue = name => SavedIf(_session.Queue(name));
             _invariants.OfferTapped = _heatDeath.OfferTapped;
@@ -360,56 +358,78 @@ namespace Entropile.Presentation
             if (m.ThreadsGlow) _sky.GlowThreads(now);
         }
 
-        // ---- the first-run guide (mockups 02-05) ----------------------------------------------------
+        // ---- the Path: the first-run guide and the one goal (docs/UX_Gameplay_Improvements.md §8) ----------
 
         /// <summary>
-        /// The guide for this session: a new game (first launch, or a hard reset) starts it from the first
-        /// card; a loaded save goes on where it was, or not at all once done or skipped.
+        /// The Path for this session: a new game (first launch, or a hard reset) starts it from the first step; a
+        /// loaded save goes on where it was, or shows everything and advises once done (also saves from before it).
         /// </summary>
         void StartGuide(bool newGame)
         {
-            _guide = Onboarding.From(_session.Settings, newGame);
+            _path = GuidePath.From(_session.Settings, newGame);
+            _pathStirred = _pathGuided = false;
             _guideStepAt = Now;
             if (newGame) GuideChanged(save: false);
         }
 
-        /// <summary>Tests and debug tools: the guide's current step.</summary>
-        public OnboardingStep GuideStep => _guide.Step;
+        /// <summary>Tests and debug tools: the Path's current step.</summary>
+        public PathStep GuideStep => _path.Step;
+
+        /// <summary>Tests and debug tools: the goal on the card now.</summary>
+        public Goal CurrentGoal { get; private set; }
 
         void GuideChanged(bool save = true)
         {
-            _guide.WriteTo(_session.Settings);
+            _path.WriteTo(_session.Settings);
             _analytics.Track("onboarding_step", new Dictionary<string, object>
             {
-                ["step"] = _guide.Step.ToString().ToLowerInvariant(),
+                ["step"] = _path.Step.ToString().ToLowerInvariant(),
                 ["seconds"] = Math.Round(Now - _guideStepAt, 1),
             });
             _guideStepAt = Now;
             if (save) Save();
         }
 
-        void TickGuide(UniverseSim sim, bool covered)
+        /// <summary>
+        /// Every HUD refresh: move the Path on, show what it has revealed, and point at the goal ("show me": the buy
+        /// button glows, a finger taps or weaves on the Sky, the drifting light shows its hint).
+        /// </summary>
+        void TickPath(UniverseSim sim, double now, bool inMenu)
         {
-            if (!_guide.Active || sim == null || _session.InFinale)
+            bool main = sim != null && !_session.InFinale;
+            if (main)
             {
-                _guideView.Show(null, true);
-                _sky.Ghost = null;
-                return;
+                var input = GoalInput.From(sim, _pathStirred, _pathGuided);
+                var entered = _path.Update(input);
+                if (entered.Count > 0)
+                {
+                    if (!_catchingUp)
+                    {
+                        _goals.Flash("done · " + CurrentGoal.Text, now);
+                        foreach (var step in entered)
+                            foreach (var f in GuidePath.RevealedBy(step)) _goals.Flash(GuidePath.NewLine(f), now);
+                        Cue("form", 0.5f);
+                    }
+                    GuideChanged();
+                }
+                CurrentGoal = _path.Current(input);
             }
-            var live = sim.LiveTiers();
-            var view = new OnboardingView
-            {
-                Epoch = sim.Epoch,
-                BoughtForm = sim.FormsOf(Form.S) > 0 || sim.FormsOf(Form.P) > 0 || sim.FormsOf(Form.L) > 0,
-                PlanetsLive = live.Contains(Form.P),
-                CanWeave = sim.Unlocked("threads", sim.Epoch) && live.Count >= 2,
-                Woven = sim.Threads.Count > 0,
-                LifeLive = live.Contains(Form.L),
-            };
-            if (_guide.Update(view)) GuideChanged();
-            var card = _guide.Card;
-            _guideView.Show(card, covered || _sideView.Shown);
-            _sky.Ghost = card != null && card.Ghost && live.Count >= 2 ? new[] { live[0], live[1] } : null;
+            Reveal(sim);
+            var g = CurrentGoal;
+            bool point = main && !inMenu;
+            _sheet.Highlight(point && g.Target == GoalTarget.Buy ? g.Tier : (Form?)null);
+            Form[] ghost = null;
+            if (point && g.Target == GoalTarget.Stir) ghost = new[] { g.Tier };
+            else if (point && g.Target == GoalTarget.Weave && g.Teaching) ghost = new[] { g.Tier, g.Tier2 };
+            _sky.Ghost = ghost;
+        }
+
+        /// <summary>Progressive disclosure: the parts of the screen the Path has shown so far.</summary>
+        void Reveal(UniverseSim sim)
+        {
+            _hud.Reveal(_path.Shows(Feature.Tension), _path.Shows(Feature.Heat), _path.Shows(Feature.Meaning));
+            _sheet.SetDetails(_path.Shows(Feature.CascadeDetails));
+            _sky.ShowStir = _path.Shows(Feature.Stir);
         }
 
         // ---- the Letting Go and Afterlight ----------------------------------------------------------
@@ -828,6 +848,7 @@ namespace Entropile.Presentation
                         _sky.AutoBought(ev.Tier);
                         break;
                     case ImpactKind.Stirred:
+                        _pathStirred = true;
                         _sky.Stirred(_tapped, ev.Value);
                         _hud.PopLight(now);
                         Cue("stir", 0.4f);
@@ -917,8 +938,8 @@ namespace Entropile.Presentation
 
             LookAround(raw);
             _sky.Tick(sim, dt, now);
-            _drift.ShowHint = _driftGuided < 3;
-            _drift.Tick(sim, now, !inMenu && here && !_sideView.Shown);
+            _drift.ShowHint = _driftGuided < 3 || CurrentGoal.Target == GoalTarget.Drift;
+            _drift.Tick(sim, now, !inMenu && here && !_sideView.Shown && _path.Shows(Feature.Drift));
             if (!_resetting) ImpactFrame(sim, now);
             _audio.Tick(_sideView.Shown ? _session.Side?.Current : sim, raw, now, inMenu);
             if (sim != null && !inMenu && here) SkyPulses(sim);
@@ -928,9 +949,8 @@ namespace Entropile.Presentation
                 _hudAt = now;
                 _hud.Refresh(sim, now);
                 TickGoals(sim, now, inMenu);
-                _cross.Refresh(sim, !inMenu && here && !_sideView.Shown && !_session.InFinale);
+                _cross.Refresh(sim, !inMenu && here && !_sideView.Shown && !_session.InFinale && _path.Shows(Feature.Crossroads));
                 _sheet.Refresh(sim, _income, _session.ConstantsMult);
-                TickGuide(sim, inMenu);
             }
             _hud.Animate(now);
             _moments.Tick(now);
@@ -953,7 +973,7 @@ namespace Entropile.Presentation
         /// <summary>Every HUD refresh: the Light income, the next beat, the aims of this universe.</summary>
         void TickGoals(UniverseSim sim, double now, bool inMenu)
         {
-            if (sim == null || _session.InFinale) { _goals.Hide(); _goalsSim = null; return; }
+            if (sim == null || _session.InFinale) { _goals.Hide(); _goalsSim = null; TickPath(null, now, inMenu); return; }
             if (!ReferenceEquals(sim, _goalsSim))
             {
                 _goalsSim = sim;
@@ -973,9 +993,11 @@ namespace Entropile.Presentation
             bool knotCool = here && sim.KnotCount > _aimKnots && sim.Heat < sim.HazeLine;
             _aimThreads = sim.Threads.Count;
             _aimKnots = sim.KnotCount;
+            bool aims = _path.Shows(Feature.Aims);
             foreach (var id in _aims.Update(Aims.View(sim, wovenInFlare, knotCool)))
-                if (!_catchingUp) { _goals.AimMet(id, now); Cue("form", 0.5f); }
-            _goals.Refresh(Goals.Next(sim), _aims, now);
+                if (!_catchingUp && aims) { _goals.AimMet(id, now); Cue("form", 0.5f); }
+            TickPath(sim, now, inMenu);
+            _goals.Refresh(CurrentGoal, aims ? _aims : null, now);
             _goals.SetLaws(Laws(sim));
         }
 
@@ -1049,6 +1071,7 @@ namespace Entropile.Presentation
             _human.Flush(sim);
             if (sim.GlowLeft(tier) <= 0) return;
             _driftGuided++;
+            _pathGuided = true;
             _session.Settings[DriftKey] = (double)_driftGuided;
             var p = sim.Params;
             _drift.Took(at, $"{Eras.TierName(tier).ToLowerInvariant()} glow · +{p.DriftBonus * 100:0} % · {p.DriftHold:0} s");
@@ -1152,6 +1175,7 @@ namespace Entropile.Presentation
                 _session.State.OfferOk = true;
                 _analytics.OfferShown(_attendedSeconds / 60, _session.Clock / 86400, 0);
             }
+            if (_path.Teaching) { _path.Finish(); GuideChanged(save: false); }     // universe 2 shows everything
             Say("heat_death");
             First("heat_death");
             Cue("heat_death", 0.7f);
