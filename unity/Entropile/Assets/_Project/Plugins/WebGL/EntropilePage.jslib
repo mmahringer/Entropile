@@ -14,5 +14,21 @@ mergeInto(LibraryManager.library, {
       "#unity-canvas{width:100%!important;height:100%!important;background:#06070c!important;display:block}" +
       "#unity-footer,#unity-warning{display:none!important}";
     document.head.appendChild(s);
+  },
+
+  // A browser never calls OnApplicationQuit, and closing or switching a tab does not always blur the window, so
+  // Unity's focus event alone missed saves (an Invariant inscribed just before a reload was lost). When the page is
+  // hidden or unloaded, ask the game to save at once; SendMessage runs the C# method synchronously.
+  EntropileSaveOnHide: function (objPtr, methodPtr) {
+    if (typeof document === "undefined" || typeof window === "undefined") return;
+    var obj = UTF8ToString(objPtr), method = UTF8ToString(methodPtr);
+    var send = function () {
+      try {
+        if (typeof SendMessage === "function") SendMessage(obj, method);
+        else if (typeof Module !== "undefined" && Module.SendMessage) Module.SendMessage(obj, method);
+      } catch (e) { }
+    };
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") send(); });
+    window.addEventListener("pagehide", send);
   }
 });

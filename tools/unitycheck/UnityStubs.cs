@@ -1,7 +1,7 @@
 // Minimal Unity API stubs (signatures as in Unity 6) for compile-checking outside the editor.
 using System;
 namespace UnityEngine {
- public class Object{ public static T FindAnyObjectByType<T>() where T:Object=>null; public static void DontDestroyOnLoad(Object o){} public static void Destroy(Object o){} }
+ public class Object{ public string name{get;set;} public static T FindAnyObjectByType<T>() where T:Object=>null; public static void DontDestroyOnLoad(Object o){} public static void Destroy(Object o){} }
  public class Component:Object{ public GameObject gameObject=>null; }
  public class Behaviour:Component{} public class MonoBehaviour:Behaviour{}
  public sealed class GameObject:Object{ public GameObject(string n){} public T AddComponent<T>() where T:Component=>null; }
@@ -46,7 +46,8 @@ namespace UnityEngine.UIElements {
  public struct StyleLength{ public static implicit operator StyleLength(float v)=>default; public static implicit operator StyleLength(Length v)=>default; }
  public struct StyleFloat{ public static implicit operator StyleFloat(float v)=>default; }
  public struct StyleColor{ public static implicit operator StyleColor(Color v)=>default; }
- public struct StyleEnum<T> where T:struct,IConvertible{ public static implicit operator StyleEnum<T>(T v)=>default; }
+ public enum StyleKeyword{Undefined,Null,Auto,None,Initial}
+ public struct StyleEnum<T> where T:struct,IConvertible{ public static implicit operator StyleEnum<T>(T v)=>default; public static implicit operator StyleEnum<T>(StyleKeyword k)=>default; }
  public interface IStyle{ StyleFloat opacity{get;set;} StyleLength width{get;set;} StyleLength height{get;set;} StyleTranslate translate{get;set;} StyleEnum<DisplayStyle> display{get;set;} StyleColor backgroundColor{get;set;}
    StyleLength left{get;set;} StyleLength top{get;set;} StyleEnum<Position> position{get;set;} StyleLength paddingTop{get;set;} StyleLength paddingBottom{get;set;} StyleLength paddingLeft{get;set;} StyleLength paddingRight{get;set;} StyleFloat flexGrow{get;set;} StyleColor color{get;set;} }
  public class VisualElementStyleSheetSet{ public void Add(StyleSheet s){} }
