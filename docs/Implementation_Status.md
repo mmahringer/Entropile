@@ -201,6 +201,13 @@ beats on would need that margin back, for example a slightly hotter Dusk.
   to the counter, then the tier rests 20 s; rested tiers carry a small gold glint. Simulated in
   `balance_sim.py` (policy `tapper`, parity case) and checked to stay feel, not power. The side
   slot's Sky still only inspects.
+- **Goals and aims** (`docs/UX_Gameplay_Improvements.md`, step 1): a goal strip under the heat bar
+  with the universe's next beat and the Epochs to go (`PresentationLogic/Goals`); three
+  **PROVISIONAL** aims per universe (`PresentationLogic/Aims`, pride only, nothing paid, saved in
+  the Archive settings); the Cascade sheet shows Meaning and the Constants made so far, marks the
+  weakest link and says what one more Form carries (`+2.1 %`, `full`) or when the Light will cover
+  it (`in 8 s`, `PresentationLogic/LightIncome`, `CascadeAdvice`); the Heat Death screen shows a new
+  best or the change against the last universe and the aims met. Dim text contrast 3:1 → 5.7:1.
 - **Return** (mockup 27): time away, universes that ran their course, Constants, best Meaning.
 - **Lifecycle**: save on pause, quit and every 30 s; catch-up on resume and at launch; Witness
   notifications planned on pause (logged in the editor, Unity Mobile Notifications on device
