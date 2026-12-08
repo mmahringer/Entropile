@@ -1,7 +1,9 @@
 name: unity
 
-# Unity in CI with GameCI (https://game.ci): EditMode + PlayMode tests, then an Android APK, a
-# WebGL build and an iOS build (Xcode project + unsigned app compiled on macOS) as artifacts. Needs three repository secrets (Settings > Secrets and
+# Unity in CI with GameCI (https://game.ci): EditMode + PlayMode tests, then a WebGL build (deployed
+# to GitHub Pages). Android APK and iOS builds (Xcode project + unsigned app compiled on macOS) are
+# paused: they run only from "Run workflow" with "mobile" ticked. To turn them back on for every
+# push, change the `mobile` default below to true. Needs three repository secrets (Settings > Secrets and
 # variables > Actions): UNITY_LICENSE (contents of a Personal license .ulf file), UNITY_EMAIL and
 # UNITY_PASSWORD (the Unity account that owns the license). Without them the jobs skip.
 on:
@@ -11,6 +13,11 @@ on:
   pull_request:
     paths: ["unity/**", "balance/**", "tools/parity/fixtures/**", ".github/workflows/unity.yml"]
   workflow_dispatch:
+    inputs:
+      mobile:
+        description: "Also build Android and iOS (paused by default)"
+        type: boolean
+        default: false
 
 concurrency:
   group: unity-${{ github.ref }}
@@ -83,7 +90,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        targetPlatform: [Android, WebGL, iOS]
+        # WebGL always; Android + iOS only when the `mobile` input is true (pushes/PRs have no
+        # inputs, so they build WebGL only).
+        targetPlatform: ${{ fromJSON(inputs.mobile && '["WebGL","Android","iOS"]' || '["WebGL"]') }}
     steps:
       - name: Free disk space (Unity editor images are several GB; the runner starts nearly full)
         run: |
@@ -123,7 +132,7 @@ jobs:
   # IPA / TestFlight needs an Apple Developer account; see unity/Entropile/README.md.
   ios-xcode:
     needs: build
-    if: ${{ !cancelled() && needs.build.result != 'skipped' }}
+    if: ${{ !cancelled() && needs.build.result != 'skipped' && inputs.mobile }}
     runs-on: macos-latest
     timeout-minutes: 90
     steps:
