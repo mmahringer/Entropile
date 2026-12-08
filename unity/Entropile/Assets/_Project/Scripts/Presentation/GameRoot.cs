@@ -25,6 +25,9 @@ namespace Entropile.Presentation
     {
         [SerializeField, Min(1f)] float timeScale = 1f;     // editor fast-forward for the grey box
         const double AutosaveSeconds = 30;
+        /// <summary>A frame longer than this means the game was not running (a hidden browser tab, a
+        /// locked phone): that time is an absence, not one long present frame.</summary>
+        const double FrameGapSeconds = 10;
         const double NotifyHorizonSeconds = 24 * 3600;
 
         GameSession _session;
@@ -66,7 +69,7 @@ namespace Entropile.Presentation
 
         int _eventsSeen;
         double _lastSave, _hudAt, _dockAt, _pausedAtUnix = double.NaN, _attendedSeconds;
-        bool _wasHaze, _wasFever, _boughtOnce, _wovenOnce, _catchingUp;
+        bool _wasHaze, _wasFever, _boughtOnce, _wovenOnce, _catchingUp, _returnedThisFrame;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Bootstrap()
@@ -446,7 +449,20 @@ namespace Entropile.Presentation
         void Update()
         {
             double now = Now;
-            double dt = Time.unscaledDeltaTime * timeScale;
+            double raw = Time.unscaledDeltaTime;
+            if (_returnedThisFrame) raw = 0;     // Return already caught up this gap (OnApplicationPause or Start)
+            _returnedThisFrame = false;
+            if (raw > FrameGapSeconds)
+            {
+                // WebGL gets no OnApplicationPause: a hidden tab or locked phone just stops the frames,
+                // and the whole gap arrives as one delta. Book it as an absence (away decay, return
+                // screen) instead of letting the Order fall through it in a single frame.
+                _presence.Foreground(true, now);
+                Return(raw);
+                _returnedThisFrame = false;
+                raw = 0;
+            }
+            double dt = raw * timeScale;
             _presence.Evaluate(now);
             bool here = _presence.State == PresenceState.Present;
             if (_human != null) _human.Present = here && !_sideView.Shown;      // time in the side slot is instead of the main chain
@@ -574,6 +590,12 @@ namespace Entropile.Presentation
             }
         }
 
+        void OnApplicationFocus(bool focused)
+        {
+            // WebGL: the closest thing to a pause. Save, so a browser that drops the tab keeps the universe.
+            if (!focused && _session != null && Application.platform == RuntimePlatform.WebGLPlayer) Save();
+        }
+
         void OnApplicationQuit()
         {
             if (_session == null) return;
@@ -585,6 +607,7 @@ namespace Entropile.Presentation
         void Return(double awaySeconds)
         {
             _pausedAtUnix = double.NaN;
+            _returnedThisFrame = true;
             _scheduler.CancelAll();
             if (awaySeconds <= 0) { _session.Resume(); return; }
             var t0 = Now;
