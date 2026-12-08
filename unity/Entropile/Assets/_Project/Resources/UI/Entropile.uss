@@ -20,24 +20,48 @@
            color: rgba(236, 230, 216, 0.42); -unity-text-align: middle-center; white-space: normal;
            transition-property: opacity; transition-duration: 1.2s; }
 .witness--clear { color: rgba(236, 230, 216, 0.85); }
-.soft { position: absolute; left: 0; right: 0; top: 420px; font-size: 12px; letter-spacing: 2px; color: #5d5b66;
+.soft { position: absolute; left: 0; right: 0; top: 420px; font-size: 12px; letter-spacing: 2px; color: #8a8796;
         -unity-text-align: middle-center; transition-property: opacity; transition-duration: 0.8s; }
 
 .sheet { position: absolute; left: 0; right: 0; bottom: 0; background-color: rgba(10, 11, 18, 0.92);
          border-top-width: 1px; border-color: rgba(255, 255, 255, 0.09); border-top-left-radius: 22px; border-top-right-radius: 22px;
          padding: 12px 22px 30px 22px; }
 .grab { width: 40px; height: 5px; border-radius: 3px; background-color: #3a3a46; align-self: center; margin-bottom: 10px; }
-.lab { font-size: 11px; letter-spacing: 2px; color: #5d5b66; }
+.lab { font-size: 12px; letter-spacing: 2px; color: #8a8796; }
 .tier-row { flex-direction: row; align-items: center; padding-top: 9px; padding-bottom: 9px;
             border-bottom-width: 1px; border-color: rgba(255, 255, 255, 0.09); }
 .tier-name { width: 86px; font-size: 18px; }
 .bar { flex-grow: 1; height: 8px; background-color: #1b1b24; border-radius: 4px; overflow: hidden; margin-left: 10px; margin-right: 10px; }
 .bar-fill { height: 100%; border-radius: 4px; }
 .pct { width: 52px; font-size: 13px; color: #9a97a3; -unity-text-align: middle-right; }
-.buy { width: 92px; margin-left: 10px; font-size: 12px; border-width: 1px; border-color: #3a3a46; border-radius: 16px;
+.buy { width: 92px; margin-left: 10px; font-size: 13px; border-width: 1px; border-color: #3a3a46; border-radius: 16px;
        background-color: rgba(0, 0, 0, 0); color: #ece6d8; padding: 6px 4px; white-space: normal; -unity-text-align: middle-center; }
 .buy:disabled { opacity: 0.45; }
 .sheet--collapsed .tier-row { display: none; }
+
+/* goals: goal strip, aims, Cascade advice, records (docs/UX_Gameplay_Improvements.md, step 1) */
+.goals { align-items: center; margin-top: 8px; padding: 4px 12px; min-width: 220px; }
+.goals-row { flex-direction: row; align-items: center; }
+.goals-next { font-size: 12px; letter-spacing: 1.5px; color: #c9c5d2; }
+.goals-next--met { color: #f2c46d; }
+.goals-dots { font-size: 12px; letter-spacing: 2px; color: #f2c46d; margin-left: 8px; }
+.goals-bar { width: 160px; height: 2px; background-color: #1b1b24; border-radius: 1px; margin-top: 4px; }
+.goals-fill { height: 100%; border-radius: 1px; background-color: #9a97a3; }
+.goals-aims { margin-top: 8px; padding: 8px 12px; background-color: rgba(14, 15, 24, 0.88); border-width: 1px;
+              border-color: rgba(242, 196, 109, 0.3); border-radius: 12px; }
+.goals-aim { font-size: 13px; color: #c9c5d2; white-space: normal; margin-top: 2px; margin-bottom: 2px; }
+.goals-aim--met { color: #f2c46d; }
+.cascade-projection { font-size: 13px; color: #c9c5d2; margin-top: 4px; margin-bottom: 2px; }
+.tier-name-col { width: 86px; }
+.tier-name-col .tier-name { width: auto; }
+.tier-weak { font-size: 12px; letter-spacing: 0.5px; color: #e8893a; display: none; }
+.tier-row--weak .bar { border-width: 1px; border-color: rgba(232, 137, 58, 0.7); }
+.buy-col { align-items: center; }
+.buy-note { font-size: 12px; color: #7fe0c4; margin-top: 2px; margin-left: 10px; -unity-text-align: middle-center; }
+.buy-note--full { color: #8a8796; }
+.record { color: #c9c5d2; margin-top: 2px; }
+.record--best { color: #f2c46d; }
+.record-aims { color: #c9c5d2; }
 
 .screen { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(6, 7, 12, 0.96);
           padding: 80px 30px 40px 30px; display: none; }
@@ -63,8 +87,8 @@
 .row { flex-direction: row; align-items: center; justify-content: space-between; }
 .sub--left { -unity-text-align: middle-left; }
 .lab--gold { color: #f2c46d; }
-.link { background-color: rgba(0, 0, 0, 0); border-width: 0; color: #5d5b66; font-size: 11px; padding: 4px; margin-top: 4px; }
-.empty { margin-top: 18px; color: #5d5b66; }
+.link { background-color: rgba(0, 0, 0, 0); border-width: 0; color: #8a8796; font-size: 12px; padding: 4px; margin-top: 4px; }
+.empty { margin-top: 18px; color: #8a8796; }
 
 .dock { flex-direction: row; justify-content: space-around; margin-top: 10px; padding-top: 10px;
         border-top-width: 1px; border-color: rgba(255, 255, 255, 0.09); }
@@ -98,7 +122,7 @@
 .pattern-text { flex-grow: 1; flex-shrink: 1; }
 .pattern-name { font-size: 18px; }
 .pattern-desc { font-size: 12px; color: #9a97a3; white-space: normal; }
-.pattern-meta { font-size: 12px; color: #5d5b66; }
+.pattern-meta { font-size: 12px; color: #8a8796; }
 .pattern-actions { align-items: center; }
 
 .invariants { padding: 64px 24px 24px 24px; }
@@ -107,7 +131,7 @@
 .constellation { flex-grow: 1; }
 .cstar { width: 140px; margin-left: -70px; margin-top: -9px; align-items: center; }
 .cstar-dot { width: 18px; height: 18px; border-radius: 9px; border-width: 1.5px; border-color: rgba(93, 91, 102, 0.8); }
-.cstar-name { font-size: 12px; color: #5d5b66; margin-top: 3px; -unity-text-align: middle-center; white-space: normal; }
+.cstar-name { font-size: 12px; color: #8a8796; margin-top: 3px; -unity-text-align: middle-center; white-space: normal; }
 .cstar--inscribed .cstar-dot { background-color: #f2c46d; border-color: #f2c46d; }
 .cstar--inscribed .cstar-name { color: #ece6d8; }
 .cstar--affordable .cstar-dot { border-color: #f2c46d; }
@@ -152,7 +176,7 @@
 .obs-group { margin-top: 6px; }
 
 /* ---- side slot and Atlas (mockups 35–38) ---- */
-.chip { font-size: 11px; letter-spacing: 1.5px; color: #9a97a3; border-width: 1px; border-color: #3a3a46; border-radius: 14px;
+.chip { font-size: 12px; letter-spacing: 1.5px; color: #9a97a3; border-width: 1px; border-color: #3a3a46; border-radius: 14px;
         padding: 4px 10px; margin: 3px 6px 3px 0; background-color: rgba(0, 0, 0, 0); }
 .chips { flex-direction: row; flex-wrap: wrap; margin-top: 8px; }
 .pill { font-size: 12px; letter-spacing: 1.5px; color: #ece6d8; border-width: 1px; border-color: #3a3a46; border-radius: 16px;
@@ -171,7 +195,7 @@
 .atlas-q { font-size: 22px; color: #3a3a46; }
 .atlas-glow { position: absolute; left: 30%; top: 22%; width: 40%; height: 34%; border-radius: 30px; opacity: 0.75; }
 .atlas-name { font-size: 14px; -unity-font-style: italic; color: #ece6d8; }
-.atlas-frag { font-size: 11px; color: #5d5b66; }
+.atlas-frag { font-size: 12px; color: #8a8796; }
 .atlas-memory { margin-top: 12px; font-size: 16px; }
 
 /* ---- the Letting Go, twelve words, Afterlight (mockups 41–44) ---- */
@@ -193,7 +217,7 @@
         border-width: 1px; border-color: rgba(242, 196, 109, 0.35); border-radius: 14px; padding: 13px 16px 8px 16px; }
 .hint--shown { display: flex; }
 .hint--low { top: auto; bottom: 300px; }
-.hint-lab { font-size: 11px; letter-spacing: 2px; color: #f2c46d; margin-bottom: 5px; }
+.hint-lab { font-size: 12px; letter-spacing: 2px; color: #f2c46d; margin-bottom: 5px; }
 .hint-text { font-size: 14px; color: #ece6d8; white-space: normal; }
 .hint-row { flex-direction: row; justify-content: flex-end; margin-top: 6px; }
 .hint-btn { background-color: rgba(0, 0, 0, 0); border-width: 0; color: #9a97a3; font-size: 13px; padding: 8px 10px; margin-left: 4px; }
@@ -202,7 +226,7 @@
 /* first-time moments (mockups 02-19): colour wash, toast pill, Discovered card */
 .moments { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
 .moment-flash { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
-.moment-toast-row { position: absolute; left: 0; right: 0; top: 268px; flex-direction: row; justify-content: center; }
+.moment-toast-row { position: absolute; left: 0; right: 0; top: 284px; flex-direction: row; justify-content: center; }
 .moment-toast { font-size: 12px; letter-spacing: 2px; border-width: 1px; border-radius: 20px; padding: 7px 16px;
                 color: #ece6d8; border-color: rgba(236, 230, 216, 0.4); background-color: rgba(14, 15, 24, 0.6); }
 .moment-toast--gold { color: #f2c46d; border-color: rgba(242, 196, 109, 0.5); background-color: rgba(30, 22, 6, 0.6); }
@@ -215,12 +239,12 @@
                border-width: 1px; border-color: rgba(242, 196, 109, 0.35); border-radius: 14px; padding: 20px; }
 .moment-card-title { font-size: 26px; margin-top: 8px; }
 .moment-card-text { font-size: 13px; color: #9a97a3; white-space: normal; margin-top: 10px; }
-.moment-card-aside { font-size: 13px; color: #5d5b66; white-space: normal; margin-top: 10px; }
+.moment-card-aside { font-size: 13px; color: #8a8796; white-space: normal; margin-top: 10px; }
 
 /* the Cosmos on the Sky (mockup 40) */
 .hud-cosmos { flex-direction: row; align-items: flex-end; justify-content: center; margin-bottom: -4px; }
 .hud-cosmos-exp { font-size: 22px; color: #b9a6ff; }
-.hud-cosmos-clarity { font-size: 11px; letter-spacing: 3px; color: #b9a6ff; margin-left: 12px; margin-bottom: 4px; }
+.hud-cosmos-clarity { font-size: 12px; letter-spacing: 3px; color: #b9a6ff; margin-left: 12px; margin-bottom: 4px; }
 
 /* the Braid reveal (mockup 39) */
 .braid { padding: 0; }
@@ -242,7 +266,7 @@
 .product--hl .product-name { color: #f3c79a; }
 .price { font-size: 14px; color: #ece6d8; background-color: rgba(0, 0, 0, 0); border-width: 1px; border-color: #3a3a46;
          border-radius: 18px; padding: 8px 14px; margin-left: 10px; }
-.owned { font-size: 11px; letter-spacing: 2px; color: #7fe0c4; border-width: 1px; border-color: #7fe0c4; border-radius: 16px;
+.owned { font-size: 12px; letter-spacing: 2px; color: #7fe0c4; border-width: 1px; border-color: #7fe0c4; border-radius: 16px;
          padding: 6px 12px; margin-left: 10px; }
 
 /* the Sky's drawing layers (backdrop, then bodies); the memory labels sit above them */

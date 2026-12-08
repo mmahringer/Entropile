@@ -1,0 +1,153 @@
+# Entropile: UI, UX and gameplay improvements
+
+Brainstorm and plan after Martin's iPhone playtest of the WebGL build (2026-12-08): *"it feels a
+little bit boring. Clicking anything doesn't give real value, nothing happens on the screen after
+buying something. Let the player feel their impact more. They should be proud of what they did."*
+
+Two threads work on this. The thread *Make player actions feel impactful* owns feedback and juice
+(what the Sky does after a tap, a purchase or a Thread; the tap boost; a sheet to admire what you
+built). This document covers the rest: **knowing what to do next, reading the screen on a phone,
+short-term goals, pacing, decisions with stakes, seeing progress, and reasons to come back.**
+
+Everything marked **PROVISIONAL** is a rule the concept does not have yet. It is for Martin to keep,
+change or drop.
+
+## 1. What the build does today (read from the code)
+
+| Moment | What the player sees | Problem |
+|---|---|---|
+| First minute | A huge exponent, era name, Light, Meaning %, Tension pips, a heat bar, a hint card | Nothing says what to aim for or what is coming |
+| Buying | Cascade row: tier name, share bar, share %, a button "+1 · 12" | No effect preview: the player can't tell which buy matters (the bottleneck) or what it did |
+| Waiting for Light | A disabled button | No "ready in 8 s", so waiting feels like nothing |
+| Minutes 5–60 of universe 1 | The exponent ticks down; unlocks arrive as Witness lines and first-time moments | No visible next beat, no midway goals, Meaning is the only score and is hard to read |
+| Heat Death | Epitaph, `meaning 62 % · constants 1.2k`, Invariants | No comparison, no record, nothing to be proud of |
+| Small text | 10–12 px, grey `#5d5b66` on near-black | Contrast ≈ 3:1, under the 4.5:1 a phone in daylight needs |
+
+The concept already asks for some of this: the Cascade panel should show "Forms to buy with Light
+cost and **time-to-afford**, live Meaning and **projected Constants**" (concept §7). The build
+leaves these out.
+
+## 2. Brainstorm
+
+Ideas collected, grouped by the goal they serve. ★ = picked for the first step.
+
+**Knowing what to do next (onboarding clarity, short-term goals)**
+- ★ A **goal strip** under the HUD: the next beat of the universe and how far it is
+  ("Life · 6 Epochs"), with a thin progress bar. The concept's beat table (§5.6) is the content.
+- ★ **Aims**: three small goals per universe, picked from a pool that fits what is unlocked
+  (weave a chain through three tiers, keep the Long Dusk out of Fever, beat your best Meaning,
+  catch a Flare, ...). Met aims light up and are listed at Heat Death. **PROVISIONAL.**
+- Contextual "why" on the first disabled button ("Light comes from captured flux").
+- A shorter first-run guide: one line per card instead of two.
+
+**Feeling the effect of a choice (decisions with stakes)**
+- ★ **Weakest link** marker on the Cascade row that limits Meaning (the bottleneck, concept §5.3:
+  "the weakest tier is where shaping matters").
+- ★ **Gain preview** on each buy button: how many Meaning points one more Form adds now
+  (`UniverseSim.ProductGain`).
+- ★ **Time-to-afford** on a button the player can't pay yet (concept §7).
+- Flare countdown next to the Tension pips ("flare in 0:20"), so saving Tension is a visible bet.
+- A Dusk forecast from Epoch 46: "the Long Dusk begins at Epoch 40, heat will rise". It is a UI
+  note, not the Witness (the Witness never instructs), and it never names the radiator (§5.9: the
+  first Dusk is allowed to reach Fever once).
+
+**Seeing progress and being proud of it**
+- ★ **Live projection** in the Cascade header: Meaning now and the Constants it would leave
+  (concept §7).
+- ★ **Records at Heat Death**: "a new best" or the change against the last universe, and the
+  aims that were met.
+- A pace line during the universe: "ahead of your best" / "behind your best" (needs a per-Epoch
+  record of the best universe; step 2).
+- Observatory marks for universes that set a record or met all three aims.
+
+**Reading the screen on a phone (readability)**
+- ★ Lift the dim grey to a contrast ≥ 4.5:1 and bring every label to at least 12 px; the buy
+  buttons to 13 px.
+- Larger touch targets for the dock (≥ 44 pt, concept §5.2).
+- Number formatting: show Light with one decimal under 10 so early buys read as progress.
+
+**Pacing and session hooks**
+- A **"before you leave"** line in the menu: what the shape will do while away (Epochs per hour
+  away, whether a Heat Death and Auto Big Bang will happen).
+- Return screen: lead with the record or the best Ashfall universe, then the numbers.
+- Notifications already exist (Witness voice); add "a universe set a record while you were away".
+- Universe 1 is ~65 min at ×1. A first session of 10 minutes sees Planets, the first Thread and
+  Life, then nothing new for ~7 minutes. Two options, both a balance change for Martin to decide:
+  (a) Time Flow (present speed control) from universe 1, capped at ×2; (b) a shorter universe 1
+  (lamO ×1.3, ~50 min). Not in step 1.
+
+**Not doing** (the concept's own list, §Playtime brainstorm): daily rewards, streaks, expiring
+quests, energy, a new currency, "you missed ..." notifications. Aims are per universe and never
+expire on a clock; they pay nothing in step 1.
+
+## 3. Priorities
+
+| # | Item | Goal | Effort | Step |
+|---|---|---|---|---|
+| 1 | Goal strip: next beat with progress | what next, progress | S | 1 |
+| 2 | Cascade: weakest link, gain preview, time-to-afford, projected Constants | stakes, clarity | M | 1 |
+| 3 | Aims per universe (PROVISIONAL, pride only) | short-term goals, pride | M | 1 |
+| 4 | Records and aims on the Heat Death screen | pride | S | 1 |
+| 5 | Legibility pass (contrast, sizes) | readability | S | 1 |
+| 6 | Flare countdown and Dusk forecast | stakes | S | 2 |
+| 7 | Pace against your best | progress | M | 2 |
+| 8 | Before you leave / return leads with a record | session hooks | M | 2 |
+| 9 | First-universe pacing (Time Flow ×2 or shorter universe) | pacing | M + balance | decision |
+| 10 | Aims pay Constants (+x % per aim) | motivation | M + balance + journey parity | decision |
+
+## 4. Step 1 as built
+
+### Goal strip (`PresentationLogic/Goals.cs`, `Ui/GoalsView.cs`)
+Under the heat bar: the next beat of this universe from the `unlock` table in `balance.json`
+(Planets, first Thread, Life, Supernovae, Self-Organization, radiators, Minds, Archives, the Long
+Dusk, the Last Light, Heat Death), skipping beats this universe doesn't have, with "N Epochs" and
+a progress bar from the previous beat. Beats are named in the player's words ("life awakens",
+"the long dusk").
+
+### Aims (`PresentationLogic/Aims.cs`) — PROVISIONAL
+Three per universe, picked by the universe's number from a pool, only from aims whose features are
+unlocked in this universe and the journey. Each aim is checked from the running `UniverseSim`
+only (no new state in the core, so parity is untouched):
+
+| Aim | Met when |
+|---|---|
+| nine tenths to life | 90 % of the flux reaches Life (active play gets there around Epoch 95) |
+| a resonant chain | a Thread through 3 or more tiers in cascade order |
+| caught a flare | a Thread is woven while a Flare is open, with the player present |
+| no tier starving | every live tier holds at least 25 Forms at once |
+| a cool dusk | the universe ends with no Fever at or below Epoch 40 |
+| life early | half the flux reaches Life while the Epoch is still ≥ 96 |
+| beyond your best | Meaning passes the best Meaning of earlier universes (from universe 2) |
+| a thinking sky | Minds hold 5 % of the flux (with Minds) |
+| more than it held | Meaning passes 100 % (with Minds) |
+| a cool knot | a Knot tied while the Temperature is under the Haze line (with Knots) |
+
+An aim for a feature the universe just gained (Minds, Knots) is picked first, so a new tier comes
+with a goal. The thresholds are constants in `Aims.cs` (presentation only, not balance).
+
+Met aims show in gold in the goal strip for a few seconds and fill their dot; a tap on the strip lists the aims with their hints; the Heat Death screen lists
+them. They pay nothing (decision 10).
+
+### Cascade sheet
+- A header: `meaning 62 % · ≈ 1.2K constants so far` (the Heat Death formula on Meaning so far,
+  times the Braid multiplier). Visible also when the sheet is collapsed.
+- The row that limits Meaning gets "weakest link" and a warm outline.
+- Each buy button: `+1 · 12` and below it `+2.1 %` (how much more of the flux one more Form carries
+  to the end of the cascade now; `full` when it no longer helps), or `in 8 s` when the Light isn't
+  there yet, from a smoothed Light income (`PresentationLogic/LightIncome.cs`). Logic in
+  `PresentationLogic/CascadeAdvice.cs`.
+
+### Heat Death
+Under the Meaning line: `a new best` (gold) or `+6 pts against the last universe`, and the aims
+met (`2 of 3 aims: a resonant chain, a cool dusk`).
+
+### Legibility
+Every text in the dim grey (`.lab`, `.soft`, `.link`, `.cstar-name`, `.atlas-frag`, `.pattern-meta`,
+`.moment-card-aside`, ...) moves from `#5d5b66` (3.0:1 on the background `#06070c`) to `#8a8796`
+(5.7:1). Labels at 11 px go to 12 px (the Sky's memory labels stay small, they are art); the buy
+buttons go to 13 px. The first-time toast moves down 16 px to make room for the goal strip.
+
+## 5. Open decisions for Martin
+1. Should aims pay something (e.g. +5 % Constants per aim met)? Needs the journey simulator to
+   model aims; until then pride only.
+2. Universe 1 pacing: Time Flow ×2 from the start, a shorter universe 1, or keep 65 min.
