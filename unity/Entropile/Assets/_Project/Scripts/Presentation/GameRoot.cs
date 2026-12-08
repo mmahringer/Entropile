@@ -68,6 +68,9 @@ namespace Entropile.Presentation
         GameSettings _settings = new GameSettings();
         Onboarding _guide = new Onboarding();
         GuideView _guideView;
+        FirstMoments _firsts = new FirstMoments();
+        MomentView _moments;
+        bool _newGame;
         double _guideStepAt;
 
         int _eventsSeen;
@@ -129,6 +132,8 @@ namespace Entropile.Presentation
             _settings = GameSettings.From(_session.Settings);
             ApplySettings();
             StartGuide(newGame: save == null);
+            _firsts = FirstMoments.From(_session.Settings);
+            _newGame = save == null;
             _analytics.Track("session_start");
         }
 
@@ -137,6 +142,7 @@ namespace Entropile.Presentation
             if (_session.InFinale) ResumeFinale();
             if (!double.IsNaN(_pausedAtUnix)) Return(SaveService.NowUnix - _pausedAtUnix);
             _sky.NewUniverse(_session.State.Universes.Count + 1);
+            if (_newGame) First("big_bang");
         }
 
         IUniversePlayer NewHuman()
@@ -182,6 +188,7 @@ namespace Entropile.Presentation
             _words = new TwelveWordsScreen();
             _afterlight = new AfterlightScreen();
             _guideView = new GuideView();
+            _moments = new MomentView();
             _sheet.AddFooter(_dock.Root);
             root.Add(_sky);
             root.Add(_hud.Root);
@@ -201,12 +208,13 @@ namespace Entropile.Presentation
             root.Add(_invite.Root);
             root.Add(_words.Root);
             root.Add(_afterlight.Root);
+            root.Add(_moments.Root);        // first-time moments wash over everything, and never take a touch
 
             _sky.Touched = () => _presence.Input(Now);
-            _sky.Commanded = cmd => { _human?.Enqueue(cmd); if (cmd is Command.WeaveChain && !_wovenOnce) { _wovenOnce = true; Say("first_thread"); } };
+            _sky.Commanded = cmd => { _human?.Enqueue(cmd); if (cmd is Command.WeaveChain && !_wovenOnce) { _wovenOnce = true; Say("first_thread"); } if (cmd is Command.WeaveChain) First("first_thread"); };
             _sky.Inspected = tier => _sheet.Focus(tier);
             _sky.Declined = why => _hud.Soft(why, Now);
-            _sheet.Buy = f => { _presence.Input(Now); _human?.Enqueue(new Command.BuyForm { Form = f }); if (!_boughtOnce) { _boughtOnce = true; Say("first_form"); } };
+            _sheet.Buy = f => { _presence.Input(Now); _human?.Enqueue(new Command.BuyForm { Form = f }); if (!_boughtOnce) { _boughtOnce = true; Say("first_form"); } First("first_form"); };
             _heatDeath.Inscribe = name => _session.Inscribe(name);
             _heatDeath.Queue = name => _session.Queue(name);
             _heatDeath.OfferTapped = () => _store.Purchase("unlock.full", _ => _analytics.Track("offer_tapped"));
@@ -244,6 +252,26 @@ namespace Entropile.Presentation
         }
 
         void Touch() => _presence.Input(Now);
+
+        // ---- first-time moments (mockups 02-19) -----------------------------------------------------
+
+        /// <summary>The first time something happens in the whole journey, it is shown, once.</summary>
+        void First(string id)
+        {
+            if (_catchingUp || _firsts == null) return;      // what happened while away is told by the return
+            var m = _firsts.Trigger(id);
+            if (m == null) return;
+            _firsts.WriteTo(_session.Settings);
+            double now = Now;
+            _moments.Play(m, now);
+            var tone = MomentView.ToneColor(m.Tone);
+            if (m.RippleCenter) _sky.Ripple(null, tone, now);
+            if (m.Ripple != null) _sky.Ripple(m.Ripple, tone, now);
+            if (m.Flicker) _hud.Flicker(now);
+            if (m.Emerge) _hud.Emerge(now);
+            if (m.ThreadsGlow) _sky.GlowThreads(now);
+            _analytics.Track("first_moment", new Dictionary<string, object> { ["id"] = id });
+        }
 
         // ---- the first-run guide (mockups 02-05) ----------------------------------------------------
 
@@ -549,6 +577,8 @@ namespace Entropile.Presentation
                 _sheet.Refresh(sim);
                 TickGuide(sim, inMenu);
             }
+            _hud.Animate(now);
+            _moments.Tick(now);
             if (now - _dockAt > 1.0) { _dockAt = now; RefreshDock(); }
             if (now - _lastSave > AutosaveSeconds) Save();
         }
@@ -558,10 +588,11 @@ namespace Entropile.Presentation
             for (; _eventsSeen < sim.Events.Count; _eventsSeen++)
             {
                 var ev = sim.Events[_eventsSeen];
-                if (ev.Kind != "heat_death") Say(ev.Kind, inMenu);
+                if (ev.Kind != "heat_death") { Say(ev.Kind, inMenu); First(ev.Kind); }
             }
+            if (sim.FlareOpen && sim.Threads.Count > 0 && !inMenu) First("flare");
             bool haze = sim.Heat >= sim.HazeLine, fever = sim.Heat >= sim.FeverLine;
-            if (haze && !_wasHaze) Say("haze", inMenu);
+            if (haze && !_wasHaze) { Say("haze", inMenu); First("haze"); }
             if (fever && !_wasFever) Say("fever_enter", inMenu);
             _wasHaze = haze;
             _wasFever = fever;
@@ -606,6 +637,7 @@ namespace Entropile.Presentation
                 _analytics.OfferShown(_attendedSeconds / 60, _session.Clock / 86400, 0);
             }
             Say("heat_death");
+            First("heat_death");
             CloseAll();
             if (_sideView.Shown) LeaveSide();
             _heatDeath.Show(_session, rec, epitaph, offer, lettingGo);
@@ -629,6 +661,7 @@ namespace Entropile.Presentation
             _sky.NewUniverse(_session.State.Universes.Count + 1);
             _wasHaze = _wasFever = false;
             if (_session.Current.Setup.Scars > 0) Say("scar_carried");
+            First("second_big_bang");
             _analytics.Track("big_bang");
             Save();
         }
