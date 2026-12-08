@@ -7,6 +7,8 @@ decay. Your upgrades don't slow it — they shape it: dying stars become planets
 become life. Prestige is the heat death, followed by a new Big Bang with different physical
 constants.
 
+**▶ Play in browser: [mmahringer.github.io/Entropile](https://mmahringer.github.io/Entropile/)**
+
 - Concept: [docs/Entropile_Concept.md](docs/Entropile_Concept.md)
 - Implementation concept (tech stack, architecture, roadmap): [docs/Implementation_Concept.md](docs/Implementation_Concept.md)
 - Implementation status (what is built, measured, provisional): [docs/Implementation_Status.md](docs/Implementation_Status.md)
