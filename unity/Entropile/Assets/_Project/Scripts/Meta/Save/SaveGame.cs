@@ -45,6 +45,7 @@ namespace Entropile.Meta.Save
             public bool Paid;
             public bool OfferOk;
             public List<string> FirstLaw;                       // the twelve words (Afterlight), persists
+            public double FirstLawMeaning;                      // the ending's score the first law carries, persists
             public FinaleState Finale;                          // the Letting Go in progress
             public Dictionary<string, AshfallCache.Outcome> Ashfall = new Dictionary<string, AshfallCache.Outcome>();
         }
@@ -81,7 +82,7 @@ namespace Entropile.Meta.Save
             Meta = new MetaState
             {
                 Echoes = echoes, Dimension = Meta.Dimension, Paid = Meta.Paid, OfferOk = true, Ashfall = Meta.Ashfall,
-                FirstLaw = Meta.FirstLaw,
+                FirstLaw = Meta.FirstLaw, FirstLawMeaning = Meta.FirstLawMeaning,
             };
             Cosmos = new CosmosState { Cosmos = Cosmos.Cosmos + 1 };
         }
@@ -94,6 +95,7 @@ namespace Entropile.Meta.Save
             Meta.LastHealDay = s.LastHealDay; Meta.PrevMeaning = s.PrevMeaning; Meta.Dimension = s.Dimension;
             Meta.Paid = s.Paid; Meta.OfferOk = s.OfferOk;
             Meta.Echoes = new List<string>(s.Echoes); Meta.FirstLaw = s.FirstLaw == null ? null : new List<string>(s.FirstLaw);
+            Meta.FirstLawMeaning = s.FirstLawMeaning;
             Meta.Finale = s.Finale;
             Meta.Ashfall = new Dictionary<string, AshfallCache.Outcome>();
             foreach (var kv in cache.Entries) Meta.Ashfall[kv.Key] = kv.Value;
@@ -110,7 +112,7 @@ namespace Entropile.Meta.Save
                 Inscribed = new List<string>(Meta.Inscribed), Queued = Meta.Queued, Scars = Meta.Scars, LastHealDay = Meta.LastHealDay,
                 PrevMeaning = Meta.PrevMeaning, Dimension = Meta.Dimension, Universes = new List<UniverseRecord>(Cosmos.Universes),
                 Echoes = new List<string>(Meta.Echoes), FirstLaw = Meta.FirstLaw == null ? null : new List<string>(Meta.FirstLaw),
-                Finale = Meta.Finale,
+                FirstLawMeaning = Meta.FirstLawMeaning, Finale = Meta.Finale,
             };
         }
     }

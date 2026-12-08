@@ -100,18 +100,21 @@ namespace Entropile.Presentation.Ui
 
     /// <summary>
     /// Afterlight (mockup 44): Cosmos II, Ember. Its rules in a few lines, the player's words as the first law,
-    /// and the Big Bang that begins it.
+    /// and the Big Bang that begins it. Cosmos II is an expansion (concept 9): without it the screen offers it,
+    /// and the player may stay in Cosmos I at rest instead (PROVISIONAL rule, GameSession.RestAfterLettingGo).
     /// </summary>
     public sealed class AfterlightScreen : Moment
     {
-        public Action BigBang;
-        readonly Label _law = El.Label("", "epitaph");
+        public Action BigBang, Buy, Stay;
+        readonly Label _law = El.Label("", "epitaph"), _carry = El.Label("", "sub");
+        readonly Button _bang, _buy, _stay;
 
         public AfterlightScreen()
         {
             Root.Add(El.Label("AFTERLIGHT · COSMOS II", "lab", "lab--gold", "center"));
             Root.Add(El.Label("Ember", "title"));
             Root.Add(_law);
+            Root.Add(_carry);
             foreach (var line in new[]
             {
                 "A fresh Cosmos with its own Clarity and its own end.",
@@ -123,13 +126,38 @@ namespace Entropile.Presentation.Ui
             var spacer = El.Box();
             spacer.style.flexGrow = 1;
             Root.Add(spacer);
-            Root.Add(El.Button("big bang", () => BigBang?.Invoke(), "btn", "btn--pri"));
+            _buy = El.Button("", () => Buy?.Invoke(), "btn", "btn--gold");
+            _bang = El.Button("big bang", () => BigBang?.Invoke(), "btn", "btn--pri");
+            _stay = El.Button("stay in this Cosmos · a new Big Bang", () => Stay?.Invoke(), "link", "link--big");
+            Root.Add(_buy);
+            Root.Add(_bang);
+            Root.Add(_stay);
         }
 
-        public void Show(IReadOnlyList<string> words)
+        /// <param name="owned">Cosmos II is owned: its Big Bang. Otherwise: the offer, or stay.</param>
+        /// <param name="offer">The offer's words (product and price), or "coming soon" for a fake door.</param>
+        public void Show(IReadOnlyList<string> words, double carry, bool owned, string offer)
         {
             _law.text = "the first law: " + FinaleText.Sentence(words);
+            _carry.text = carry > 0 ? $"it holds in every universe from now on: each begins with {NumberFormatter.Percent(carry)} Meaning, what the last one left" : "";
+            Set(owned, offer);
             Open();
+        }
+
+        /// <summary>After a purchase (or a fake-door tap) on this screen.</summary>
+        public void Set(bool owned, string offer)
+        {
+            _bang.style.display = owned ? DisplayStyle.Flex : DisplayStyle.None;
+            _buy.style.display = owned ? DisplayStyle.None : DisplayStyle.Flex;
+            _stay.style.display = owned ? DisplayStyle.None : DisplayStyle.Flex;
+            _buy.text = offer ?? "";
+            _buy.SetEnabled(true);
+        }
+
+        public void Noted()
+        {
+            _buy.text = "noted. it will come.";
+            _buy.SetEnabled(false);
         }
     }
 }

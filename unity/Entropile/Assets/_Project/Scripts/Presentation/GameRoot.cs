@@ -63,6 +63,8 @@ namespace Entropile.Presentation
         LettingGoInvitation _invite;
         TwelveWordsScreen _words;
         AfterlightScreen _afterlight;
+        StoreSheet _storeSheet;
+        BraidReveal _braid;
         List<string> _lastLight;
         int _lastLightSaid = 99;
         GameSettings _settings = new GameSettings();
@@ -77,6 +79,13 @@ namespace Entropile.Presentation
         double _lastSave, _hudAt, _dockAt, _pausedAtUnix = double.NaN, _attendedSeconds;
         bool _wasHaze, _wasFever, _boughtOnce, _wovenOnce, _catchingUp, _returnedThisFrame, _resetting;
         const string AttendedKey = "entropile.attended";
+        /// <summary>Owned products, kept outside the save as a real store keeps them (Start over does not erase them).</summary>
+        const string OwnedKey = "entropile.owned";
+        /// <summary>
+        /// PROVISIONAL until Unity IAP: purchases are free test purchases (StubStore), so The Long Dark and
+        /// Cosmos II can be played through. false = the closed test's fake door (taps are only counted).
+        /// </summary>
+        const bool StubPurchases = true;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Bootstrap()
@@ -109,7 +118,9 @@ namespace Entropile.Presentation
             _epitaphs = new EpitaphGenerator(_witness.Epitaph);
             _catalog = Catalog.FromJson(Definition("products"));
             _entitlements = new Entitlements(_catalog);
-            _store = new FakeDoorStore();
+            var owned = LoadOwned();
+            _entitlements.SetOwned(owned);
+            _store = StubPurchases ? new StubStore(owned) : (IStoreGateway)new FakeDoorStore();
             _analytics = new AnalyticsService(new LogAnalyticsSink());
             _planner = new NotificationPlanner();
             _scheduler = NotificationSchedulers.Create();
@@ -130,6 +141,7 @@ namespace Entropile.Presentation
                 _session = GameSession.FromSave(balance, rules, save, NewHuman);
                 _pausedAtUnix = save.SavedAtUnix;
             }
+            SyncPaid();
             _session.HeatDeath += OnHeatDeath;
             _sideDefs = SideSlotDefs.FromJson(Definition("sideslot"));
             _session.AttachSide(new SideSlot(balance, rules, _sideDefs), save);
@@ -193,6 +205,8 @@ namespace Entropile.Presentation
             _invite = new LettingGoInvitation();
             _words = new TwelveWordsScreen();
             _afterlight = new AfterlightScreen();
+            _storeSheet = new StoreSheet(_catalog, _entitlements, () => _store);
+            _braid = new BraidReveal();
             _guideView = new GuideView();
             _moments = new MomentView();
             _sheet.AddFooter(_dock.Root);
@@ -208,12 +222,14 @@ namespace Entropile.Presentation
             root.Add(_sideView.Root);
             root.Add(_sideSheet.Root);
             root.Add(_atlas.Root);
+            root.Add(_storeSheet.Root);
             root.Add(_invariants.Root);
             root.Add(_heatDeath.Root);
             root.Add(_return.Root);
             root.Add(_invite.Root);
             root.Add(_words.Root);
             root.Add(_afterlight.Root);
+            root.Add(_braid.Root);          // the Braid reveal covers whatever screen it was inscribed from
             root.Add(_moments.Root);        // first-time moments wash over everything, and never take a touch
 
             _sky.Touched = () => _presence.Input(Now);
@@ -223,7 +239,10 @@ namespace Entropile.Presentation
             _sheet.Buy = f => { _presence.Input(Now); _human?.Enqueue(new Command.BuyForm { Form = f }); if (!_boughtOnce) { _boughtOnce = true; Say("first_form"); } First("first_form"); };
             _heatDeath.Inscribe = name => _session.Inscribe(name);
             _heatDeath.Queue = name => _session.Queue(name);
-            _heatDeath.OfferTapped = () => _store.Purchase("unlock.full", _ => _analytics.Track("offer_tapped"));
+            _heatDeath.OfferTapped = () => Purchase(LongDarkProduct);
+            _heatDeath.FakeDoor = _invariants.FakeDoor = _store.IsFakeDoor;
+            _heatDeath.OfferLabel = _invariants.OfferLabel = OfferLabel(LongDarkProduct);
+            _heatDeath.Afterlight = AfterlightFromBigBang;
             _heatDeath.BigBang = DoBigBang;
             _return.Closed = () => _presence.Input(Now);
 
@@ -241,7 +260,12 @@ namespace Entropile.Presentation
             _invariants.Closed = _menu.Closed = _patterns.Closed = _observatory.Closed = _settingsSheet.Closed = Touch;
             _settingsSheet.Changed = s => { _settings = s; ApplySettings(); Save(); };
             _settingsSheet.HardReset = HardReset;
-            _sideSheet.Closed = _atlas.Closed = Touch;
+            _sideSheet.Closed = _atlas.Closed = _storeSheet.Closed = Touch;
+            _storeSheet.Buy = Purchase;
+            _storeSheet.Restore = RestorePurchases;
+            _afterlight.Buy = () => Purchase(EmberProduct);
+            _afterlight.Stay = StayInCosmos;
+            _braid.Done = Touch;
             _sideSheet.Begin = BeginSide;
             _sideSheet.Enter = EnterSide;
             _sideSheet.OpenAtlas = () => Open(Place.Atlas);
@@ -392,13 +416,55 @@ namespace Entropile.Presentation
 
         List<string> _law;
 
+        /// <summary>The twelve words are chosen: Cosmos II if it is owned, otherwise its offer or staying (PROVISIONAL).</summary>
         void BeginAfterlight(List<string> words)
         {
             _words.Hide();
             _law = words;
-            _session.BeginAfterlight(words);
-            _afterlight.Show(words);
+            ShowAfterlight(words, _session.State.Finale?.Meaning ?? 0);
             Save();
+        }
+
+        /// <summary>A player who stayed in Cosmos I at rest opens Cosmos II from a later Big Bang screen.</summary>
+        void AfterlightFromBigBang()
+        {
+            if (!_session.AfterlightReady) return;
+            Touch();
+            _heatDeath.Hide();
+            _law = _session.State.FirstLaw;
+            ShowAfterlight(_law, _session.State.FirstLawMeaning);
+        }
+
+        void ShowAfterlight(List<string> words, double score)
+        {
+            double carry = _session.Rules.FirstLawCarry(new JourneyState { FirstLaw = words, FirstLawMeaning = score });
+            bool owned = _entitlements.Ember;
+            if (owned) _session.BeginAfterlight(words);
+            _afterlight.Show(words, carry, owned, OfferLabel(EmberProduct));
+        }
+
+        /// <summary>Cosmos II was bought on the Afterlight screen: it begins now.</summary>
+        void EmberBought()
+        {
+            if (!_afterlight.Shown || !_entitlements.Ember || !_session.AfterlightReady) return;
+            _session.BeginAfterlight(_law ?? _session.State.FirstLaw);
+            _afterlight.Set(true, null);
+        }
+
+        /// <summary>Not (yet) Cosmos II: the first law is kept and the player goes on in Cosmos I at rest.</summary>
+        void StayInCosmos()
+        {
+            _afterlight.Hide();
+            if (_session.State.Finale != null && _session.State.Finale.Ended)
+            {
+                _session.RestAfterLettingGo(_law);
+                _sky.NewUniverse(_session.State.Universes.Count + 1);
+                _wasHaze = _wasFever = false;
+                _eventsSeen = 0;
+                if (_settings.Witness != WitnessSetting.Off) _hud.Say(FinaleText.Sentence(_law), false, Now);
+                Save();
+            }
+            else DoBigBang();
         }
 
         void AfterlightBigBang()
@@ -410,6 +476,99 @@ namespace Entropile.Presentation
             var words = _law ?? _session.State.FirstLaw;
             if (words != null && _settings.Witness != WitnessSetting.Off) _hud.Say(FinaleText.Sentence(words), false, Now);   // the new voice, faint
             Save();
+        }
+
+        // ---- the store (mockup 47) ------------------------------------------------------------------
+
+        const string LongDarkProduct = "long_dark", EmberProduct = "cosmos_ember";
+
+        string OfferLabel(string productId)
+        {
+            var p = _catalog.Find(productId);
+            if (p == null) return productId;
+            return $"{p.Name} · {StoreSheet.Price(p)}" + (_store is StubStore ? " · test purchase" : "");
+        }
+
+        void Purchase(string productId)
+        {
+            Touch();
+            _store.Purchase(productId, ok =>
+            {
+                _analytics.Track(_store.IsFakeDoor ? "offer_tapped" : "iap_purchase", new Dictionary<string, object> { ["product"] = productId });
+                if (!ok)
+                {
+                    if (_afterlight.Shown) _afterlight.Noted();
+                    return;
+                }
+                _entitlements.Grant(productId);
+                OwnedChanged();
+            });
+        }
+
+        void RestorePurchases()
+        {
+            _store.Restore(ids =>
+            {
+                foreach (var id in ids) _entitlements.Grant(id);
+                _analytics.Track("iap_restore");
+                OwnedChanged();
+            });
+        }
+
+        void OwnedChanged()
+        {
+            SaveOwned();
+            SyncPaid();
+            EmberBought();
+            Save();
+        }
+
+        /// <summary>The Long Dark owned: every Invariant can be inscribed (the offer counts as made).</summary>
+        void SyncPaid()
+        {
+            if (_session == null || !_entitlements.LongDark) return;
+            _session.State.Paid = true;
+            _session.State.OfferOk = true;
+        }
+
+        static List<string> LoadOwned()
+        {
+            var owned = new List<string>();
+            foreach (var id in PlayerPrefs.GetString(OwnedKey, "").Split(','))
+                if (id.Length > 0) owned.Add(id);
+            return owned;
+        }
+
+        void SaveOwned()
+        {
+            PlayerPrefs.SetString(OwnedKey, string.Join(",", _entitlements.OwnedProducts));
+            PlayerPrefs.Save();
+        }
+
+        // ---- the long reveals: the Braid, the Cosmos on the Sky (mockups 39, 40) --------------------
+
+        double _clarity;
+
+        /// <summary>Once a second: the Cosmos exponent on the Sky, its first Witness line, and the Braid reveal when due.</summary>
+        void TickReveals(double now, bool covered)
+        {
+            _clarity = Clarity();
+            _hud.SetCosmos(_session.InFinale ? (double?)null : _clarity);
+            if (_catchingUp || _return.Shown) return;
+            if (!covered && !_session.InFinale && Revelations.CosmosDue(_clarity, _session.Settings))
+            {
+                Revelations.MarkSeen(_session.Settings, Revelations.CosmosKey);
+                var line = _witness.Reveal("cosmos_on_sky");
+                if (line != null) _hud.Say(line, true, now);
+                Save();
+            }
+            if (!_braid.Shown && !_words.Shown && !_afterlight.Shown && !_invite.Shown && Revelations.BraidDue(_session.State, _session.Settings))
+            {
+                Revelations.MarkSeen(_session.Settings, Revelations.BraidKey);
+                _braid.Show(Revelations.FirstEpitaph(_session.Observatory), _witness.Reveal("braid"), _clarity,
+                            Revelations.Strands(_session.Observatory), now);
+                Save();
+            }
         }
 
         // ---- side slot -----------------------------------------------------------------------------
@@ -501,11 +660,12 @@ namespace Entropile.Presentation
                 case Place.Settings: return true;
                 case Place.SideSlot: return SideSlot.BriefOpen(_session.Observatory.Count);
                 case Place.Atlas: return _session.Side != null && _session.Side.Found.found > 0;
+                case Place.Store: return true;
                 default: return false;          // built in later steps
             }
         }
 
-        bool InPlace => _menu.Shown || _invariants.Shown || _patterns.Shown || _observatory.Shown || _settingsSheet.Shown || _sideSheet.Shown || _atlas.Shown;
+        bool InPlace => _menu.Shown || _invariants.Shown || _patterns.Shown || _observatory.Shown || _settingsSheet.Shown || _sideSheet.Shown || _atlas.Shown || _storeSheet.Shown;
 
         void CloseAll()
         {
@@ -516,6 +676,7 @@ namespace Entropile.Presentation
             _settingsSheet.Hide();
             _sideSheet.Hide();
             _atlas.Hide();
+            _storeSheet.Hide();
         }
 
         /// <summary>Tests and debug tools: open a place even if the journey has not unlocked it yet.</summary>
@@ -539,6 +700,7 @@ namespace Entropile.Presentation
                 case Place.Settings: _settingsSheet.Show(); break;
                 case Place.SideSlot: _sideSheet.Show(); break;
                 case Place.Atlas: _atlas.Show(); break;
+                case Place.Store: _storeSheet.Show(); break;
             }
         }
 
@@ -584,14 +746,14 @@ namespace Entropile.Presentation
             bool here = _presence.State == PresenceState.Present;
             if (_human != null) _human.Present = here && !_sideView.Shown;      // time in the side slot is instead of the main chain
             if (_sideHuman != null) _sideHuman.Present = here && _sideView.Shown;
-            bool inMenu = _heatDeath.Shown || _return.Shown || InPlace || _invite.Shown || _words.Shown || _afterlight.Shown;
+            bool inMenu = _heatDeath.Shown || _return.Shown || InPlace || _invite.Shown || _words.Shown || _afterlight.Shown || _braid.Shown;
             if (_presence.State == PresenceState.Present && !inMenu)
             {
                 _attendedSeconds += dt;
                 _witness.ActiveTime(dt);
             }
 
-            if (!_heatDeath.Shown && !_words.Shown && !_afterlight.Shown && !_invite.Shown) _session.Play(dt);
+            if (!_heatDeath.Shown && !_words.Shown && !_afterlight.Shown && !_invite.Shown && !_braid.Shown) _session.Play(dt);
             var sim = _session.Current;
             if (_session.InFinale && sim != null) LastLight(sim);
             if (sim != null) ReadEvents(sim, inMenu);
@@ -607,7 +769,8 @@ namespace Entropile.Presentation
             }
             _hud.Animate(now);
             _moments.Tick(now);
-            if (now - _dockAt > 1.0) { _dockAt = now; RefreshDock(); }
+            _braid.Tick(now);
+            if (now - _dockAt > 1.0) { _dockAt = now; RefreshDock(); TickReveals(now, inMenu); }
             if (now - _lastSave > AutosaveSeconds) Save();
         }
 
@@ -668,7 +831,7 @@ namespace Entropile.Presentation
             First("heat_death");
             CloseAll();
             if (_sideView.Shown) LeaveSide();
-            _heatDeath.Show(_session, rec, epitaph, offer, lettingGo);
+            _heatDeath.Show(_session, rec, epitaph, offer, lettingGo, afterlight: _session.State.AtRest);
             Save();
         }
 

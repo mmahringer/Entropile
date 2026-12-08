@@ -22,6 +22,9 @@ namespace Entropile.Presentation.Ui
         public Func<string, bool> Queue;
         /// <summary>The unlock offer (fake door in the closed test), for an Invariant beyond the free tier.</summary>
         public Action OfferTapped;
+        /// <summary>The store is a fake door (closed test). Otherwise the locked action buys the unlock.</summary>
+        public bool FakeDoor = true;
+        public string OfferLabel = "The Long Dark";
 
         readonly Label _head = El.Label("", "lab"), _size = El.Label("", "sub", "sub--left");
         readonly Constellation _sky;
@@ -79,7 +82,12 @@ namespace Entropile.Presentation.Ui
             _entries = InvariantsModel.Build(_session.Rules, s);
             _head.text = $"CONSTANTS {NumberFormatter.ShortNumber(s.Budget)} · {s.Inscribed.Count} INSCRIBED";
             _size.text = "Universes now begin at " + NumberFormatter.Order(InvariantsModel.StartOrder(_session.Rules, s), UiPrefs.Notation);
-            if (s.FirstLaw != null) _size.text += "\nThe first law: " + FinaleText.Sentence(s.FirstLaw);
+            if (s.FirstLaw != null)
+            {
+                _size.text += "\nThe first law: " + FinaleText.Sentence(s.FirstLaw);
+                double carry = _session.Rules.FirstLawCarry(s);
+                if (carry > 0) _size.text += $"\nEvery universe begins with {NumberFormatter.Percent(carry)} Meaning: what the last universe left.";
+            }
             if (_selected != null) _selected = _entries.Find(e => e.Name == _selected.Name);
             _selected ??= InvariantsModel.Focus(_entries);
             _sky.Set(_entries, _selected);
@@ -126,7 +134,7 @@ namespace Entropile.Presentation.Ui
                     break;
                 case InvariantStatus.Locked:
                     _act.AddToClassList("btn--ghost");
-                    _act.text = "the whole of the law · coming soon";
+                    _act.text = FakeDoor ? "the whole of the law · coming soon" : OfferLabel;
                     break;
             }
         }
@@ -143,6 +151,7 @@ namespace Entropile.Presentation.Ui
                 case InvariantStatus.Ahead: Queue?.Invoke(e.Queued ? null : e.Name); break;
                 case InvariantStatus.Locked:
                     OfferTapped?.Invoke();
+                    if (!FakeDoor) break;
                     _act.text = "noted. it will come.";
                     _act.SetEnabled(false);
                     return;

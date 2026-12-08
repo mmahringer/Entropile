@@ -22,9 +22,13 @@ namespace Entropile.Meta
         public List<UniverseRecord> Universes = new List<UniverseRecord>();
         public List<string> Echoes = new List<string>();     // Invariants of earlier Cosmoi (re-inscribe at half cost)
         public List<string> FirstLaw;          // the twelve words of the Letting Go: the player's first law (Afterlight)
+        public double FirstLawMeaning;         // the ending's score (the final universe's Meaning): what the first law carries
         public FinaleState Finale;             // the Letting Go in progress (null otherwise)
 
         public bool First => Universes.Count == 0;
+
+        /// <summary>The Letting Go is over and the player stays in Cosmos I without Cosmos II (yet).</summary>
+        public bool AtRest => Cosmos == 1 && FirstLaw != null && Finale == null;
     }
 
     /// <summary>The Letting Go (concept 5.14): the final universe of memories and how it ended.</summary>

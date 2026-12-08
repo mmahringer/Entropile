@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 namespace Entropile.Presentation.Ui
 {
     /// <summary>The places the dock and the menu open (mockups 06, 45).</summary>
-    public enum Place { Invariants, Patterns, Observatory, SideSlot, Menu, Settings, Atlas }
+    public enum Place { Invariants, Patterns, Observatory, SideSlot, Menu, Settings, Atlas, Store }
 
     /// <summary>
     /// The dock under the Cascade sheet (mockup 06, a design proposal of the mockups): Invariants, Patterns,

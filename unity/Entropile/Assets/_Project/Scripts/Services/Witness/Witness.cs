@@ -66,6 +66,19 @@ namespace Entropile.Services.Witness
 
         static int WordCount(string s) => s.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Length;
 
+        /// <summary>
+        /// A scripted reveal (the Braid, the Cosmos on the Sky): the line for a trigger, fully clear, with no
+        /// cooldown. Null when the voice is off or there is no line. The reveals happen once per game.
+        /// </summary>
+        public string Reveal(string trigger)
+        {
+            if (Setting == WitnessSetting.Off) return null;
+            WitnessLine best = null;
+            foreach (var l in Lines)
+                if (l.Trigger == trigger && (best == null || l.Priority > best.Priority)) best = l;
+            return best?.Text;
+        }
+
         /// <summary>Active play time passes (only while present and not in a menu).</summary>
         public void ActiveTime(double seconds) => _activeSinceLast += seconds;
 

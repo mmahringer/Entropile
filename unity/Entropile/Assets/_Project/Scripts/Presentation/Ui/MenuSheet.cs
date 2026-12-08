@@ -40,6 +40,7 @@ namespace Entropile.Presentation.Ui
             AddPlace(grid, Place.SideSlot, "Side slot", "Brief Universes, Trials");
             AddPlace(grid, Place.Atlas, "Atlas", "what the side slot gave");
             AddPlace(grid, Place.Settings, "Settings", "notation, Witness, sound");
+            AddPlace(grid, Place.Store, "Store", "no ads · what is never sold");
             Tile(grid, "Guide", "the first steps again", () => { Hide(); ShowGuide?.Invoke(); });
             Body.Add(grid);
 
@@ -53,6 +54,7 @@ namespace Entropile.Presentation.Ui
                 fill.style.width = Length.Percent((float)Math.Min(100, c * 100));
                 bar.Add(fill);
                 card.Add(bar);
+                card.Add(El.Label("how well it remembers you", "sub", "sub--left"));
                 Body.Add(card);
             }
         }

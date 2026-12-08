@@ -40,6 +40,7 @@ namespace Entropile.Meta.Save
             m["paid"] = g.Meta.Paid;
             m["offer_ok"] = g.Meta.OfferOk;
             if (g.Meta.FirstLaw != null) m["first_law"] = Strings(g.Meta.FirstLaw);
+            if (g.Meta.FirstLaw != null) m["first_law_meaning"] = g.Meta.FirstLawMeaning;
             if (g.Meta.Finale != null)
             {
                 var f = new JsonObject();
@@ -127,6 +128,7 @@ namespace Entropile.Meta.Save
             g.Meta.Paid = m.Bool("paid");
             g.Meta.OfferOk = m.Bool("offer_ok");
             if (m.Has("first_law") && m["first_law"] is List<object> law) g.Meta.FirstLaw = StringList(law);
+            if (m.Has("first_law_meaning")) g.Meta.FirstLawMeaning = m.Num("first_law_meaning");
             if (m.Has("finale") && m["finale"] is JsonObject fo)
                 g.Meta.Finale = new FinaleState
                 {

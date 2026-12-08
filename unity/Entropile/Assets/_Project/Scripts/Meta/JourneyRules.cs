@@ -55,6 +55,8 @@ namespace Entropile.Meta
                     }
                 }
             }
+            if (s.FirstLaw != null && s.FirstLaw.Count > 0)
+                setup.MemoryCarry += FirstLawCarry(s);   // PROVISIONAL: the first law (Config.FirstLawCarry)
             double t = TuningStepsFor(s.Budget);
             setup.Alpha = setup.Grav = t / 2;            // balanced tuning (extremes lose 3-7 %)
             setup.Order0 = 120.0 * (1 + Config.SizePerInvariant * s.Inscribed.Count);
@@ -66,6 +68,10 @@ namespace Entropile.Meta
             }
             return setup;
         }
+
+        /// <summary>What the first law carries into every universe (Meaning already made at the Big Bang).</summary>
+        public double FirstLawCarry(JourneyState s) =>
+            s.FirstLaw == null || s.FirstLaw.Count == 0 ? 0 : PyMath.Round(Config.FirstLawCarry * s.FirstLawMeaning, 2);
 
         /// <summary>
         /// Books a Heat Death: Constants into the budget, Scars (new ones, or one healed per real

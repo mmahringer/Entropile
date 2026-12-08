@@ -6,7 +6,7 @@ namespace Entropile.Services.Store
 {
     public sealed class Product
     {
-        public string Id, Type;
+        public string Id, Type, Name, Line;
         public double PriceEur;
         public bool PostLaunch;
         public List<string> Grants = new List<string>();
@@ -17,15 +17,24 @@ namespace Entropile.Services.Store
     {
         public List<Product> Products = new List<Product>();
         public List<string> NeverSold = new List<string>();
+        /// <summary>The never-sold list as the Store screen words it (mockup 47).</summary>
+        public List<string> NeverSoldText = new List<string>();
+
+        public Product Find(string id) => Products.Find(p => p.Id == id);
+        /// <summary>The product that grants a content id (the offer for locked content), or null.</summary>
+        public Product Granting(string contentId) => Products.Find(p => p.Grants.Contains(contentId));
 
         public static Catalog FromJson(string json)
         {
             var o = JsonReader.ParseObject(json);
             var c = new Catalog();
             foreach (var x in o.Arr("never_sold")) c.NeverSold.Add((string)x);
+            if (o.Has("never_sold_text")) foreach (var x in o.Arr("never_sold_text")) c.NeverSoldText.Add((string)x);
             foreach (JsonObject p in o.Arr("products"))
             {
                 var prod = new Product { Id = p.Str("id"), Type = p.Str("type"), PriceEur = p.Num("price_eur"), PostLaunch = p.Bool("post_launch") };
+                prod.Name = p.Has("name") ? p.Str("name") : prod.Id;
+                prod.Line = p.Has("line") ? p.Str("line") : "";
                 foreach (var g in p.Arr("grants")) prod.Grants.Add((string)g);
                 c.Products.Add(prod);
             }
@@ -65,6 +74,7 @@ namespace Entropile.Services.Store
         public void Grant(string productId) => _owned.Add(productId);
         public void Revoke(string productId) => _owned.Remove(productId);
         public IEnumerable<string> OwnedProducts => _owned;
+        public bool Owns(string productId) => Premium || _owned.Contains(productId);
 
         public bool Has(string contentId)
         {
@@ -76,6 +86,9 @@ namespace Entropile.Services.Store
 
         /// <summary>The unlock that lets Invariants after Emergence be inscribed (JourneyState.Paid).</summary>
         public bool LongDark => Has("invariant.after_emergence");
+
+        /// <summary>Cosmos II, Ember: Afterlight after the Letting Go (concept 9, a €3.99 expansion).</summary>
+        public bool Ember => Has("cosmos.ember");
     }
 
     /// <summary>

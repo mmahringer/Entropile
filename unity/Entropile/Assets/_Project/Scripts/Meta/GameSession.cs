@@ -140,7 +140,31 @@ namespace Entropile.Meta
 
         /// <summary>At 100 % Clarity, between universes, the Letting Go is offered (opt-in). Cosmos I only: later Cosmoi are not built.</summary>
         public bool LettingGoOffered(double clarity) =>
-            State.Cosmos == 1 && State.Paid && !InFinale && WaitingForBigBang && clarity >= 1.0 - 1e-9;
+            State.Cosmos == 1 && State.Paid && State.FirstLaw == null && !InFinale && WaitingForBigBang && clarity >= 1.0 - 1e-9;
+
+        /// <summary>The store content id of Cosmos II (products.json: cosmos_ember).</summary>
+        public const string EmberContent = "cosmos.ember";
+
+        /// <summary>
+        /// The Letting Go is over: Afterlight can begin now (from the twelve words) or later, between universes,
+        /// for a player who stayed in Cosmos I at rest. Whether they own Cosmos II is the store's question.
+        /// </summary>
+        public bool AfterlightReady =>
+            State.Cosmos == 1 && ((State.Finale != null && State.Finale.Ended) || (State.AtRest && WaitingForBigBang));
+
+        /// <summary>
+        /// PROVISIONAL (the concept has no rule for an ending without Cosmos II): the twelve words become the
+        /// first law, and the player stays in Cosmos I at rest. Invariants, budget and Scars stay; universes go
+        /// on as before; the Letting Go is not offered again. Cosmos II can begin at any later Big Bang screen.
+        /// </summary>
+        public void RestAfterLettingGo(List<string> words)
+        {
+            if (State.Finale == null || !State.Finale.Ended) throw new InvalidOperationException("the Letting Go has not ended");
+            State.FirstLaw = new List<string>(words);
+            State.FirstLawMeaning = State.Finale.Meaning;
+            State.Finale = null;
+            BigBang(present: true);
+        }
 
         /// <summary>The player's best past universes, best first: the final universe's nodes.</summary>
         public List<UniverseRecord> Memories()
@@ -191,15 +215,18 @@ namespace Entropile.Meta
         /// Echoes (re-inscribe at half cost); budget, Scars, size and the Cosmos track start over. Patterns,
         /// the Observatory, the Atlas and settings stay (concept 5.12).
         /// </summary>
-        public void BeginAfterlight(List<string> words)
+        public void BeginAfterlight(List<string> words = null)
         {
-            if (State.Finale == null || !State.Finale.Ended) throw new InvalidOperationException("the Letting Go has not ended");
+            if (!AfterlightReady) throw new InvalidOperationException("the Letting Go has not ended");
+            words = words ?? State.FirstLaw;
+            if (words == null) throw new ArgumentException("the first law needs words");
+            double score = State.Finale != null ? State.Finale.Meaning : State.FirstLawMeaning;
             var echoes = new List<string>(State.Echoes);
             foreach (var n in State.Inscribed) if (!echoes.Contains(n)) echoes.Add(n);
             State = new JourneyState
             {
                 Cosmos = State.Cosmos + 1, Paid = State.Paid, OfferOk = true, Dimension = State.Dimension, LastHealDay = State.LastHealDay,
-                Echoes = echoes, FirstLaw = new List<string>(words),
+                Echoes = echoes, FirstLaw = new List<string>(words), FirstLawMeaning = score,
             };
             ConstantsMult = 1.0;
             BigBang(present: true);

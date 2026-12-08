@@ -20,11 +20,18 @@ namespace Entropile.Presentation.Ui
         public Action OfferTapped;
         /// <summary>The point of light at 100 % Clarity (concept 5.14): opens the Letting Go invitation.</summary>
         public Action LetGo;
+        /// <summary>After the Letting Go, for a player who stayed in Cosmos I: Cosmos II, Ember (owned or offered).</summary>
+        public Action Afterlight;
+        /// <summary>The store is a fake door (closed test): a tap is only counted. Otherwise a tap buys.</summary>
+        public bool FakeDoor = true;
+        /// <summary>The offer's words when the store can sell (product name and price).</summary>
+        public string OfferLabel = "The Long Dark";
 
         readonly Label _title = new Label("heat death"), _epitaph = new Label(), _meaning = new Label(), _budget = new Label();
         readonly VisualElement _list = new VisualElement();
         readonly Button _offer = new Button(), _bang = new Button(), _light = new Button();
         GameSession _session;
+        bool _lightIsAfterlight;
 
         public HeatDeathScreen()
         {
@@ -42,7 +49,12 @@ namespace Entropile.Presentation.Ui
             _offer.AddToClassList("btn");
             _offer.AddToClassList("btn--ghost");
             _offer.text = "the whole of the law · coming soon";
-            _offer.clicked += () => { OfferTapped?.Invoke(); _offer.text = "noted. it will come."; _offer.SetEnabled(false); };
+            _offer.clicked += () =>
+            {
+                OfferTapped?.Invoke();
+                if (FakeDoor) { _offer.text = "noted. it will come."; _offer.SetEnabled(false); }
+                else { _offer.style.display = DisplayStyle.None; if (_session != null) Rebuild(); }
+            };
             _bang.AddToClassList("btn");
             _bang.AddToClassList("btn--pri");
             _bang.text = "big bang";
@@ -50,21 +62,23 @@ namespace Entropile.Presentation.Ui
             _light.AddToClassList("btn");
             _light.AddToClassList("btn--gold");
             _light.text = "a point of light";
-            _light.clicked += () => LetGo?.Invoke();
+            _light.clicked += () => { if (_lightIsAfterlight) Afterlight?.Invoke(); else LetGo?.Invoke(); };
             foreach (var e in new VisualElement[] { _title, _epitaph, _meaning, _budget, lab, scroll, _offer, _light, _bang }) Root.Add(e);
         }
 
         public bool Shown => Root.ClassListContains("screen--shown");
 
-        public void Show(GameSession session, UniverseRecord last, string epitaph, bool offer, bool lettingGo = false)
+        public void Show(GameSession session, UniverseRecord last, string epitaph, bool offer, bool lettingGo = false, bool afterlight = false)
         {
-            _light.style.display = lettingGo ? DisplayStyle.Flex : DisplayStyle.None;
+            _lightIsAfterlight = afterlight && !lettingGo;
+            _light.text = _lightIsAfterlight ? "afterlight · cosmos II" : "a point of light";
+            _light.style.display = lettingGo || afterlight ? DisplayStyle.Flex : DisplayStyle.None;
             _session = session;
             _epitaph.text = epitaph ?? "";
             _meaning.text = last == null ? "" : $"meaning {NumberFormatter.Percent(last.Meaning)} · constants {NumberFormatter.ShortNumber(last.Constants)}";
             _offer.style.display = offer ? DisplayStyle.Flex : DisplayStyle.None;
             _offer.SetEnabled(true);
-            _offer.text = "the whole of the law · coming soon";
+            _offer.text = FakeDoor ? "the whole of the law · coming soon" : OfferLabel;
             Rebuild();
             Root.AddToClassList("screen--shown");
         }

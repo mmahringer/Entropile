@@ -23,3 +23,22 @@ namespace Entropile.Services.Store
         public void Restore(Action<IEnumerable<string>> done) => done?.Invoke(new string[0]);
     }
 }
+
+namespace Entropile.Services.Store
+{
+    /// <summary>
+    /// PROVISIONAL, until Unity IAP is in: every purchase succeeds at once and costs nothing, so the gates
+    /// (The Long Dark, Cosmos II) can be played through. Owned products are kept by the caller (the
+    /// presentation keeps them outside the save, as a real store would, so Start over keeps them).
+    /// Swap for <see cref="FakeDoorStore"/> in the closed test, for Unity IAP in soft launch.
+    /// </summary>
+    public sealed class StubStore : IStoreGateway
+    {
+        readonly HashSet<string> _bought = new HashSet<string>();
+        public StubStore(IEnumerable<string> owned = null) { if (owned != null) foreach (var p in owned) _bought.Add(p); }
+        public bool IsFakeDoor => false;
+        public IEnumerable<string> Bought => _bought;
+        public void Purchase(string productId, Action<bool> done) { _bought.Add(productId); done?.Invoke(true); }
+        public void Restore(Action<IEnumerable<string>> done) => done?.Invoke(new List<string>(_bought));
+    }
+}
