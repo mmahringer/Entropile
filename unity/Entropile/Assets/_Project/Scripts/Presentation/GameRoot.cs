@@ -70,6 +70,7 @@ namespace Entropile.Presentation
         IHaptics _haptics;
         readonly ITilt _tilt = TiltDevice.Create();
         TiltState _tiltShown;
+        bool _tiltStarted, _lookWasOn;
         int _lastEpoch = -1;
         bool _wasFlare;
         BraidReveal _braid;
@@ -693,8 +694,10 @@ namespace Entropile.Presentation
             _witness.Setting = _settings.Witness;
             Application.targetFrameRate = _settings.TargetFrameRate;
             _sky.Sequential = _settings.SequentialWeave;
-            if (_settings.LookAround) _tilt.Start();
+            // tilt starts once the game shows (LookAround below), not over the splash; switching it on asks again
+            if (_settings.LookAround) { if (_tiltStarted) _tilt.Start(askAgain: !_lookWasOn); }
             else { _tilt.Stop(); _sky.Look.PauseTilt(); }
+            _lookWasOn = _settings.LookAround;
             if (_audio != null) _audio.Enabled = _settings.Music;
             _settings.WriteTo(_session.Settings);
         }
@@ -986,6 +989,11 @@ namespace Entropile.Presentation
         /// <summary>Per frame, in real seconds: the phone's turn moves the look into the endless Sky (not presence: a phone in a pocket moves too).</summary>
         void LookAround(double raw)
         {
+            if (!_tiltStarted && UnityEngine.Rendering.SplashScreen.isFinished)
+            {
+                _tiltStarted = true;
+                if (_settings.LookAround) _tilt.Start();
+            }
             if (_settings.LookAround && _tilt.Read(out var x, out var y)) _sky.Look.Tilt(x, y);
             else _sky.Look.PauseTilt();
             _sky.Look.Step(raw);
@@ -1003,7 +1011,7 @@ namespace Entropile.Presentation
             switch (_tilt.State)
             {
                 case TiltState.Live: return "turn your phone to look around · or drag empty sky";
-                case TiltState.NeedsTap: return "tap \"allow motion\" at the bottom of the screen";
+                case TiltState.NeedsTap: return "tap the gold \"allow motion\" pill at the top · switch off and on to see it again";
                 case TiltState.Denied: return "motion access was declined · drag empty sky instead";
                 case TiltState.Waiting: return "waiting for the phone's motion · drag empty sky meanwhile";
                 default: return "no motion sensor here · drag empty sky to look around";

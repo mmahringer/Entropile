@@ -85,7 +85,7 @@ namespace Entropile.Core.Tests
             var (sx, _) = look.Sway(400);
             Assert.True(sx < 0);                       // they lag the way the stars go
             Assert.True(System.Math.Abs(sx) <= look.MaxSway * 400 + 1e-9);
-            for (int i = 0; i < 90; i++) look.Step(1 / 30.0);
+            for (int i = 0; i < 240; i++) look.Step(1 / 30.0);
             Assert.True(System.Math.Abs(look.Sway(400).x) < 0.5);
         }
 

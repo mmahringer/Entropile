@@ -267,7 +267,6 @@ namespace Entropile.Presentation.Ui
             new[] { 0xc4412f, 0xe8893a, 0x7a1d18 }, new[] { 0x5a1a1a, 0x3a1012, 0x7a2a20 },
         };
 
-        /// <summary>Era light, two nebulae and the star field. Drawn only when the era, the seed or the size changes.</summary>
         /// <summary>The era's light around the field: fixed to the screen, it does not move when the player looks around.</summary>
         public static void Backdrop(Painter2D p, float w, float h, Era era)
         {
@@ -309,7 +308,7 @@ namespace Entropile.Presentation.Ui
                             {
                                 var q = new Vector2(at.x + cx * tw, at.y + cy * th);
                                 if (q.x + rad < 0 || q.y + rad < 0) continue;
-                                Glow(p, q, rad, col, 0.25f);
+                                Glow(p, q, rad, col, 0.33f);
                             }
                     }
                 }
@@ -322,10 +321,26 @@ namespace Entropile.Presentation.Ui
             {
                 float al = Mathf.Min(1f, alpha * (0.3f + r.Next() * 0.7f));
                 var col = Hex(cols[(int)(r.Next() * cols.Length) % cols.Length], al);
-                float x = r.Next() * tw, y = r.Next() * th, rad = (r.Next() * max + 0.3f) * s;
+                float x = r.Next() * tw, y = r.Next() * th, rad = (r.Next() * max + 0.55f) * s;
                 for (int cx = 0; cx <= 1; cx++)
                     for (int cy = 0; cy <= 1; cy++)
                         Disc(p, new Vector2(x + cx * tw, y + cy * th), rad, col);
+            }
+            if (!near) return;
+            // a few bright stars with a glow and a glint: landmarks that show the Sky moving when the phone turns
+            int bright = Mathf.Max(3, Mathf.RoundToInt(4 * screens));
+            for (int i = 0; i < bright; i++)
+            {
+                var col = Hex(cols[(int)(r.Next() * cols.Length) % cols.Length]);
+                float x = r.Next() * tw, y = r.Next() * th, size = (0.8f + r.Next() * 0.7f) * s;
+                for (int cx = 0; cx <= 1; cx++)
+                    for (int cy = 0; cy <= 1; cy++)
+                    {
+                        var c = new Vector2(x + cx * tw, y + cy * th);
+                        Glow(p, c, 14 * size, col, big ? 0.35f : 0.45f);
+                        Glint(p, c, 7 * size, A(col, 0.85f));
+                        Disc(p, c, 1.6f * size, A(Color.Lerp(col, Color.white, 0.6f), 0.95f));
+                    }
             }
         }
     }
