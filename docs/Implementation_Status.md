@@ -3,7 +3,27 @@
 What is built from `docs/Implementation_Concept.md`, what was measured along the way, and what is
 provisional. Updated with every implementation PR.
 
-## Built and tested
+## Outgrow: the rebuilt core (default mode since Dec 2026)
+
+Martin approved building the prototype (`prototype/outgrow`) into the game on 2026-12-08, with more
+physics ("like the three-body problem"). Design: `docs/Fun_Redesign.md` option B.
+
+| Area | Where | Tests |
+|---|---|---|
+| Universe sim: fuse, gas, stars, supernova chains, worlds, comets, life, minds, upgrades, laws | `Core/Outgrow/OutgrowSim.cs`, numbers in `balance.json` `outgrow` | `OutgrowTests`: determinism, hold to ignite, chain reaction, comet → life → mind, upgrades, pacing (good play 7–11 min), every law |
+| Physics: Plummer-softened N-body star gravity (symplectic Euler, 120 Hz), merges or bounces, birth spin, binaries, three-body chaos, ejections; worlds in gameplay gravity with tidal circularization and capture | `OutgrowSim.Physics`, `Watch` | stable binary; three-body divergence vs a two-body control; throw through a binary ejects; a world in orbit stays bound |
+| Snapshot of a running universe (bodies, shocks in flight, chain novae due) | `Core/Outgrow/OutgrowSnapshot.cs` | `OutgrowJourneyTests`: every body and counter round-trips; JSON is stable |
+| Journey: Constants, law offer, Big Bang, time away (autopilot at `away_speed`, at most two universes, a short absence waits at the Heat Death) | `Core/Outgrow/OutgrowJourney.cs`, `Autopilot.cs` | booking once, offer stable, away chains and caps |
+| Guide (one hint at a time) and synthesised sound | `PresentationLogic/OutgrowGuide.cs`, `OutgrowSynth.cs` | guide order and memory; sound bounded |
+| Unity mode: sky (Painter2D), gestures, HUD, Heat Death tally, law pick, return card, menu, save in PlayerPrefs `entropile.outgrow` | `Presentation/Outgrow`, `Resources/UI/Outgrow.uss` | compile-checked against stubs; PlayMode `OutgrowBootsTests` |
+| Mode switch (classic kept) | `Presentation/GameMode.cs`; classic Settings > GAME; Outgrow menu "Play the classic game" | classic PlayMode tests switch to classic first |
+
+Measured with the C# autopilot (seconds of universe, lives lived as log10): Good ~535 s and 10^420–455;
+Sloppy 10^460–508; Away 10^370–415; Lazy makes no life. About 25 ejections per universe. Merges stay
+near 45 % of ignitions; the sky shows them quietly. Not in `balance_sim.py` (Python) yet: Outgrow has no
+parity fixtures, its tests are the C# ones above.
+
+## Built and tested (classic mode)
 
 | Area | Where | Tests (`dotnet test dotnet/Entropile.sln`) |
 |---|---|---|

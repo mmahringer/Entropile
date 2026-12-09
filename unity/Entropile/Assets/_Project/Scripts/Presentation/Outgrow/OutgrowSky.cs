@@ -1,0 +1,456 @@
+using System;
+using System.Collections.Generic;
+using Entropile.Core.Outgrow;
+using Entropile.Presentation.Ui;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Entropile.Presentation.Outgrow
+{
+    /// <summary>
+    /// The Outgrow sky: draws the universe (Painter2D, as the prototype's canvas) and turns fingers into
+    /// the five verbs. Hold gas to ignite it; touch a dying star to set it off; drag a young star and let
+    /// go to throw it; drag a world next to a star to put it in orbit; flick a comet at a world.
+    /// The sim's 400 × 640 sky is scaled uniformly into the element and centred.
+    /// </summary>
+    public sealed class OutgrowSky : VisualElement
+    {
+        OutgrowSim _sim;
+        readonly VisualElement _back, _bodies, _labels;
+        SkyArt.Era _era = SkyArt.Era.Blue;
+        float _drawnW, _drawnH;
+        float _k = 1, _ox, _oy, _shake;
+        double _clock;
+        readonly System.Random _rng = new System.Random(3);
+
+        /// <summary>A finger did something the guide teaches ("throw").</summary>
+        public Action<string> Did;
+        /// <summary>Any touch on the sky.</summary>
+        public Action Touched;
+        /// <summary>A tap on a star too young to go off (feedback sound).</summary>
+        public Action TooYoung;
+
+        public OutgrowSky()
+        {
+            AddToClassList("og-sky");
+            pickingMode = PickingMode.Position;
+            _back = Layer(DrawBack);
+            _bodies = Layer(Draw);
+            _labels = new VisualElement();
+            _labels.AddToClassList("og-labels");
+            _labels.pickingMode = PickingMode.Ignore;
+            Add(_labels);
+            RegisterCallback<PointerDownEvent>(OnDown);
+            RegisterCallback<PointerMoveEvent>(OnMove);
+            RegisterCallback<PointerUpEvent>(OnUp);
+        }
+
+        VisualElement Layer(Action<MeshGenerationContext> draw)
+        {
+            var v = new VisualElement();
+            v.AddToClassList("og-layer");
+            v.pickingMode = PickingMode.Ignore;
+            v.generateVisualContent += draw;
+            Add(v);
+            return v;
+        }
+
+        public OutgrowSim Sim
+        {
+            get => _sim;
+            set { _sim = value; _finger = null; _particles.Clear(); foreach (var f in _floats) f.Life = 0; }
+        }
+
+        // ---- sky units and pixels ----------------------------------------------------------------
+
+        void Fit()
+        {
+            float w = contentRect.width, h = contentRect.height;
+            if (_sim == null || w <= 0 || h <= 0) return;
+            float sw = (float)_sim.P.Width, sh = (float)_sim.P.Height;
+            _k = Mathf.Min(w / sw, h / sh);
+            _ox = (w - sw * _k) / 2;
+            _oy = (h - sh * _k) / 2;
+        }
+
+        Vector2 Px(double x, double y) => new Vector2(_ox + (float)x * _k, _oy + (float)y * _k);
+        double UnitX(Vector2 p) => (p.x - _ox) / _k;
+        double UnitY(Vector2 p) => (p.y - _oy) / _k;
+
+        /// <summary>A body's place on screen, for overlays (labels, toasts).</summary>
+        public Vector2 ScreenOf(double x, double y) => Px(x, y);
+
+        // ---- fingers --------------------------------------------------------------------------------
+
+        enum Grip { Gas, Star, World, Comet }
+
+        sealed class Finger
+        {
+            public Grip Kind;
+            public Body Body;
+            public double X0, Y0, X, Y, Vx, Vy, LastT;
+            public bool Drag;
+            public int Id;
+        }
+
+        Finger _finger;
+
+        static T Pick<T>(List<T> list, double x, double y, double r) where T : Body
+        {
+            T best = null; double bd = r * r;
+            foreach (var o in list)
+            {
+                double d = (o.X - x) * (o.X - x) + (o.Y - y) * (o.Y - y);
+                if (d < bd) { bd = d; best = o; }
+            }
+            return best;
+        }
+
+        void OnDown(PointerDownEvent e)
+        {
+            Touched?.Invoke();
+            if (_sim == null || _sim.Ended || _finger != null) return;
+            Fit();
+            double x = UnitX(e.localPosition), y = UnitY(e.localPosition);
+            Finger f = null;
+            var cm = Pick(_sim.Comets, x, y, 44);
+            var st = Pick(_sim.Stars, x, y, 40);
+            if (cm != null) { _sim.Grab(cm); f = new Finger { Kind = Grip.Comet, Body = cm, Drag = true }; }
+            else if (st != null && st.Dying(_sim.P)) { _sim.TapStar(st); return; }
+            else
+            {
+                var w = Pick(_sim.Worlds, x, y, 40);
+                var n = Pick(_sim.Nebulae, x, y, 48);
+                if (w != null) { _sim.Grab(w); f = new Finger { Kind = Grip.World, Body = w, Drag = true }; }
+                else if (n != null) { _sim.BeginHold(n); f = new Finger { Kind = Grip.Gas, Body = n }; }
+                else if (st != null) { st.Pulse = 1; f = new Finger { Kind = Grip.Star, Body = st }; }
+            }
+            if (f == null) return;
+            f.X0 = f.X = x; f.Y0 = f.Y = y; f.LastT = _clock; f.Id = e.pointerId;
+            _finger = f;
+            this.CapturePointer(e.pointerId);
+        }
+
+        void OnMove(PointerMoveEvent e)
+        {
+            var f = _finger;
+            if (f == null || _sim == null) return;
+            double x = UnitX(e.localPosition), y = UnitY(e.localPosition);
+            double dt = Math.Max(1.0 / 120, _clock - f.LastT);
+            f.Vx = f.Vx * 0.4 + 0.6 * (x - f.X) / dt;
+            f.Vy = f.Vy * 0.4 + 0.6 * (y - f.Y) / dt;
+            f.X = x; f.Y = y; f.LastT = _clock;
+            if (f.Kind == Grip.Star && !f.Drag && (x - f.X0) * (x - f.X0) + (y - f.Y0) * (y - f.Y0) > 12 * 12)
+            {
+                f.Drag = true;
+                _sim.Grab(f.Body);
+            }
+            if (f.Drag) _sim.MoveHeld(f.Body, x, y);
+            if (f.Kind == Grip.Gas && (f.Body.X - x) * (f.Body.X - x) + (f.Body.Y - y) * (f.Body.Y - y) > 70 * 70)
+            {
+                _sim.CancelHold();
+                Let(f);
+            }
+        }
+
+        void OnUp(PointerUpEvent e)
+        {
+            var f = _finger;
+            if (f == null || _sim == null) return;
+            Let(f);
+            bool stale = _clock - f.LastT > 0.09;          // the finger stopped before it lifted: no throw
+            double vx = stale ? 0 : f.Vx, vy = stale ? 0 : f.Vy;
+            switch (f.Kind)
+            {
+                case Grip.Gas: _sim.EndHold(); break;
+                case Grip.Star:
+                    if (f.Drag) { _sim.Release(f.Body, vx, vy); Did?.Invoke("throw"); }
+                    else { Float(f.Body.X, f.Body.Y - 14, ((Star)f.Body).AgeFraction > 0.4 ? "almost" : "too young · drag to throw", Dim, 0); TooYoung?.Invoke(); }
+                    break;
+                case Grip.World: _sim.Release(f.Body, vx, vy); break;
+                case Grip.Comet:
+                    var c = f.Body;
+                    if (Math.Sqrt(vx * vx + vy * vy) > 60) _sim.Release(c, vx, vy);
+                    else _sim.Release(c, c.Vx, c.Vy);
+                    break;
+            }
+        }
+
+        void Let(Finger f)
+        {
+            _finger = null;
+            this.ReleasePointer(f.Id);
+        }
+
+        /// <summary>The universe ended or the app paused: let go of whatever the finger held.</summary>
+        public void Drop()
+        {
+            var f = _finger;
+            if (f == null) return;
+            Let(f);
+            if (_sim == null) return;
+            if (f.Kind == Grip.Gas) _sim.CancelHold();
+            else if (f.Body.Held) _sim.Release(f.Body, 0, 0);
+        }
+
+        // ---- effects --------------------------------------------------------------------------------
+
+        struct Spark { public double X, Y, Vx, Vy, T, Life; public Color Col; }
+        readonly List<Spark> _particles = new List<Spark>();
+
+        sealed class FloatText { public Label L; public double X, Y, T, Life; }
+        readonly List<FloatText> _floats = new List<FloatText>();
+        readonly List<Label> _pop = new List<Label>();
+
+        static readonly Color Gold = SkyArt.Hex(0xffd27a), LifeCol = SkyArt.Hex(0x7fe0b4), Mind = SkyArt.Hex(0xc3a3ff), Dim = SkyArt.Hex(0x9a96a8), Ice = SkyArt.Hex(0xbcd2ff);
+        public static Color GoldColor => Gold;
+        public static Color LifeColor => LifeCol;
+        public static Color MindColor => Mind;
+
+        public void Burst(double x, double y, Color col, int n)
+        {
+            for (int i = 0; i < n && _particles.Count < 400; i++)
+            {
+                double a = _rng.NextDouble() * Math.PI * 2, v = 20 + _rng.NextDouble() * 140;
+                _particles.Add(new Spark { X = x, Y = y, Vx = Math.Cos(a) * v, Vy = Math.Sin(a) * v, Life = 0.5 + _rng.NextDouble() * 0.7, Col = col });
+            }
+        }
+
+        /// <summary>A word that rises from a place on the sky and fades. Size 0 small, 1 medium, 2 big.</summary>
+        public void Float(double x, double y, string text, Color col, int size)
+        {
+            FloatText f = null;
+            foreach (var q in _floats) if (q.Life <= q.T) { f = q; break; }
+            if (f == null)
+            {
+                if (_floats.Count >= 14) return;
+                f = new FloatText { L = new Label() };
+                f.L.AddToClassList("og-float");
+                f.L.pickingMode = PickingMode.Ignore;
+                _labels.Add(f.L);
+                _floats.Add(f);
+            }
+            f.X = x; f.Y = y; f.T = 0; f.Life = 1.4;
+            f.L.text = text;
+            f.L.style.color = col;
+            f.L.EnableInClassList("og-float--md", size == 1);
+            f.L.EnableInClassList("og-float--lg", size >= 2);
+            f.L.style.display = DisplayStyle.Flex;
+        }
+
+        public void Shake(float amount) => _shake = Mathf.Max(_shake, amount);
+
+        /// <summary>What a sim event looks like on the sky.</summary>
+        public void Show(OutgrowEvent e)
+        {
+            switch (e.Kind)
+            {
+                case OutgrowEventKind.Ignite: Burst(e.X, e.Y, Gold, 14); break;
+                case OutgrowEventKind.Nova:
+                    int chain = (int)e.Value;
+                    Burst(e.X, e.Y, SkyArt.Hex(0xffb070), 24 + chain * 6);
+                    Shake(Mathf.Min(14, 3 + chain * 2));
+                    if (double.TryParse(e.Text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var gain))
+                        Float(e.X, e.Y - 10, "+" + OutgrowHud.Short(gain), Gold, chain > 2 ? 2 : 1);
+                    if (chain >= 2) Float(e.X, e.Y - 34, "chain ×" + chain, Gold, 2);
+                    break;
+                case OutgrowEventKind.Merge: Burst(e.X, e.Y, SkyArt.Hex(0xfff0d0), 18); Float(e.X, e.Y - 16, "merge", Dim, 0); Shake(3); break;
+                case OutgrowEventKind.Fed: Burst(e.X, e.Y, SkyArt.Hex(0xb8a8ff), 6); break;
+                case OutgrowEventKind.Orbit: Burst(e.X, e.Y, Ice, 10); break;
+                case OutgrowEventKind.Capture: Float(e.X, e.Y - 16, "captured", Ice, 0); break;
+                case OutgrowEventKind.Life: Burst(e.X, e.Y, LifeCol, 26); Float(e.X, e.Y - 22, "life: the " + e.Text, LifeCol, 1); break;
+                case OutgrowEventKind.Mind: Burst(e.X, e.Y, Mind, 30); break;
+                case OutgrowEventKind.Binary: Float(e.X, e.Y - 28, "binary star", Ice, 1); break;
+                case OutgrowEventKind.ThreeBody: Float(e.X, e.Y - 28, "three-body tangle", Ice, 1); break;
+                case OutgrowEventKind.Ejected: Burst(e.X, e.Y, Ice, 12); Float(e.X, e.Y - 18, "ejected", Ice, 1); break;
+                case OutgrowEventKind.StarDied: Burst(e.X, e.Y, SkyArt.Hex(0x8a5040), 8); break;
+            }
+        }
+
+        /// <summary>Per frame: effects age, the sky redraws.</summary>
+        public void Tick(double dt)
+        {
+            _clock += dt;
+            _shake = Mathf.Max(0, _shake - (float)dt * 30);
+            for (int i = _particles.Count - 1; i >= 0; i--)
+            {
+                var p = _particles[i];
+                p.T += dt;
+                if (p.T >= p.Life) { _particles.RemoveAt(i); continue; }
+                double k = Math.Exp(-dt * 2);
+                p.Vx *= k; p.Vy *= k; p.X += p.Vx * dt; p.Y += p.Vy * dt;
+                _particles[i] = p;
+            }
+            Fit();
+            foreach (var f in _floats)
+            {
+                if (f.Life <= f.T) { f.L.style.display = DisplayStyle.None; continue; }
+                f.T += dt;
+                var at = Px(f.X, f.Y - f.T * 40);
+                f.L.style.left = at.x; f.L.style.top = at.y;
+                f.L.style.opacity = Mathf.Clamp01((float)(2.5 * (f.Life - f.T)));
+            }
+            Populations();
+            if (_sim != null)
+            {
+                var era = SkyArt.EraOf(1 - _sim.Fuel / _sim.P.Fuel);
+                if (era != _era) { _era = era; _back.MarkDirtyRepaint(); }
+            }
+            if (contentRect.width != _drawnW || contentRect.height != _drawnH) _back.MarkDirtyRepaint();
+            _bodies.MarkDirtyRepaint();
+        }
+
+        /// <summary>The people on each living world in orbit, under it (as the prototype).</summary>
+        void Populations()
+        {
+            int n = 0;
+            if (_sim != null)
+                foreach (var w in _sim.Worlds)
+                {
+                    if (w.Life == null || w.Host == null || n >= 16) continue;
+                    if (n == _pop.Count)
+                    {
+                        var l = new Label();
+                        l.AddToClassList("og-pop");
+                        l.pickingMode = PickingMode.Ignore;
+                        _labels.Add(l);
+                        _pop.Add(l);
+                    }
+                    var lab = _pop[n++];
+                    var at = Px(w.X, w.Y + 14);
+                    lab.style.display = DisplayStyle.Flex;
+                    lab.style.left = at.x; lab.style.top = at.y;
+                    lab.text = Entropile.Services.Format.NumberFormatter.Huge(w.Life.Lp);
+                    lab.EnableInClassList("og-pop--mind", w.Life.Mind);
+                }
+            for (int i = n; i < _pop.Count; i++) _pop[i].style.display = DisplayStyle.None;
+        }
+
+        // ---- drawing --------------------------------------------------------------------------------
+
+        void DrawBack(MeshGenerationContext ctx)
+        {
+            float w = contentRect.width, h = contentRect.height;
+            _drawnW = w; _drawnH = h;
+            if (w <= 0 || h <= 0) return;
+            var p = ctx.painter2D;
+            SkyArt.Backdrop(p, w, h, _era);
+            SkyArt.StarTile(p, w, h, w / 430f, _era, 7, false, 1);
+        }
+
+        static Color A(Color c, float a) { c.a = a; return c; }
+
+        static Color StarColor(Star s)
+        {
+            double k = Math.Min(1, s.AgeFraction);
+            if (k < 0.5) return new Color(1f, 236 / 255f, 190 / 255f, 1);
+            float m = (float)((k - 0.5) / 0.5);
+            return new Color(1f, (236 - 150 * m) / 255f, (190 - 160 * m) / 255f, 1);
+        }
+
+        void Ring(Painter2D p, Vector2 c, float r, Color col, float width, float from = 0, float to = 360)
+        {
+            if (r < 0.5f) return;
+            p.strokeColor = col; p.lineWidth = width;
+            p.BeginPath(); p.Arc(c, r, Angle.Degrees(from), Angle.Degrees(to)); p.Stroke();
+        }
+
+        void Draw(MeshGenerationContext ctx)
+        {
+            if (_sim == null) return;
+            Fit();
+            var p = ctx.painter2D;
+            float sx = (float)(_rng.NextDouble() - 0.5) * _shake, sy = (float)(_rng.NextDouble() - 0.5) * _shake;
+            _ox += sx; _oy += sy;
+            float t = (float)_clock, k = _k;
+            float fade = _sim.Ended ? Mathf.Max(0, 1 - (float)_sim.EndedFor / 3) : 1;
+            var P = _sim.P;
+
+            // gas: drifting coloured puffs that shrink and brighten while a finger charges them
+            foreach (var n in _sim.Nebulae)
+            {
+                float a = Mathf.Min(1, (float)(_sim.T - n.Born) * 2), ch = Mathf.Min(1.25f, (float)n.Charge), r = (float)n.Radius;
+                for (int q = 0; q < 4; q++)
+                {
+                    float ox = Mathf.Cos((float)n.Seed + q * 1.7f + t * 0.3f) * r * 0.4f, oy = Mathf.Sin((float)n.Seed + q * 2.3f + t * 0.25f) * r * 0.35f;
+                    var col = q % 2 == 1 ? new Color(120 / 255f, 110 / 255f, 1f, 1) : new Color(1f, 140 / 255f, 200 / 255f, 1);
+                    SkyArt.Glow(p, Px(n.X + ox, n.Y + oy), r * (1 - ch * 0.45f) * k, col, a * (q % 2 == 1 ? 0.35f : 0.25f));
+                }
+                if (ch > 0)
+                {
+                    SkyArt.Glow(p, Px(n.X, n.Y), (10 + ch * 16) * k, new Color(1f, 0.9f, 0.67f, 1), ch * 0.8f);
+                    Ring(p, Px(n.X, n.Y), (r + 6) * k, new Color(1f, 0.86f, 0.6f, 0.8f), 2, -90, -90 + 360 * Mathf.Min(1, ch / 1.25f));
+                }
+            }
+
+            // orbits under the worlds
+            foreach (var w in _sim.Worlds)
+            {
+                if (w.Host == null) continue;
+                float d = (float)Math.Sqrt((w.X - w.Host.X) * (w.X - w.Host.X) + (w.Y - w.Host.Y) * (w.Y - w.Host.Y));
+                Ring(p, Px(w.Host.X, w.Host.Y), d * k, w.Life != null ? A(LifeCol, 0.22f * fade) : new Color(0.7f, 0.75f, 1f, 0.09f * fade), 1);
+            }
+
+            // stars: a warm halo and a white core; a dying star swells, reddens and pulses
+            foreach (var s in _sim.Stars)
+            {
+                var col = StarColor(s);
+                bool dying = s.Dying(P);
+                float R = (float)(s.Size(P) * (1 + s.Pulse * 0.6)) * (dying ? 1 + 0.25f * Mathf.Sin(t * 8) : 1) * k;
+                SkyArt.Glow(p, Px(s.X, s.Y), R * 4, col, 0.32f * fade);
+                SkyArt.Glow(p, Px(s.X, s.Y), R * 1.6f, new Color(1f, 0.98f, 0.92f, 1), fade);
+                if (dying) Ring(p, Px(s.X, s.Y), R * 2.2f, new Color(1f, 0.47f, 0.31f, 0.3f + 0.3f * Mathf.Sin(t * 6)), 1.5f);
+            }
+
+            // shockwaves
+            foreach (var sh in _sim.Shocks)
+            {
+                float a = Mathf.Clamp01(1 - (float)(sh.R / sh.Max));
+                if (sh.R < 1) continue;
+                Ring(p, Px(sh.X, sh.Y), (float)sh.R * k, new Color(1f, 0.78f, 0.5f, a), 3 + sh.Chain);
+                SkyArt.Disc(p, Px(sh.X, sh.Y), (float)sh.R * k, new Color(1f, 0.67f, 0.35f, 0.07f * a));
+            }
+
+            // worlds: a small disc with a shadow; life glows green, a mind violet
+            foreach (var w in _sim.Worlds)
+            {
+                var L = w.Life;
+                float wa = fade * (w.Free > 14 ? Mathf.Max(0, (float)(20 - w.Free) / 6) : 1);
+                if (L != null) SkyArt.Glow(p, Px(w.X, w.Y), (16 + Mathf.Min(20, (float)L.Lp)) * k, L.Mind ? Mind : LifeCol, 0.5f * fade);
+                SkyArt.Disc(p, Px(w.X, w.Y), 7 * k, A(L == null ? SkyArt.Hex(0x8f9bbf) : L.Mind ? Mind : LifeCol, wa));
+                SkyArt.Disc(p, Px(w.X + 2.5, w.Y + 1.5), 6 * k, new Color(0, 0, 0, 0.35f * wa));
+            }
+
+            // comets: a green tail and a bright head
+            foreach (var c in _sim.Comets)
+            {
+                for (int i = 0; i < c.Tail.Count; i++)
+                    SkyArt.Disc(p, Px(c.Tail[i].x, c.Tail[i].y), (3 + i * 0.5f) * k * 0.6f, new Color(0.55f, 1f, 0.82f, 0.5f * i / c.Tail.Count));
+                SkyArt.Glow(p, Px(c.X, c.Y), 14 * k, new Color(0.78f, 1f, 0.92f, 1), 1);
+            }
+
+            foreach (var q in _particles)
+                SkyArt.Disc(p, Px(q.X, q.Y), 1.6f * k, A(q.Col, 1 - (float)(q.T / q.Life)));
+
+            // what the finger is doing: the throw it would make, the orbit a world would take
+            var f = _finger;
+            if (f != null && f.Drag && f.Body != null)
+            {
+                var from = Px(f.Body.X, f.Body.Y);
+                p.strokeColor = new Color(0.75f, 0.8f, 1f, 0.5f); p.lineWidth = 1;
+                p.BeginPath(); p.MoveTo(from); p.LineTo(Px(f.Body.X + f.Vx * 0.15, f.Body.Y + f.Vy * 0.15)); p.Stroke();
+                if (f.Kind == Grip.World)
+                {
+                    Star best = null; double bd = 90;
+                    foreach (var s in _sim.Stars)
+                    {
+                        double d = Math.Sqrt((s.X - f.Body.X) * (s.X - f.Body.X) + (s.Y - f.Body.Y) * (s.Y - f.Body.Y));
+                        if (d < bd) { bd = d; best = s; }
+                    }
+                    if (best != null) SkyArt.DashedRing(p, Px(best.X, best.Y), (float)Math.Max(26, bd) * k, new Color(0.75f, 0.8f, 1f, 0.7f));
+                }
+            }
+            _ox -= sx; _oy -= sy;
+        }
+    }
+}

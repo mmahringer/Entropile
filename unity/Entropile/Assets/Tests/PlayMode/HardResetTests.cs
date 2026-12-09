@@ -15,6 +15,8 @@ namespace Entropile.Tests
         public IEnumerator Hard_reset_begins_a_fresh_game()
         {
             GameRoot root = null;
+            // Outgrow is the default game now; these tests drive the classic one (kept as "classic")
+            if (Object.FindAnyObjectByType<GameRoot>() == null) GameMode.Switch(classic: true, remember: false);
             for (int i = 0; i < 30 && root == null; i++)
             {
                 root = Object.FindAnyObjectByType<GameRoot>();

@@ -1,0 +1,67 @@
+/* Outgrow the end (Presentation/Outgrow): the prototype's look (prototype/outgrow/index.html) in UI Toolkit.
+   Near-black indigo, star gold, life green, mind violet; Cormorant numbers, Inter labels. */
+
+.og-sky { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: #05060d; overflow: hidden; }
+.og-layer, .og-labels { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+
+.og-float { position: absolute; translate: -50% -50%; font-size: 13px; -unity-font: resource("Fonts/Inter-SemiBold"); -unity-font-definition: initial; -unity-text-align: middle-center; white-space: nowrap; }
+.og-float--md { font-size: 17px; }
+.og-float--lg { font-size: 24px; -unity-font: resource("Fonts/Cormorant-Medium"); }
+.og-pop { position: absolute; translate: -50% 0; font-size: 11px; color: rgba(200, 240, 220, 0.85); white-space: nowrap; }
+.og-pop--mind { color: rgb(215, 195, 255); }
+
+/* the fuse, the hero number, the light */
+.og-top { position: absolute; left: 0; right: 0; top: 0; padding: 10px 16px 0 16px; align-items: center; }
+.og-fuel { flex-direction: row; align-items: center; align-self: stretch; }
+.og-fuel-text, .og-burn { font-size: 12px; color: #9a96a8; }
+.og-burn { min-width: 0; margin-left: 8px; }
+.og-fuel-track { flex-grow: 1; height: 3px; margin-left: 10px; background-color: #1d1c2b; border-radius: 2px; overflow: hidden; }
+.og-fuel-fill { height: 100%; width: 100%; background-color: #ffd27a; }
+.og-fuel-fill--low { background-color: #ff7a45; }
+.og-menu { margin: 0 0 0 10px; padding: 2px 8px; min-width: 36px; height: 28px; font-size: 14px; color: #9a96a8; background-color: rgba(18, 17, 32, 0.6); border-width: 1px; border-color: #2b2840; border-radius: 14px; }
+.og-hero { margin-top: 8px; font-size: 52px; color: #ffd27a; -unity-font: resource("Fonts/Cormorant-Medium"); -unity-font-definition: initial; -unity-text-align: middle-center;
+    text-shadow: 0px 0px 24px rgba(255, 190, 90, 0.35); transition-property: scale; transition-duration: 0.12s; }
+.og-hero--pop { scale: 1.15 1.15; }
+.og-hero-label { font-size: 12px; color: #9a96a8; letter-spacing: 1px; }
+.og-light { margin-top: 4px; font-size: 14px; color: #ece6d6; }
+
+/* one hint, one toast */
+.og-hint-box { position: absolute; left: 20px; right: 20px; bottom: 100px; align-items: center; opacity: 0; transition-property: opacity; transition-duration: 0.6s; }
+.og-hint-box--on { opacity: 1; }
+.og-hint { font-size: 21px; color: #d9d2ff; -unity-font: resource("Fonts/Cormorant-Italic"); -unity-font-definition: initial; -unity-text-align: middle-center; white-space: normal; }
+.og-toast { position: absolute; left: 16px; right: 16px; top: 38%; align-items: center; opacity: 0; scale: 0.94 0.94; transition-property: opacity, scale; transition-duration: 0.4s; }
+.og-toast--on { opacity: 1; scale: 1 1; }
+.og-toast-title { font-size: 28px; color: #ffd27a; -unity-font: resource("Fonts/Cormorant-Medium"); -unity-font-definition: initial; -unity-text-align: middle-center; text-shadow: 0px 0px 20px rgba(255, 200, 100, 0.5); }
+.og-toast-note { font-size: 13px; color: #9a96a8; -unity-text-align: middle-center; white-space: normal; }
+
+/* the four upgrades */
+.og-bar { position: absolute; left: 0; right: 0; bottom: 0; flex-direction: row; padding: 8px 4px 10px 4px; }
+.og-up { flex-grow: 1; flex-basis: 0; margin: 0 3px; min-height: 66px; padding: 6px 2px; border-width: 1px; border-color: #2b2840; border-radius: 14px;
+    background-color: rgba(18, 17, 32, 0.88); align-items: center; justify-content: center; transition-property: scale, border-color; transition-duration: 0.08s; }
+.og-up:active { scale: 0.95 0.95; }
+.og-up-name { font-size: 13px; color: #9a96a8; -unity-font: resource("Fonts/Inter-SemiBold"); -unity-font-definition: initial; }
+.og-up-note { font-size: 9px; color: #6f6b80; -unity-text-align: middle-center; white-space: normal; }
+.og-up-cost { font-size: 12px; color: #9a96a8; margin-top: 2px; }
+.og-up--ok { border-color: #a8853f; }
+.og-up--ok .og-up-name { color: #ffd27a; }
+.og-up--ok .og-up-cost { color: #ece6d6; }
+
+/* cards: intro, Heat Death, laws, return, menu */
+.og-card { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(4, 5, 12, 0.92); align-items: center; justify-content: center; padding: 24px; }
+.og-card-body { align-items: center; width: 100%; max-width: 420px; }
+.og-h1 { font-size: 38px; color: #ece6d6; -unity-font: resource("Fonts/Cormorant-Medium"); -unity-font-definition: initial; -unity-text-align: middle-center; margin-bottom: 8px; }
+.og-p { font-size: 14px; color: #9a96a8; -unity-text-align: middle-center; white-space: normal; margin: 4px 0; }
+.og-tally { flex-direction: row; justify-content: center; margin: 2px 0; transition-property: opacity; transition-duration: 0.4s; }
+.og-tally-key { font-size: 20px; color: #ece6d6; -unity-font: resource("Fonts/Cormorant-Medium"); -unity-font-definition: initial; margin-right: 8px; }
+.og-tally-value { font-size: 20px; color: #ffd27a; -unity-font: resource("Fonts/Cormorant-Medium"); -unity-font-definition: initial; }
+.og-big { font-size: 46px; color: #ffd27a; -unity-font: resource("Fonts/Cormorant-Medium"); -unity-font-definition: initial; -unity-text-align: middle-center; margin-top: 10px;
+    transition-property: scale; transition-duration: 0.2s; }
+.og-big--done { scale: 1.12 1.12; }
+.og-civ { font-size: 17px; color: #7fe0b4; -unity-font: resource("Fonts/Cormorant-Italic"); -unity-font-definition: initial; transition-property: opacity; transition-duration: 0.5s; }
+.og-hidden { opacity: 0; }
+.og-btn { margin-top: 18px; min-height: 44px; padding: 10px 26px; border-width: 1px; border-color: #a8853f; border-radius: 24px; background-color: #17142a; color: #ffd27a; font-size: 16px;
+    -unity-font: resource("Fonts/Inter-SemiBold"); -unity-font-definition: initial; }
+.og-btn--quiet { border-color: #3a3556; color: #ece6d6; margin-top: 10px; }
+.og-law { align-self: stretch; margin-top: 10px; padding: 14px; border-width: 1px; border-color: #3a3556; border-radius: 16px; background-color: #120f22; align-items: flex-start; }
+.og-law-name { font-size: 21px; color: #ffd27a; -unity-font: resource("Fonts/Cormorant-Medium"); -unity-font-definition: initial; }
+.og-law-text { font-size: 14px; color: #ece6d6; white-space: normal; }

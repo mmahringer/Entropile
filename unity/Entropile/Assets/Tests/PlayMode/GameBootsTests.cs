@@ -20,6 +20,8 @@ namespace Entropile.Tests
         public IEnumerator Game_boots_in_an_empty_scene_and_the_universe_decays()
         {
             GameRoot root = null;
+            // Outgrow is the default game now; these tests drive the classic one (kept as "classic")
+            if (Object.FindAnyObjectByType<GameRoot>() == null) GameMode.Switch(classic: true, remember: false);
             for (int i = 0; i < 30 && root == null; i++)
             {
                 root = Object.FindAnyObjectByType<GameRoot>();
