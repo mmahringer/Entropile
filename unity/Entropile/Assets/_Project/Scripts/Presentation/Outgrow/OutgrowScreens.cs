@@ -161,10 +161,31 @@ namespace Entropile.Presentation.Outgrow
     public sealed class OutgrowReturn : OutgrowCard
     {
         public Action Done;
+        Label _bar;
+
+        /// <summary>The absence is being played (a time-lapse behind the card).</summary>
+        public void Begin(double seconds)
+        {
+            Body.Clear();
+            Body.Add(El.Label("While you were away", "og-h1"));
+            Body.Add(El.Label(NumberFormatter.Duration(seconds) + ". The universe burns on without you, faster and more carelessly…", "og-p"));
+            _bar = El.Label("", "og-tally-value");
+            Body.Add(_bar);
+            Progress(0);
+            Open();
+        }
+
+        public void Progress(double f)
+        {
+            if (_bar == null) return;
+            int n = (int)Math.Round(Math.Max(0, Math.Min(1, f)) * 20);
+            _bar.text = new string('●', n) + new string('·', 20 - n);
+        }
 
         public void Show(OutgrowJourney.AwayReport r)
         {
             Body.Clear();
+            _bar = null;
             Body.Add(El.Label("While you were away", "og-h1"));
             Body.Add(El.Label(NumberFormatter.Duration(r.Seconds) + ". The universe burned on without you, faster and more carelessly.", "og-p"));
             void Row(string k, string v)

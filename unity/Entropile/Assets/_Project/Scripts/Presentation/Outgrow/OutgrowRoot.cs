@@ -134,7 +134,26 @@ namespace Entropile.Presentation.Outgrow
             if (_doc.rootVisualElement != null) GameRoot.ApplySafeArea(_doc.rootVisualElement);
         }
 
-        bool Paused => _intro.Shown || _menu.Shown || _return.Shown;
+        bool Paused => _intro.Shown || _menu.Shown || _return.Shown || _awayRun != null;
+
+        // time away is played in slices over frames (a time-lapse), so a phone never freezes
+        OutgrowJourney.AwayRun _awayRun;
+        bool _awayCard;
+        const double AwaySliceSim = 2, AwayFrameBudgetMs = 12;
+
+        void PlayAway()
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            bool done = false;
+            while (!done && watch.Elapsed.TotalMilliseconds < AwayFrameBudgetMs) done = _awayRun.Advance(AwaySliceSim);
+            if (_sky.Sim != _journey.Sim) _sky.Sim = _journey.Sim;
+            if (_awayCard) _return.Progress(_awayRun.Progress);
+            if (!done) return;
+            var rep = _awayRun.Report;
+            _awayRun = null;
+            if (_awayCard) _return.Show(rep);
+            SaveNow();
+        }
 
         void Update()
         {
@@ -142,6 +161,7 @@ namespace Entropile.Presentation.Outgrow
             double raw = Time.unscaledDeltaTime;
             if (raw > FrameGapSeconds) { Away(raw); raw = 0; }      // WebGL: a hidden tab stops the frames, the gap arrives at once
             double dt = Math.Min(0.05, raw);
+            if (_awayRun != null) PlayAway();
             var sim = _journey.Sim;
             if (!Paused && dt > 0)
             {
@@ -250,10 +270,11 @@ namespace Entropile.Presentation.Outgrow
             _sky.Drop();
             bool waiting = _journey.Sim.Ended;          // ended before they left: it waits at its Heat Death
             if (waiting) return;
-            var rep = _journey.Away(seconds);
-            _sky.Sim = _journey.Sim;
-            if (seconds >= ReturnCardAfter) { _end.Close(); _return.Show(rep); }
-            SaveNow();
+            if (_awayRun != null) while (!_awayRun.Advance(1e9)) { }       // a second absence while the first still plays
+            _awayRun = _journey.BeginAway(seconds);
+            _awayCard = seconds >= ReturnCardAfter;
+            if (_awayCard) { _end.Close(); _return.Begin(seconds); }
+            PlayAway();
         }
 
         /// <summary>Writes the journey (also called by the page when the tab hides, and before a mode switch).</summary>

@@ -461,8 +461,8 @@
   "_comment_q1q2": "journey.tuning_steps (tenths|whole) and journey.inscribe (auto|next_checkin|present_big_bang|queued) are implementation questions Q1/Q2; see docs/Implementation_Concept.md section 13 and docs/Implementation_Status.md. Q2 decided 2026-12-07 (Martin): 'queued' is the game's rule (the player queues the next Invariant; while away only that one is inscribed, once affordable). The other values stay for comparison.",
   "outgrow": {
     "_comment": "Outgrow core (docs/Fun_Redesign.md option B, Martin 2026-12-08). Sky units: the sky is width x height; times are universe seconds. Every key is a field of Core/Outgrow/OutgrowParams.cs (snake_case); missing keys keep the code's defaults.",
-    "width": 400, "height": 640,
-    "fuel": 120, "fuel_seconds": 760, "burn_per_star": 0.025, "burn_max": 1.5, "last_light": 12, "last_light_rate": 1.4,
+    "width": 800, "height": 1280, "wrap": 1, "comet_life": 24,
+    "fuel": 120, "fuel_seconds": 900, "burn_per_star": 0.0166, "burn_max": 1.5, "last_light": 12, "last_light_rate": 1.4,
     "neb_max": 4, "neb_max_cap": 12, "neb_every": 3.2, "neb_every_min": 0.8, "neb_every_per_level": 0.3,
     "hold_ignite": 0.35, "hold_full": 1.25, "hold_rate": 1.6,
     "star_life_min": 26, "star_life_max": 34, "star_size": 8, "star_max_mass": 3.5, "dying_at": 0.5, "chain_at": 0.4,
@@ -472,7 +472,7 @@
     "circularize_radial": 1.2, "circularize_tangent": 0.8,
     "gas_pull": 0.03, "gas_range": 200, "gas_drag": 0.6, "comet_pull": 0.3,
     "birth_spin": 1.0, "birth_spin_range": 140, "birth_min_gap": 50,
-    "shock_speed": 2.2, "shock_radius": 0.2, "shock_push_world": 200, "shock_push_star": 110, "shock_push_gas": 90, "shock_chain_push": 0.15,
+    "shock_speed": 2.2, "shock_radius": 0.1, "shock_push_world": 200, "shock_push_star": 110, "shock_push_gas": 90, "shock_chain_push": 0.15,
     "eject_speed": 90, "eject_quiet": 8,
     "life_start": 3, "growth": 0.22, "growth_per_level": 0.1, "mind_growth": 1.05, "mind_at": 7, "mind_step": 5, "adrift_growth": 0.25,
     "comet_every": 14, "comet_first": 4, "world_fade": 20,
@@ -487,6 +487,7 @@
     "_comment_v2_step2": "the life cycle (docs/Outgrow_Ideas_v2.md section 3): protostars grow planets from metal-rich gas (Z >= 1); light stars end as giants then white dwarfs, heavy ones (nova_mass) as supernovae leaving neutron stars or black holes (black_hole_mass); every death gives back one cloud one generation richer; black holes swallow and evaporate after hole_life.",
     "proto_seconds": 3, "proto_light": 0.3, "nova_mass": 1.6, "giant_seconds": 5, "giant_light": 1.5,
     "dwarf_light": 0.25, "neutron_light": 0.5, "neutron_mass": 1.0, "remnant_life": 40, "black_hole_mass": 3.2, "max_black_holes": 1, "hole_life": 45,
-    "hole_horizon": 4, "hole_max_mass": 5, "hole_growth": 0.25, "hole_eat_light": 10, "remnant_gas_speed": 55
+    "hole_horizon": 4, "hole_max_mass": 5, "hole_growth": 0.25, "hole_eat_light": 10, "remnant_gas_speed": 55, "remnant_gas_calm": 2.5, "remnant_gas_chance": 0.5,
+    "_comment_v2_step3": "a sky without edges (docs/Outgrow_Ideas_v2.md section 2): 2 x 2 screens that wrap around (wrap 1), comets fade after comet_life; the bigger sky holds more stars, so the fuse is longer and each star burns it less."
   }
 }

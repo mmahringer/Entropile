@@ -12,9 +12,9 @@ namespace Entropile.Core.Outgrow
     public sealed class OutgrowParams
     {
         // the sky
-        public double Width = 400, Height = 640;
+        public double Width = 800, Height = 1280, Wrap = 1, CometLife = 24;
         // the fuse
-        public double Fuel = 120, FuelSeconds = 760, BurnPerStar = 1.0 / 40, BurnMax = 1.5, LastLight = 12, LastLightRate = 1.4;
+        public double Fuel = 120, FuelSeconds = 900, BurnPerStar = 0.0166, BurnMax = 1.5, LastLight = 12, LastLightRate = 1.4;
         // gas
         public double NebMax = 4, NebMaxCap = 12, NebEvery = 3.2, NebEveryMin = 0.8, NebEveryPerLevel = 0.3;
         public double HoldIgnite = 0.35, HoldFull = 1.25, HoldRate = 1.6;
@@ -27,7 +27,7 @@ namespace Entropile.Core.Outgrow
         public double CircularizeRadial = 1.2, CircularizeTangent = 0.8;
         public double GasPull = 0.03, GasRange = 200, GasDrag = 0.6, CometPull = 0.3;
         public double BirthSpin = 1.0, BirthSpinRange = 140, BirthMinGap = 50;
-        public double ShockSpeed = 2.2, ShockRadius = 0.2, ShockPushWorld = 200, ShockPushStar = 110, ShockPushGas = 90, ShockChainPush = 0.15;
+        public double ShockSpeed = 2.2, ShockRadius = 0.1, ShockPushWorld = 200, ShockPushStar = 110, ShockPushGas = 90, ShockChainPush = 0.15;
         public double EjectSpeed = 90, EjectQuiet = 8;
         // life
         public double LifeStart = 3, Growth = 0.22, GrowthPerLevel = 0.1, MindGrowth = 1.05, MindAt = 7, MindStep = 5, AdriftGrowth = 0.25;
@@ -49,7 +49,7 @@ namespace Entropile.Core.Outgrow
         // giants and white dwarfs, heavy ones as supernovae leaving neutron stars or black holes; every death leaves gas
         public double ProtoSeconds = 3, ProtoLight = 0.3, NovaMass = 1.6, GiantSeconds = 5, GiantLight = 1.5;
         public double DwarfLight = 0.25, NeutronLight = 0.5, NeutronMass = 1.0, RemnantLife = 40, BlackHoleMass = 3.2, MaxBlackHoles = 1, HoleLife = 45;
-        public double HoleHorizon = 4, HoleMaxMass = 5, HoleGrowth = 0.25, HoleEatLight = 10, RemnantGasSpeed = 55;
+        public double HoleHorizon = 4, HoleMaxMass = 5, HoleGrowth = 0.25, HoleEatLight = 10, RemnantGasSpeed = 55, RemnantGasCalm = 2.5, RemnantGasChance = 0.5;
 
         public static OutgrowParams FromJson(JsonObject o)
         {

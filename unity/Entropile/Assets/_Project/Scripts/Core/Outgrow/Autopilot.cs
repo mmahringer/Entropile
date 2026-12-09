@@ -72,7 +72,7 @@ namespace Entropile.Core.Outgrow
         static double Isolation(OutgrowSim sim, Star s)
         {
             double best = 999;
-            foreach (var o in sim.Stars) if (o != s) best = Math.Min(best, Math.Sqrt((o.X - s.X) * (o.X - s.X) + (o.Y - s.Y) * (o.Y - s.Y)));
+            foreach (var o in sim.Stars) if (o != s) best = Math.Min(best, sim.Distance(o, s));
             return best;
         }
 

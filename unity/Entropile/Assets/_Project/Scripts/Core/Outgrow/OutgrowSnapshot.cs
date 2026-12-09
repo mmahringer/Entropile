@@ -58,7 +58,7 @@ namespace Entropile.Core.Outgrow
             }
             o["worlds"] = worlds;
             var comets = new List<object>();
-            foreach (var c in Comets) comets.Add(Bod(c));
+            foreach (var c in Comets) { var j = Bod(c); j["age"] = c.Age; comets.Add(j); }
             o["comets"] = comets;
             var shocks = new List<object>();
             foreach (var sh in Shocks)
@@ -128,7 +128,7 @@ namespace Entropile.Core.Outgrow
                     Kept = j.Bool("kept"), Free = j.Num("free"), Seed = j.Num("sd"),
                 }));
             }
-            foreach (JsonObject j in o.Arr("comets")) sim.Comets.Add(Load(j, new Comet()));
+            foreach (JsonObject j in o.Arr("comets")) sim.Comets.Add(Load(j, new Comet { Age = j.Num("age", 0) }));
             var byId = new Dictionary<int, Body>();
             foreach (var b in sim.Nebulae) byId[b.Id] = b;
             foreach (var b in sim.Stars) byId[b.Id] = b;

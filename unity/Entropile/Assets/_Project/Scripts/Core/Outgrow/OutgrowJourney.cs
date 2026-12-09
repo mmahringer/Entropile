@@ -89,35 +89,70 @@ namespace Entropile.Core.Outgrow
         /// <summary>Away time left (real seconds) below which an ended universe waits for the player.</summary>
         public const double WaitAtHeatDeath = 90;
 
-        public AwayReport Away(double seconds, int maxUniverses = 2, double maxStep = 1.0 / 60)
+        /// <summary>The whole absence at once (tests, short gaps). On a phone use <see cref="BeginAway"/> and advance it over frames.</summary>
+        public AwayReport Away(double seconds, int maxUniverses = 2, double maxStep = 1.0 / 30)
         {
-            var rep = new AwayReport { Seconds = Math.Max(0, seconds), LogLivesBefore = Sim.LogLives };
-            double left = rep.Seconds * P.AwaySpeed, c0 = Constants;
-            int ign0 = Sim.Ignited, nov0 = Sim.Novae;
-            var bot = new Autopilot(Autopilot.Style.Away, SeedOf(Universe) + 5);
-            while (left > 1e-9)
+            var run = BeginAway(seconds, maxUniverses, maxStep);
+            while (!run.Advance(3600)) { }
+            return run.Report;
+        }
+
+        /// <summary>An absence to play through in slices, so a phone can show it as a time-lapse instead of freezing.</summary>
+        public AwayRun BeginAway(double seconds, int maxUniverses = 2, double maxStep = 1.0 / 30) => new AwayRun(this, seconds, maxUniverses, maxStep);
+
+        public sealed class AwayRun
+        {
+            readonly OutgrowJourney _j;
+            readonly int _max;
+            readonly double _maxStep, _c0;
+            double _left;
+            int _ign0, _nov0;
+            Autopilot _bot;
+            public readonly AwayReport Report;
+            public bool Done { get; private set; }
+            /// <summary>0..1 of the absence played so far.</summary>
+            public double Progress => Report.Seconds <= 0 ? 1 : 1 - _left / (Report.Seconds * _j.P.AwaySpeed);
+
+            internal AwayRun(OutgrowJourney j, double seconds, int maxUniverses, double maxStep)
             {
-                if (Sim.Ended)
-                {
-                    // a short absence ends at the Heat Death, so the player sees it; a long one moves on
-                    if (rep.Ended.Count >= maxUniverses || left / P.AwaySpeed < WaitAtHeatDeath) break;
-                    rep.Ignited += Sim.Ignited - ign0; rep.Novae += Sim.Novae - nov0;
-                    rep.Ended.Add(Finish());
-                    var offer = Offer();
-                    BigBang(offer[(int)(new PyRandom(SeedOf(Universe) + 23).Random() * offer.Length)]);
-                    ign0 = 0; nov0 = 0;
-                    bot = new Autopilot(Autopilot.Style.Away, SeedOf(Universe) + 5);
-                }
-                double h = Math.Min(left, P.AwayStep);
-                bot.Act(Sim);
-                Sim.Step(h, maxStep);
-                Sim.TakeEvents();
-                left -= h;
+                _j = j; _max = maxUniverses; _maxStep = maxStep;
+                Report = new AwayReport { Seconds = Math.Max(0, seconds), LogLivesBefore = j.Sim.LogLives };
+                _left = Report.Seconds * j.P.AwaySpeed; _c0 = j.Constants;
+                _ign0 = j.Sim.Ignited; _nov0 = j.Sim.Novae;
+                _bot = new Autopilot(Autopilot.Style.Away, j.SeedOf(j.Universe) + 5);
             }
-            rep.Ignited += Sim.Ignited - ign0; rep.Novae += Sim.Novae - nov0;
-            rep.LogLivesAfter = Sim.LogLives;
-            rep.ConstantsGained = Constants - c0;
-            return rep;
+
+            /// <summary>Plays up to <paramref name="simSeconds"/> of universe time. Returns true when the absence is over.</summary>
+            public bool Advance(double simSeconds)
+            {
+                if (Done) return true;
+                var j = _j;
+                while (_left > 1e-9 && simSeconds > 1e-9)
+                {
+                    if (j.Sim.Ended)
+                    {
+                        // a short absence ends at the Heat Death, so the player sees it; a long one moves on
+                        if (Report.Ended.Count >= _max || _left / j.P.AwaySpeed < WaitAtHeatDeath) { _left = 0; break; }
+                        Report.Ignited += j.Sim.Ignited - _ign0; Report.Novae += j.Sim.Novae - _nov0;
+                        Report.Ended.Add(j.Finish());
+                        var offer = j.Offer();
+                        j.BigBang(offer[(int)(new PyRandom(j.SeedOf(j.Universe) + 23).Random() * offer.Length)]);
+                        _ign0 = 0; _nov0 = 0;
+                        _bot = new Autopilot(Autopilot.Style.Away, j.SeedOf(j.Universe) + 5);
+                    }
+                    double h = Math.Min(_left, j.P.AwayStep);
+                    _bot.Act(j.Sim);
+                    j.Sim.Step(h, _maxStep);
+                    j.Sim.TakeEvents();
+                    _left -= h; simSeconds -= h;
+                }
+                if (_left > 1e-9) return false;
+                Done = true;
+                Report.Ignited += j.Sim.Ignited - _ign0; Report.Novae += j.Sim.Novae - _nov0;
+                Report.LogLivesAfter = j.Sim.LogLives;
+                Report.ConstantsGained = j.Constants - _c0;
+                return true;
+            }
         }
 
         public JsonObject ToJson()
