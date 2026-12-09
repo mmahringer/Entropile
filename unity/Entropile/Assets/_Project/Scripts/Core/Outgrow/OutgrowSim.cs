@@ -177,7 +177,7 @@ namespace Entropile.Core.Outgrow
         }
 
         /// <summary>Plummer-softened acceleration of star mass m at distance (dx, dy).</summary>
-        double PlummerA(double m, double r2, double soft) => GStar * m / Math.Pow(r2 + soft * soft, 1.5);
+        double PlummerA(double m, double r2, double soft) { double q = r2 + soft * soft; return GStar * m / (q * Math.Sqrt(q)); }
 
         int _bornZ;
         /// <summary>The youngest generation of stars so far (1 = primordial).</summary>
@@ -203,7 +203,7 @@ namespace Entropile.Core.Outgrow
                 Star anchor = null; double best = 0;
                 foreach (var o in Stars)
                 {
-                    double dx = o.X - n.X, dy = o.Y - n.Y, r2 = dx * dx + dy * dy;
+                    double dx = DX(n.X, o.X), dy = DY(n.Y, o.Y), r2 = dx * dx + dy * dy;
                     if (r2 > P.BirthSpinRange * P.BirthSpinRange) continue;
                     double pull = o.Mass / (r2 + 1);
                     if (pull > best) { best = pull; anchor = o; }
@@ -211,8 +211,8 @@ namespace Entropile.Core.Outgrow
                 double vx = n.Vx * 0.5, vy = n.Vy * 0.5;
                 if (anchor != null)
                 {
-                    double dx = n.X - anchor.X, dy = n.Y - anchor.Y, r = Math.Sqrt(dx * dx + dy * dy) + 1e-9;
-                    if (r < P.BirthMinGap) { n.X = anchor.X + dx / r * P.BirthMinGap; n.Y = anchor.Y + dy / r * P.BirthMinGap; dx = n.X - anchor.X; dy = n.Y - anchor.Y; r = P.BirthMinGap; }
+                    double dx = DX(anchor.X, n.X), dy = DY(anchor.Y, n.Y), r = Math.Sqrt(dx * dx + dy * dy) + 1e-9;
+                    if (r < P.BirthMinGap) { dx = dx / r * P.BirthMinGap; dy = dy / r * P.BirthMinGap; n.X = anchor.X + dx; n.Y = anchor.Y + dy; r = P.BirthMinGap; }
                     double v = r * Math.Sqrt(PlummerA(anchor.Mass + mass, r * r, P.StarSoft)) * P.BirthSpin * Rnd(0.92, 1.08);
                     double dir = _rng.Random() < 0.5 ? -1 : 1;
                     double rx = -dy / r * v * dir, ry = dx / r * v * dir, share = mass / (anchor.Mass + mass);
@@ -249,7 +249,7 @@ namespace Entropile.Core.Outgrow
             var rem = Remnant(s, hole ? StarKind.BlackHole : StarKind.Neutron, hole ? s.Mass : P.NeutronMass);
             foreach (var w in Worlds) if (w.Host == s) w.Host = rem;
             sh.Hit.Add(rem);
-            sh.Hit.Add(Cloud(s, 22));
+            if (_rng.Random() < P.RemnantGasChance) sh.Hit.Add(Cloud(s, 22));
             if (hole) Emit(OutgrowEventKind.BlackHole, s.X, s.Y, s.Mass);
         }
 
@@ -305,7 +305,12 @@ namespace Entropile.Core.Outgrow
 
         public void Grab(Body b) { b.Held = true; if (b is World w) w.Host = null; }
 
-        public void MoveHeld(Body b, double x, double y) { if (b.Held) { b.X = Clamp(x, 0, P.Width); b.Y = Clamp(y, 0, P.Height); } }
+        public void MoveHeld(Body b, double x, double y)
+        {
+            if (!b.Held) return;
+            if (Wraps) { b.X = Mod(x, P.Width); b.Y = Mod(y, P.Height); }
+            else { b.X = Clamp(x, 0, P.Width); b.Y = Clamp(y, 0, P.Height); }
+        }
 
         /// <summary>Let go with the finger's velocity. A world let go next to a star snaps into orbit.</summary>
         public void Release(Body b, double vx, double vy)
@@ -320,7 +325,7 @@ namespace Entropile.Core.Outgrow
                 if (best != null && (bd < 70 || Math.Sqrt(Sq(w.Vx - best.Vx) + Sq(w.Vy - best.Vy)) < 260))
                 {
                     double rc = Math.Max(26, best.Size(P) * 1.4) + 4;
-                    if (bd < rc) { w.X = best.X + (w.X - best.X) / (bd + 1e-9) * rc; w.Y = best.Y + (w.Y - best.Y) / (bd + 1e-9) * rc; }
+                    if (bd < rc) { w.X = best.X + DX(best.X, w.X) / (bd + 1e-9) * rc; w.Y = best.Y + DY(best.Y, w.Y) / (bd + 1e-9) * rc; }
                     Orbit(w, best, Cross(w, best) < 0 ? -1 : 1);
                     w.Kept = true;
                     Emit(OutgrowEventKind.Orbit, w.X, w.Y);
@@ -347,7 +352,7 @@ namespace Entropile.Core.Outgrow
         /// <summary>Gives a world a circular orbit around a star (dir ±1 picks the sense).</summary>
         public void Orbit(World w, Star s, int dir = 1)
         {
-            double dx = w.X - s.X, dy = w.Y - s.Y, r = Math.Max(20, Math.Sqrt(dx * dx + dy * dy));
+            double dx = DX(s.X, w.X), dy = DY(s.Y, w.Y), r = Math.Max(20, Math.Sqrt(dx * dx + dy * dy));
             double v = Math.Sqrt(P.GWorld * s.Mass / r);
             w.Vx = s.Vx - dy / r * v * dir; w.Vy = s.Vy + dx / r * v * dir;
             w.Host = s; w.LastCapture = s;
@@ -355,8 +360,25 @@ namespace Entropile.Core.Outgrow
 
         static double Sq(double x) => x * x;
         static double Clamp(double x, double a, double b) => x < a ? a : x > b ? b : x;
-        static double Dist(Body a, Body b) => Math.Sqrt(Sq(a.X - b.X) + Sq(a.Y - b.Y));
-        static double Cross(World w, Star s) => (w.X - s.X) * (w.Vy - s.Vy) - (w.Y - s.Y) * (w.Vx - s.Vx);
+        double Dist(Body a, Body b) => Math.Sqrt(Sq(DX(a.X, b.X)) + Sq(DY(a.Y, b.Y)));
+        /// <summary>Distance between two bodies, the short way round a sky without edges.</summary>
+        public double Distance(Body a, Body b) => Dist(a, b);
+        double Cross(World w, Star s) => DX(s.X, w.X) * (w.Vy - s.Vy) - DY(s.Y, w.Y) * (w.Vx - s.Vx);
+
+        /// <summary>The sky has no edges (P.Wrap): it wraps around like a torus, and every distance is the shortest one.</summary>
+        public bool Wraps => P.Wrap > 0;
+        /// <summary>to − from along x, the short way round.</summary>
+        public double DX(double from, double to) => Short(to - from, P.Width);
+        public double DY(double from, double to) => Short(to - from, P.Height);
+        double Short(double d, double size)
+        {
+            if (!Wraps) return d;
+            double h = size / 2;
+            while (d > h) d -= size;          // positions stay inside the sky, so this runs at most once or twice
+            while (d < -h) d += size;
+            return d;
+        }
+        static double Mod(double x, double m) { x %= m; return x < 0 ? x + m : x; }
 
         // ---------------- time ----------------
 
@@ -413,8 +435,8 @@ namespace Entropile.Core.Outgrow
                 for (int j = i + 1; j < ns; j++)
                 {
                     Star a = Stars[i], b = Stars[j];
-                    double dx = b.X - a.X, dy = b.Y - a.Y, r2 = dx * dx + dy * dy;
-                    double f = GStar / Math.Pow(r2 + P.StarSoft * P.StarSoft, 1.5);
+                    double dx = DX(a.X, b.X), dy = DY(a.Y, b.Y), r2 = dx * dx + dy * dy;
+                    double q = r2 + P.StarSoft * P.StarSoft, f = GStar / (q * Math.Sqrt(q));
                     ax[i] += f * b.Mass * dx; ay[i] += f * b.Mass * dy;
                     ax[j] -= f * a.Mass * dx; ay[j] -= f * a.Mass * dy;
                 }
@@ -447,7 +469,7 @@ namespace Entropile.Core.Outgrow
                 var h = w.Host;
                 if (h != null && Stars.Contains(h))
                 {
-                    double dx = w.X - h.X, dy = w.Y - h.Y, r = Math.Sqrt(dx * dx + dy * dy) + 1e-9, nx = dx / r, ny = dy / r;
+                    double dx = DX(h.X, w.X), dy = DY(h.Y, w.Y), r = Math.Sqrt(dx * dx + dy * dy) + 1e-9, nx = dx / r, ny = dy / r;
                     double rvx = w.Vx - h.Vx, rvy = w.Vy - h.Vy, vr = rvx * nx + rvy * ny, vt = -rvx * ny + rvy * nx;
                     double vt0 = (vt >= 0 ? 1 : -1) * Math.Sqrt(P.GWorld * h.Mass / Math.Max(r, 24));
                     double nvr = vr * Math.Exp(-dt * P.CircularizeRadial), nvt = vt + (vt0 - vt) * (1 - Math.Exp(-dt * P.CircularizeTangent));
@@ -459,7 +481,7 @@ namespace Entropile.Core.Outgrow
                 {
                     double d = Dist(w, s), rc = Math.Max(26, s.Size(P) * 1.8);
                     if (d >= rc) continue;
-                    w.X = s.X + (w.X - s.X) / (d + 1e-9) * rc; w.Y = s.Y + (w.Y - s.Y) / (d + 1e-9) * rc;
+                    w.X = s.X + DX(s.X, w.X) / (d + 1e-9) * rc; w.Y = s.Y + DY(s.Y, w.Y) / (d + 1e-9) * rc;
                     if (w.Host != s)
                     {
                         Orbit(w, s, Cross(w, s) < 0 ? -1 : 1);
@@ -504,7 +526,7 @@ namespace Entropile.Core.Outgrow
                     Nebula a = Nebulae[i], b = Nebulae[j];
                     if (a.Mass + b.Mass > P.GasMaxMass + 1e-9 || Dist(a, b) > (a.Radius + b.Radius) * P.GasMerge) continue;
                     double m = a.Mass + b.Mass;
-                    a.X = (a.X * a.Mass + b.X * b.Mass) / m; a.Y = (a.Y * a.Mass + b.Y * b.Mass) / m;
+                    a.X += DX(a.X, b.X) * b.Mass / m; a.Y += DY(a.Y, b.Y) * b.Mass / m;
                     a.Vx = (a.Vx * a.Mass + b.Vx * b.Mass) / m; a.Vy = (a.Vy * a.Mass + b.Vy * b.Mass) / m;
                     a.Radius = Math.Min(60, Math.Sqrt(a.Radius * a.Radius + b.Radius * b.Radius));
                     a.Mass = m; a.Charge = Math.Max(a.Charge, b.Charge); a.Held |= b.Held;
@@ -522,6 +544,8 @@ namespace Entropile.Core.Outgrow
                 double sp = c.Speed;
                 if (sp > 700) { c.Vx *= 700 / sp; c.Vy *= 700 / sp; }
                 c.X += c.Vx * dt; c.Y += c.Vy * dt;
+                c.Age += dt;
+                if (Wraps) { c.X = Mod(c.X, P.Width); c.Y = Mod(c.Y, P.Height); }
             }
         }
 
@@ -530,7 +554,7 @@ namespace Entropile.Core.Outgrow
             ax = 0; ay = 0;
             foreach (var s in Stars)
             {
-                double dx = s.X - o.X, dy = s.Y - o.Y, r2 = dx * dx + dy * dy;
+                double dx = DX(o.X, s.X), dy = DY(o.Y, s.Y), r2 = dx * dx + dy * dy;
                 if (r2 > range * range) continue;
                 double r = Math.Sqrt(r2) + 1e-9, a = g * s.Mass / (r2 + soft * soft);
                 ax += a * dx / r; ay += a * dy / r;
@@ -541,7 +565,7 @@ namespace Entropile.Core.Outgrow
         void Fall(Body o, double dt)
         {
             if (o.Held) return;
-            double dx = WellX - o.X, dy = WellY - o.Y, r2 = dx * dx + dy * dy;
+            double dx = DX(o.X, WellX), dy = DY(o.Y, WellY), r2 = dx * dx + dy * dy;
             if (r2 > P.WellRange * P.WellRange) return;
             double r = Math.Sqrt(r2) + 1e-9, a = P.WellG * r / (r2 + P.WellSoft * P.WellSoft);     // ~1/r: it reaches far, and gently
             o.Vx += a * dx / r * dt; o.Vy += a * dy / r * dt;
@@ -553,7 +577,7 @@ namespace Entropile.Core.Outgrow
             Star best = null; double ba = 0;
             foreach (var s in Stars)
             {
-                double dx = w.X - s.X, dy = w.Y - s.Y, r2 = dx * dx + dy * dy;
+                double dx = DX(s.X, w.X), dy = DY(s.Y, w.Y), r2 = dx * dx + dy * dy;
                 if (r2 > P.CaptureRange * P.CaptureRange) continue;
                 double ve2 = Sq(w.Vx - s.Vx) + Sq(w.Vy - s.Vy);
                 if (ve2 / 2 - P.GWorld * s.Mass / Math.Sqrt(r2 + P.WorldSoft * P.WorldSoft) >= 0) continue;
@@ -565,6 +589,7 @@ namespace Entropile.Core.Outgrow
 
         void Wall(Body o, double m)
         {
+            if (Wraps) { o.X = Mod(o.X, P.Width); o.Y = Mod(o.Y, P.Height); return; }
             double e = P.Restitution;
             if (o.X < m) { o.X = m; o.Vx = Math.Abs(o.Vx) * e; }
             if (o.X > P.Width - m) { o.X = P.Width - m; o.Vx = -Math.Abs(o.Vx) * e; }
@@ -595,7 +620,7 @@ namespace Entropile.Core.Outgrow
                     double m = a.Mass + b.Mass;
                     if (m > P.StarMaxMass + 1e-9 || a.Remnant || b.Remnant)
                     {
-                        double nx = (b.X - a.X) / (d + 1e-9), ny = (b.Y - a.Y) / (d + 1e-9), o = (rr - d) / 2;
+                        double nx = DX(a.X, b.X) / (d + 1e-9), ny = DY(a.Y, b.Y) / (d + 1e-9), o = (rr - d) / 2;
                         a.X -= nx * o; a.Y -= ny * o; b.X += nx * o; b.Y += ny * o;
                         double va = a.Vx * nx + a.Vy * ny, vb = b.Vx * nx + b.Vy * ny;
                         if (va - vb > 0)
@@ -609,7 +634,7 @@ namespace Entropile.Core.Outgrow
                     Star keep = a.Mass >= b.Mass ? a : b, lose = keep == a ? b : a;
                     double frac = Math.Max(a.AgeFraction, b.AgeFraction);
                     keep.Vx = (a.Vx * a.Mass + b.Vx * b.Mass) / m; keep.Vy = (a.Vy * a.Mass + b.Vy * b.Mass) / m;
-                    keep.X = (a.X * a.Mass + b.X * b.Mass) / m; keep.Y = (a.Y * a.Mass + b.Y * b.Mass) / m;
+                    keep.X = a.X + DX(a.X, b.X) * b.Mass / m; keep.Y = a.Y + DY(a.Y, b.Y) * b.Mass / m;
                     keep.Mass = m; keep.Life = Math.Max(a.Life, b.Life) + 3; keep.Age = frac * keep.Life; keep.Pulse = 1;
                     Stars.Remove(lose);
                     foreach (var w in Worlds) if (w.Host == lose) w.Host = keep;
@@ -693,6 +718,8 @@ namespace Entropile.Core.Outgrow
         {
             double rate = 0, sm = StarMult;
             _ending.Clear();
+            _orbiting.Clear();
+            foreach (var w in Worlds) if (w.Host != null) _orbiting[w.Host] = _orbiting.TryGetValue(w.Host, out int c) ? c + 1 : 1;
             for (int i = Stars.Count - 1; i >= 0; i--)
             {
                 var s = Stars[i];
@@ -700,8 +727,7 @@ namespace Entropile.Core.Outgrow
                 s.Age += dt * hurry;
                 s.PhaseT += dt * hurry;
                 s.Pulse = Math.Max(0, s.Pulse - dt * 2);
-                int orb = 0;
-                foreach (var w in Worlds) if (w.Host == s) orb++;
+                _orbiting.TryGetValue(s, out int orb);
                 rate += P.LightPerStar * sm * s.Mass * (1 + P.LightPerOrbit * orb) * KindLight(s.Kind);
                 switch (s.Kind)
                 {
@@ -717,7 +743,7 @@ namespace Entropile.Core.Outgrow
                         if (s.PhaseT < P.GiantSeconds) break;
                         // the giant puffs off its envelope (enriched gas) and leaves a white dwarf
                         s.Kind = StarKind.WhiteDwarf; s.PhaseT = 0; s.Mass *= 0.6; s.Age = 0; s.Life = double.PositiveInfinity;
-                        Cloud(s, 18);
+                        if (_rng.Random() < P.RemnantGasChance) Cloud(s, 18);
                         Emit(OutgrowEventKind.WhiteDwarf, s.X, s.Y);
                         break;
                     case StarKind.BlackHole:
@@ -745,6 +771,7 @@ namespace Entropile.Core.Outgrow
         }
 
         readonly List<Star> _ending = new List<Star>();
+        readonly Dictionary<Star, int> _orbiting = new Dictionary<Star, int>();
 
         double KindLight(StarKind k) => k switch
         {
@@ -761,7 +788,7 @@ namespace Entropile.Core.Outgrow
                 double r2 = sh.R * sh.R, push = 1 + P.ShockChainPush * sh.Chain;
                 foreach (var w in Worlds) PushIfHit(sh, w, r2, P.ShockPushWorld * push);
                 foreach (var c in Comets) PushIfHit(sh, c, r2, P.ShockPushWorld * push);
-                foreach (var s in Stars) if (!sh.Hit.Contains(s) && Sq(s.X - sh.X) + Sq(s.Y - sh.Y) < r2)
+                foreach (var s in Stars) if (!sh.Hit.Contains(s) && Sq(DX(sh.X, s.X)) + Sq(DY(sh.Y, s.Y)) < r2)
                     {
                         PushIfHit(sh, s, r2, P.ShockPushStar * push);
                         if (s.Age > s.Life * P.ChainAt && !_pendingNovae.Exists(q => q.star == s))
@@ -771,13 +798,13 @@ namespace Entropile.Core.Outgrow
                 for (int i = Nebulae.Count - 1; i >= 0; i--)
                 {
                     var n = Nebulae[i];
-                    if (sh.Hit.Contains(n) || Sq(n.X - sh.X) + Sq(n.Y - sh.Y) >= r2) continue;
-                    double dx = n.X - sh.X, dy = n.Y - sh.Y, r = Math.Sqrt(dx * dx + dy * dy) + 1e-9;
+                    if (sh.Hit.Contains(n) || n.Z > 0 && T - n.Born < P.RemnantGasCalm || Sq(DX(sh.X, n.X)) + Sq(DY(sh.Y, n.Y)) >= r2) continue;
+                    double dx = DX(sh.X, n.X), dy = DY(sh.Y, n.Y), r = Math.Sqrt(dx * dx + dy * dy) + 1e-9;
                     n.Vx += dx / r * P.ShockPushGas; n.Vy += dy / r * P.ShockPushGas;
                     Ignite(n);
                     Light += P.ChainShockLight * StarMult * sh.Chain;
                 }
-                if (Has("dust")) foreach (var w in Worlds) if (w.Life == null && Sq(w.X - sh.X) + Sq(w.Y - sh.Y) < r2) SeedLife(w);
+                if (Has("dust")) foreach (var w in Worlds) if (w.Life == null && Sq(DX(sh.X, w.X)) + Sq(DY(sh.Y, w.Y)) < r2) SeedLife(w);
                 if (sh.R > sh.Max) Shocks.RemoveAt(k);
             }
         }
@@ -785,7 +812,7 @@ namespace Entropile.Core.Outgrow
         void PushIfHit(Shock sh, Body o, double r2, double k)
         {
             if (sh.Hit.Contains(o) || o.Held) return;
-            double dx = o.X - sh.X, dy = o.Y - sh.Y, d2 = dx * dx + dy * dy;
+            double dx = DX(sh.X, o.X), dy = DY(sh.Y, o.Y), d2 = dx * dx + dy * dy;
             if (d2 >= r2) return;
             sh.Hit.Add(o);
             double r = Math.Sqrt(d2) + 1e-9, f = k * Math.Max(0, 1 - r / sh.Max);
@@ -806,7 +833,7 @@ namespace Entropile.Core.Outgrow
                     bool left = _rng.Random() < 0.5;
                     var c = new Comet
                     {
-                        Id = _nextId++, X = left ? -20 : P.Width + 20, Y = Rnd(40, P.Height - 100),
+                        Id = _nextId++, X = left ? (Wraps ? Rnd(0, P.Width) : -20) : (Wraps ? Rnd(0, P.Width) : P.Width + 20), Y = Rnd(40, P.Height - 100),
                         Vx = (left ? 1 : -1) * Rnd(40, 60), Vy = Rnd(-10, 10),
                     };
                     Comets.Add(c);
@@ -819,9 +846,10 @@ namespace Entropile.Core.Outgrow
                 c.Tail.Add((c.X, c.Y));
                 if (c.Tail.Count > 18) c.Tail.RemoveAt(0);
                 World hit = null;
-                foreach (var w in Worlds) if (w.Life == null && Sq(w.X - c.X) + Sq(w.Y - c.Y) < 26 * 26) { hit = w; break; }
+                foreach (var w in Worlds) if (w.Life == null && Sq(DX(c.X, w.X)) + Sq(DY(c.Y, w.Y)) < 26 * 26) { hit = w; break; }
                 if (hit != null && !(c.Held && hit.Host == null)) { SeedLife(hit); Comets.RemoveAt(i); continue; }
-                if (!c.Held && (c.X < -60 || c.X > P.Width + 60 || c.Y < -60 || c.Y > P.Height + 60)) Comets.RemoveAt(i);
+                bool gone = Wraps ? c.Age > P.CometLife : c.X < -60 || c.X > P.Width + 60 || c.Y < -60 || c.Y > P.Height + 60;
+                if (!c.Held && gone) Comets.RemoveAt(i);
             }
             for (int i = Worlds.Count - 1; i >= 0; i--)
             {

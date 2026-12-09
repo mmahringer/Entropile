@@ -18,7 +18,7 @@ namespace Entropile.PresentationLogic
         public string Key { get; private set; }
         public string Text { get; private set; }
 
-        public static readonly string[] Keys = { "bang", "hold", "nova", "buy", "orbit", "comet", "well", "hasten", "throw" };
+        public static readonly string[] Keys = { "bang", "hold", "nova", "buy", "orbit", "comet", "look", "well", "hasten", "throw" };
 
         public static string TextOf(string key)
         {
@@ -31,6 +31,7 @@ namespace Entropile.PresentationLogic
                 case "orbit": return "Drag the new world next to a star";
                 case "comet": return "Throw the comet at a world in orbit";
                 case "throw": return "Drag a young star and throw it. Gravity does the rest.";
+                case "look": return "Drag empty sky to look around · pinch to zoom";
                 case "well": return "Hold empty sky: your finger pulls like gravity";
                 case "hasten": return "Hold a young star to hurry its time";
                 default: return null;
@@ -59,7 +60,7 @@ namespace Entropile.PresentationLogic
             if (Key != null)
             {
                 _shownFor += dt;
-                if ((Key == "throw" || Key == "well" || Key == "hasten") && _shownFor > 12) Done(Key);      // suggestions, not tasks
+                if ((Key == "throw" || Key == "look" || Key == "well" || Key == "hasten") && _shownFor > 12) Done(Key);      // suggestions, not tasks
             }
             if (sim.Ended) { Key = null; Text = null; return; }
             string want = Want(sim);
@@ -78,6 +79,7 @@ namespace Entropile.PresentationLogic
                 foreach (var w in sim.Worlds) if (w.Host == null && w.Life == null) return "orbit";
             if (!IsDone("comet") && sim.Comets.Count > 0)
                 foreach (var w in sim.Worlds) if (w.Host != null && w.Life == null) return "comet";
+            if (!IsDone("look") && sim.Novae >= 1 && sim.T > 40) return "look";
             if (!IsDone("well") && sim.Novae >= 2 && sim.Nebulae.Count >= 2) return "well";
             if (!IsDone("hasten") && IsDone("well") && sim.Novae >= 4 && sim.Stars.Count >= 2) return "hasten";
             if (!IsDone("throw") && sim.Novae >= 3 && sim.LifeOn) return "throw";

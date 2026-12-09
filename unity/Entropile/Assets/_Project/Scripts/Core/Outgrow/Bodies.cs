@@ -68,6 +68,8 @@ namespace Entropile.Core.Outgrow
     /// <summary>Carries life. Thrown at a world, it seeds a civilization.</summary>
     public sealed class Comet : Body
     {
+        /// <summary>Seconds on the sky; on a sky without edges a comet fades out after CometLife.</summary>
+        public double Age;
         public readonly List<(double x, double y)> Tail = new List<(double x, double y)>();
     }
 

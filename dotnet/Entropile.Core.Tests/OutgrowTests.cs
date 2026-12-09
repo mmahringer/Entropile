@@ -35,7 +35,9 @@ namespace Entropile.Core.Tests
         [Fact]
         public void Balance_json_carries_the_outgrow_block_and_rejects_unknown_keys()
         {
-            Assert.Equal(400, P.Width);
+            Assert.Equal(800, P.Width);
+            Assert.Equal(1280, P.Height);
+            Assert.True(P.Wrap > 0);
             Assert.Equal(new[] { 12.0, 20, 80, 300 }, P.UpBase);
             Assert.Equal("fuel_seconds", OutgrowParams.Snake("FuelSeconds"));
             Assert.Throws<FormatException>(() => OutgrowParams.FromJson(JsonReader.ParseObject("{\"no_such_key\": 1}")));
@@ -138,7 +140,9 @@ namespace Entropile.Core.Tests
         [Fact]
         public void A_dying_star_sets_off_its_old_neighbours_and_the_chain_pays_more()
         {
-            var sim = Empty();
+            var p = OutgrowParams.FromJson(null);
+            p.RemnantGasChance = 1;                  // every death returns its cloud here (in play only half do)
+            var sim = Empty(p);
             var a = Place(sim, 200, 300, life: 10);
             var b = Place(sim, 240, 300, life: 10);
             var c = Place(sim, 200, 340, life: 10);

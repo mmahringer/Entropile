@@ -55,6 +55,7 @@ namespace UnityEngine.UIElements {
  public interface IEventHandler{}
  public class EventBase{ public void StopPropagation(){} } 
  public class PointerEventBase<T>:EventBase{ public Vector3 localPosition=>default; public int pointerId=>0; }
+ public sealed class WheelEvent:EventBase{ public Vector3 delta=>default; }
  public sealed class PointerDownEvent:PointerEventBase<PointerDownEvent>{} public sealed class PointerMoveEvent:PointerEventBase<PointerMoveEvent>{} public sealed class PointerUpEvent:PointerEventBase<PointerUpEvent>{}
  public static class PointerCaptureHelper{ public static void CapturePointer(this IEventHandler h,int id){} public static void ReleasePointer(this IEventHandler h,int id){} }
  public class Painter2D{ public Color strokeColor,fillColor; public float lineWidth; public void BeginPath(){} public void MoveTo(Vector2 p){} public void LineTo(Vector2 p){}
