@@ -27,7 +27,7 @@ namespace Entropile.Core.Outgrow
         public OutgrowJourney(OutgrowParams p, long seed)
         {
             P = p; _seed = seed;
-            Sim = new OutgrowSim(p, SeedOf(1), null, 1);
+            Sim = new OutgrowSim(p, SeedOf(1), null, 1, waitForBang: true);
         }
 
         long SeedOf(int universe) => _seed * 1000003 + universe;
@@ -67,7 +67,7 @@ namespace Entropile.Core.Outgrow
             if (Sim.Ended) Finish();
             Universe++;
             Booked = false;
-            Sim = new OutgrowSim(P, SeedOf(Universe), law, Bonus);
+            Sim = new OutgrowSim(P, SeedOf(Universe), law, Bonus, waitForBang: true);
         }
 
         /// <summary>What happened while the player was away.</summary>

@@ -24,6 +24,7 @@ namespace Entropile.Core.Outgrow
         /// <summary>Acts on the universe if it is time to (call every step with the sim's clock).</summary>
         public void Act(OutgrowSim sim)
         {
+            if (!sim.Banged) { sim.Bang(sim.P.BangDefault); return; }
             if (sim.Ended || sim.T < _next) return;
             _next = sim.T + Every;
             bool away = _style == Style.Away;
@@ -38,13 +39,13 @@ namespace Entropile.Core.Outgrow
 
             double at = _style == Style.Good ? 0.8 : _style == Style.Sloppy ? 0.55 : 0.95;
             foreach (var s in sim.Stars.ToList())
-                if (s.Age > s.Life * at && !sim.Worlds.Any(w => w.Host == s && w.Life != null)) { sim.TapStar(s); break; }
+                if (s.Age > s.Life * at) { sim.TapStar(s); break; }      // its worlds keep orbiting the remnant
 
-            if (sim.Stars.Count > 0)
+            if (sim.Stars.Any(o => !o.Remnant))
                 foreach (var w in sim.Worlds.ToList())
                 {
                     if (w.Host != null || _rng.Random() >= (away ? 0.1 : 0.05)) continue;
-                    var s = sim.Stars.OrderByDescending(o => (o.Life - o.Age) * Math.Min(Isolation(sim, o), 150)).First();
+                    var s = sim.Stars.Where(o => !o.Remnant).OrderByDescending(o => (o.Life - o.Age) * Math.Min(Isolation(sim, o), 150)).First();
                     double a = _rng.Random() * 2 * Math.PI;
                     w.X = s.X + Math.Cos(a) * 45; w.Y = s.Y + Math.Sin(a) * 45;
                     sim.Orbit(w, s); w.Kept = true;

@@ -46,13 +46,75 @@ namespace Entropile.Core.Outgrow
         /// <summary>The nebula a finger is holding (charging).</summary>
         public Nebula Holding;
 
-        public OutgrowSim(OutgrowParams p, long seed, Law law = null, double bonus = 1)
+        /// <summary>
+        /// A new universe. With <paramref name="waitForBang"/> it is a dark singularity until a finger holds and
+        /// releases it (<see cref="BeginBang"/>, <see cref="ReleaseBang"/>); otherwise it bangs at once at the
+        /// default strength (bots, tests).
+        /// </summary>
+        public OutgrowSim(OutgrowParams p, long seed, Law law = null, double bonus = 1, bool waitForBang = false)
         {
             P = p; Law = law; Bonus = bonus; Seed = seed;
             _rng = new PyRandom(seed);
             Fuel = p.Fuel;
-            for (int i = 0; i < 3; i++) SpawnNebula(true);
+            if (!waitForBang) Bang(p.BangDefault);
         }
+
+        // ---------------- the Big Bang ----------------
+
+        /// <summary>The universe has begun (before that it is one point of light and the fuse does not burn).</summary>
+        public bool Banged;
+        /// <summary>A finger holds the singularity; <see cref="BangCharge"/> grows while it does (seconds).</summary>
+        public bool BangHeld;
+        public double BangCharge, BangStrength;
+        public double CenterX => P.Width / 2;
+        public double CenterY => P.Height / 2;
+
+        public void BeginBang() { if (!Banged) BangHeld = true; }
+
+        /// <summary>The finger lets go: the bang, as strong as the hold was long.</summary>
+        public void ReleaseBang()
+        {
+            if (Banged) return;
+            BangHeld = false;
+            Bang(Math.Min(1, BangCharge / P.BangFull));
+        }
+
+        /// <summary>
+        /// The Big Bang at strength 0..1: primordial gas flies out of the centre. Soft: few clouds, close together.
+        /// Strong: more clouds, flung far apart.
+        /// </summary>
+        public void Bang(double strength)
+        {
+            if (Banged) return;
+            Banged = true; BangHeld = false;
+            BangStrength = Clamp(strength, 0, 1);
+            int n = (int)Math.Round(P.BangGasMin + (P.BangGasMax - P.BangGasMin) * BangStrength);
+            double a0 = _rng.Random() * 2 * Math.PI;
+            for (int i = 0; i < n; i++)
+            {
+                double a = a0 + i * 2 * Math.PI / n + Rnd(-0.3, 0.3);
+                double v = (P.BangSpeedMin + (P.BangSpeedMax - P.BangSpeedMin) * BangStrength) * Rnd(0.7, 1.15);
+                Nebulae.Add(new Nebula
+                {
+                    Id = _nextId++, X = CenterX + Math.Cos(a) * 6, Y = CenterY + Math.Sin(a) * 6,
+                    Vx = Math.Cos(a) * v, Vy = Math.Sin(a) * v, Radius = Rnd(26, 36), Seed = _rng.Random() * 99, Born = T,
+                });
+            }
+            Emit(OutgrowEventKind.BigBang, CenterX, CenterY, BangStrength);
+        }
+
+        // ---------------- god's finger ----------------
+
+        /// <summary>A finger holds empty sky: everything near it falls toward it.</summary>
+        public bool WellOn;
+        public double WellX, WellY;
+        /// <summary>The star whose time a finger is hurrying (it ages HastenRate times faster).</summary>
+        public Star Hastened;
+
+        public void Well(double x, double y) { if (Ended || !Banged) return; WellOn = true; WellX = x; WellY = y; }
+        public void EndWell() => WellOn = false;
+        public void Hasten(Star s) { if (!Ended && Stars.Contains(s)) Hastened = s; }
+        public void EndHasten() => Hastened = null;
 
         bool Has(string id) => Law != null && Law.Id == id;
         double Rnd(double a, double b) => a + _rng.Random() * (b - a);
@@ -105,22 +167,28 @@ namespace Entropile.Core.Outgrow
         {
             var s = new Star
             {
-                Id = _nextId++, X = x, Y = y, Vx = vx, Vy = vy, Mass = mass, Pulse = 1,
+                Id = _nextId++, X = x, Y = y, Vx = vx, Vy = vy, Mass = mass, Pulse = 1, Kind = StarKind.Proto, Z = _bornZ,
                 Life = Rnd(P.StarLifeMin, P.StarLifeMax) * (Has("fast") ? 0.5 : 1) * (1 + 0.4 * (mass - 1)),
             };
             Stars.Add(s);
             Ignited++;
+            if (s.Z > Generation - 1) { Generation = s.Z + 1; if (Generation >= 2) Emit(OutgrowEventKind.Generation, x, y, Generation); }
             return s;
         }
 
         /// <summary>Plummer-softened acceleration of star mass m at distance (dx, dy).</summary>
         double PlummerA(double m, double r2, double soft) => GStar * m / Math.Pow(r2 + soft * soft, 1.5);
 
+        int _bornZ;
+        /// <summary>The youngest generation of stars so far (1 = primordial).</summary>
+        public int Generation = 1;
+
         public Star Ignite(Nebula n)
         {
             if (!Nebulae.Remove(n)) return null;
+            _bornZ = n.Z;
             if (Holding == n) Holding = null;
-            double mass = 1 + Math.Min(1, n.Charge);
+            double mass = Math.Min(P.StarMaxMass, n.Mass * (1 + Math.Min(1, n.Charge)));
             Star s;
             if (Has("twin"))
             {
@@ -173,15 +241,55 @@ namespace Entropile.Core.Outgrow
             double gain = P.NovaLight * StarMult * chain * chain * s.Mass;
             Light += gain;
             Emit(OutgrowEventKind.Nova, s.X, s.Y, chain, gain.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
-            foreach (var w in Worlds) if (w.Host == s) w.Host = null;
-            double a0 = _rng.Random() * 2 * Math.PI;
-            Worlds.Add(new World
+            var sh = new Shock { X = s.X, Y = s.Y, Max = ShockRadius * (0.8 + 0.2 * s.Mass), Chain = chain };
+            Shocks.Add(sh);
+            int holes = 0;
+            foreach (var o in Stars) if (o.Kind == StarKind.BlackHole) holes++;
+            bool hole = s.Mass >= P.BlackHoleMass && holes < P.MaxBlackHoles;
+            var rem = Remnant(s, hole ? StarKind.BlackHole : StarKind.Neutron, hole ? s.Mass : P.NeutronMass);
+            foreach (var w in Worlds) if (w.Host == s) w.Host = rem;
+            sh.Hit.Add(rem);
+            sh.Hit.Add(Cloud(s, 22));
+            if (hole) Emit(OutgrowEventKind.BlackHole, s.X, s.Y, s.Mass);
+        }
+
+        /// <summary>What a star leaves behind: a white dwarf, a neutron star or a black hole, in its place and motion.</summary>
+        Star Remnant(Star s, StarKind kind, double mass)
+        {
+            var r = new Star { Id = _nextId++, X = s.X, Y = s.Y, Vx = s.Vx, Vy = s.Vy, Mass = mass, Kind = kind, Z = s.Z, Life = double.PositiveInfinity, Pulse = 1 };
+            Stars.Add(r);
+            return r;
+        }
+
+        /// <summary>The gas a dying star gives back, one generation richer in metals.</summary>
+        Nebula Cloud(Star s, double dist)
+        {
+            double a = _rng.Random() * 2 * Math.PI;
+            var n = new Nebula
             {
-                Id = _nextId++, X = s.X + Math.Cos(a0) * 14, Y = s.Y + Math.Sin(a0) * 14,
-                Vx = s.Vx + Math.Cos(a0) * 60, Vy = s.Vy + Math.Sin(a0) * 60, Seed = _rng.Random(),
-            });
-            WorldsMade++;
-            Shocks.Add(new Shock { X = s.X, Y = s.Y, Max = ShockRadius * (0.8 + 0.2 * s.Mass), Chain = chain });
+                Id = _nextId++, X = s.X + Math.Cos(a) * dist, Y = s.Y + Math.Sin(a) * dist,
+                Vx = s.Vx + Math.Cos(a) * P.RemnantGasSpeed, Vy = s.Vy + Math.Sin(a) * P.RemnantGasSpeed,
+                Radius = Rnd(24, 32), Seed = _rng.Random() * 99, Born = T, Z = s.Z + 1,
+            };
+            Nebulae.Add(n);
+            return n;
+        }
+
+        /// <summary>A young star from metal-rich gas grows planets from its disk: they start in orbit.</summary>
+        void Disk(Star s)
+        {
+            if (s.Z < 1) return;
+            int n = s.Z >= 3 ? 2 : 1;
+            for (int k = 0; k < n; k++)
+            {
+                double a = _rng.Random() * 2 * Math.PI, r = Math.Max(30, s.Size(P) * 1.8 + 6) + 16 * k + Rnd(0, 10);
+                var w = new World { Id = _nextId++, X = s.X + Math.Cos(a) * r, Y = s.Y + Math.Sin(a) * r, Seed = _rng.Random(), Kept = true };
+                Orbit(w, s, _rng.Random() < 0.5 ? -1 : 1);
+                Worlds.Add(w);
+                WorldsMade++;
+            }
+            Emit(OutgrowEventKind.Planets, s.X, s.Y, n);
+            if (!LifeOn && Comets.Count == 0) _cometT = 1e9;
         }
 
         void SeedLife(World w)
@@ -262,13 +370,20 @@ namespace Entropile.Core.Outgrow
 
         void Tick(double dt)
         {
+            if (!Banged)
+            {
+                if (BangHeld) { BangCharge += dt; if (BangCharge >= P.BangFull) ReleaseBang(); }
+                return;
+            }
             T += dt;
-            Burn = 1 + Math.Min(P.BurnMax, Stars.Count * P.BurnPerStar);
+            int burning = 0;
+            foreach (var st in Stars) if (!st.Remnant) burning++;
+            Burn = 1 + Math.Min(P.BurnMax, burning * P.BurnPerStar);
             if (!Ended)
             {
                 Fuel -= dt * (P.Fuel / P.FuelSeconds) * Burn * (Fuel < 20 ? P.LastLightRate : 1);
                 if (Fuel < P.LastLight && !LastLightShown) { LastLightShown = true; Emit(OutgrowEventKind.LastLight, P.Width / 2, P.Height / 2); }
-                if (Fuel <= 0) { Fuel = 0; Ended = true; CancelHold(); Emit(OutgrowEventKind.HeatDeath, P.Width / 2, P.Height / 2); }
+                if (Fuel <= 0) { Fuel = 0; Ended = true; CancelHold(); WellOn = false; Hastened = null; Emit(OutgrowEventKind.HeatDeath, P.Width / 2, P.Height / 2); }
             }
             else EndedFor += dt;
 
@@ -280,6 +395,7 @@ namespace Entropile.Core.Outgrow
                 if (Holding.Charge >= P.HoldFull) { var h = Holding; Holding = null; h.Held = false; Ignite(h); }
             }
 
+            if (Hastened != null && !Stars.Contains(Hastened)) Hastened = null;
             Physics(dt);
             Watch(dt);
             Lives(dt);
@@ -312,6 +428,13 @@ namespace Entropile.Core.Outgrow
                 Wall(s, 16);
             }
             Collide();
+            if (WellOn)
+            {
+                foreach (var s in Stars) Fall(s, dt);
+                foreach (var w in Worlds) Fall(w, dt);
+                foreach (var n in Nebulae) Fall(n, dt);
+                foreach (var c in Comets) Fall(c, dt);
+            }
 
             // worlds: gameplay gravity, tidal circularization around their host, capture on a close pass
             foreach (var w in Worlds)
@@ -358,14 +481,37 @@ namespace Entropile.Core.Outgrow
                 n.X += n.Vx * dt; n.Y += n.Vy * dt;
                 Wall(n, 30);
                 foreach (var s in Stars)
-                    if (Dist(n, s) < s.Size(P) * 1.6)
+                {
+                    if (s.Kind == StarKind.BlackHole)
                     {
+                        if (Dist(n, s) >= Horizon(s)) continue;
                         Nebulae.RemoveAt(i);
-                        s.Mass = Math.Min(P.StarMaxMass, s.Mass + 0.2); s.Life += 4; s.Pulse = 1;
-                        Emit(OutgrowEventKind.Fed, s.X, s.Y);
+                        Swallow(s, 0.4, n.X, n.Y);
                         break;
                     }
+                    if (s.Remnant || Dist(n, s) >= s.Size(P) * 1.6) continue;
+                    Nebulae.RemoveAt(i);
+                    s.Mass = Math.Min(P.StarMaxMass, s.Mass + 0.2); s.Life += 4; s.Pulse = 1;
+                    Emit(OutgrowEventKind.Fed, s.X, s.Y);
+                    break;
+                }
             }
+
+            // clouds that run into each other become one heavier cloud
+            for (int i = 0; i < Nebulae.Count; i++)
+                for (int j = Nebulae.Count - 1; j > i; j--)
+                {
+                    Nebula a = Nebulae[i], b = Nebulae[j];
+                    if (a.Mass + b.Mass > P.GasMaxMass + 1e-9 || Dist(a, b) > (a.Radius + b.Radius) * P.GasMerge) continue;
+                    double m = a.Mass + b.Mass;
+                    a.X = (a.X * a.Mass + b.X * b.Mass) / m; a.Y = (a.Y * a.Mass + b.Y * b.Mass) / m;
+                    a.Vx = (a.Vx * a.Mass + b.Vx * b.Mass) / m; a.Vy = (a.Vy * a.Mass + b.Vy * b.Mass) / m;
+                    a.Radius = Math.Min(60, Math.Sqrt(a.Radius * a.Radius + b.Radius * b.Radius));
+                    a.Mass = m; a.Charge = Math.Max(a.Charge, b.Charge); a.Held |= b.Held;
+                    if (Holding == b) Holding = a;
+                    Nebulae.RemoveAt(j);
+                    Emit(OutgrowEventKind.GasMerged, a.X, a.Y, m);
+                }
 
             // comets bend around stars
             foreach (var c in Comets)
@@ -389,6 +535,17 @@ namespace Entropile.Core.Outgrow
                 double r = Math.Sqrt(r2) + 1e-9, a = g * s.Mass / (r2 + soft * soft);
                 ax += a * dx / r; ay += a * dy / r;
             }
+        }
+
+        /// <summary>The finger's gravity well: a pull toward the finger that falls off as 1/r, with a calm core so things gather.</summary>
+        void Fall(Body o, double dt)
+        {
+            if (o.Held) return;
+            double dx = WellX - o.X, dy = WellY - o.Y, r2 = dx * dx + dy * dy;
+            if (r2 > P.WellRange * P.WellRange) return;
+            double r = Math.Sqrt(r2) + 1e-9, a = P.WellG * r / (r2 + P.WellSoft * P.WellSoft);     // ~1/r: it reaches far, and gently
+            o.Vx += a * dx / r * dt; o.Vy += a * dy / r * dt;
+            if (r < P.WellCore) { double k = Math.Exp(-dt * P.WellDamp); o.Vx *= k; o.Vy *= k; }
         }
 
         Star HostOf(World w)
@@ -422,10 +579,21 @@ namespace Entropile.Core.Outgrow
                 for (int j = i + 1; j < Stars.Count; j++)
                 {
                     Star a = Stars[i], b = Stars[j];
-                    double rr = (a.Size(P) + b.Size(P)) * P.MergeFactor, d = Dist(a, b);
+                    double d = Dist(a, b);
+                    if (a.Kind == StarKind.BlackHole || b.Kind == StarKind.BlackHole)
+                    {
+                        Star bh = a.Kind == StarKind.BlackHole && (b.Kind != StarKind.BlackHole || a.Mass >= b.Mass) ? a : b, prey = bh == a ? b : a;
+                        if (d >= Horizon(bh)) continue;
+                        bh.Vx = (bh.Vx * bh.Mass + prey.Vx * prey.Mass) / (bh.Mass + prey.Mass); bh.Vy = (bh.Vy * bh.Mass + prey.Vy * prey.Mass) / (bh.Mass + prey.Mass);
+                        Stars.Remove(prey);
+                        foreach (var w in Worlds) if (w.Host == prey) w.Host = bh;
+                        Swallow(bh, prey.Mass, prey.X, prey.Y);
+                        i = -1; break;
+                    }
+                    double rr = (a.Size(P) + b.Size(P)) * P.MergeFactor;
                     if (d >= rr) continue;
                     double m = a.Mass + b.Mass;
-                    if (m > P.StarMaxMass + 1e-9)
+                    if (m > P.StarMaxMass + 1e-9 || a.Remnant || b.Remnant)
                     {
                         double nx = (b.X - a.X) / (d + 1e-9), ny = (b.Y - a.Y) / (d + 1e-9), o = (rr - d) / 2;
                         a.X -= nx * o; a.Y -= ny * o; b.X += nx * o; b.Y += ny * o;
@@ -449,6 +617,18 @@ namespace Entropile.Core.Outgrow
                     Emit(OutgrowEventKind.Merge, keep.X, keep.Y, keep.Mass);
                     i = -1; break;
                 }
+        }
+
+        double Horizon(Star bh) => P.HoleHorizon * Math.Sqrt(bh.Mass);
+
+        /// <summary>A black hole eats: it grows, and the matter falling in flares as light.</summary>
+        void Swallow(Star bh, double mass, double x, double y)
+        {
+            bh.Mass = Math.Min(P.HoleMaxMass, bh.Mass + mass * P.HoleGrowth);
+            bh.Pulse = 1;
+            double gain = P.HoleEatLight * StarMult * mass;
+            Light += gain;
+            Emit(OutgrowEventKind.Swallowed, x, y, mass, gain.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
         }
 
         /// <summary>Notices binaries, three-body tangles and ejections, every quarter second.</summary>
@@ -512,26 +692,65 @@ namespace Entropile.Core.Outgrow
         void Economy(double dt)
         {
             double rate = 0, sm = StarMult;
+            _ending.Clear();
             for (int i = Stars.Count - 1; i >= 0; i--)
             {
                 var s = Stars[i];
-                s.Age += dt * (Ended ? 6 : 1);
+                double hurry = Ended ? 6 : s == Hastened ? P.HastenRate : 1;
+                s.Age += dt * hurry;
+                s.PhaseT += dt * hurry;
                 s.Pulse = Math.Max(0, s.Pulse - dt * 2);
                 int orb = 0;
                 foreach (var w in Worlds) if (w.Host == s) orb++;
-                rate += P.LightPerStar * sm * s.Mass * (1 + P.LightPerOrbit * orb);
-                if (s.Age >= s.Life)
+                rate += P.LightPerStar * sm * s.Mass * (1 + P.LightPerOrbit * orb) * KindLight(s.Kind);
+                switch (s.Kind)
                 {
-                    Stars.RemoveAt(i);
-                    foreach (var w in Worlds) if (w.Host == s) w.Host = null;
-                    Emit(OutgrowEventKind.StarDied, s.X, s.Y);
+                    case StarKind.Proto:
+                        if (s.PhaseT >= P.ProtoSeconds) { s.Kind = StarKind.Main; s.PhaseT = 0; Disk(s); }
+                        break;
+                    case StarKind.Main:
+                        if (s.Age < s.Life) break;
+                        if (s.Mass >= P.NovaMass) _ending.Add(s);                 // a heavy star goes supernova by itself
+                        else { s.Kind = StarKind.Giant; s.PhaseT = 0; s.Pulse = 1; Emit(OutgrowEventKind.Giant, s.X, s.Y); }
+                        break;
+                    case StarKind.Giant:
+                        if (s.PhaseT < P.GiantSeconds) break;
+                        // the giant puffs off its envelope (enriched gas) and leaves a white dwarf
+                        s.Kind = StarKind.WhiteDwarf; s.PhaseT = 0; s.Mass *= 0.6; s.Age = 0; s.Life = double.PositiveInfinity;
+                        Cloud(s, 18);
+                        Emit(OutgrowEventKind.WhiteDwarf, s.X, s.Y);
+                        break;
+                    case StarKind.BlackHole:
+                        if (s.PhaseT < P.HoleLife) break;
+                        // Hawking radiation: the hole evaporates in a last flash of light
+                        Stars.RemoveAt(i);
+                        foreach (var w in Worlds) if (w.Host == s) w.Host = null;
+                        Light += P.HoleEatLight * StarMult * s.Mass;
+                        Emit(OutgrowEventKind.Evaporated, s.X, s.Y, s.Mass);
+                        break;
+                    case StarKind.WhiteDwarf:
+                    case StarKind.Neutron:
+                        if (s.PhaseT < P.RemnantLife) break;
+                        Stars.RemoveAt(i);
+                        foreach (var w in Worlds) if (w.Host == s) w.Host = null;
+                        Emit(OutgrowEventKind.StarDied, s.X, s.Y);
+                        break;
                 }
             }
+            foreach (var s in _ending) Nova(s, 1);
             LightRate = rate;
             Light += rate * dt;
             for (int i = _pendingNovae.Count - 1; i >= 0; i--)
                 if (_pendingNovae[i].at <= T) { var (_, s, c) = _pendingNovae[i]; _pendingNovae.RemoveAt(i); Nova(s, c); }
         }
+
+        readonly List<Star> _ending = new List<Star>();
+
+        double KindLight(StarKind k) => k switch
+        {
+            StarKind.Proto => P.ProtoLight, StarKind.Giant => P.GiantLight, StarKind.WhiteDwarf => P.DwarfLight,
+            StarKind.Neutron => P.NeutronLight, StarKind.BlackHole => 0, _ => 1,
+        };
 
         void Shockwaves(double dt)
         {
@@ -552,7 +771,7 @@ namespace Entropile.Core.Outgrow
                 for (int i = Nebulae.Count - 1; i >= 0; i--)
                 {
                     var n = Nebulae[i];
-                    if (Sq(n.X - sh.X) + Sq(n.Y - sh.Y) >= r2) continue;
+                    if (sh.Hit.Contains(n) || Sq(n.X - sh.X) + Sq(n.Y - sh.Y) >= r2) continue;
                     double dx = n.X - sh.X, dy = n.Y - sh.Y, r = Math.Sqrt(dx * dx + dy * dy) + 1e-9;
                     n.Vx += dx / r * P.ShockPushGas; n.Vy += dy / r * P.ShockPushGas;
                     Ignite(n);

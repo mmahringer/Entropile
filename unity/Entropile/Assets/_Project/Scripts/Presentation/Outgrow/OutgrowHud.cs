@@ -111,7 +111,7 @@ namespace Entropile.Presentation.Outgrow
             _heroLabel.text = l;
             if (_popFor > 0) { _popFor -= dt; if (_popFor <= 0) _hero.RemoveFromClassList("og-hero--pop"); }
 
-            string law = sim.Law != null ? " · " + sim.Law.Name : "";
+            string law = (sim.Generation > 1 ? " · gen " + sim.Generation : "") + (sim.Law != null ? " · " + sim.Law.Name : "");
             _light.text = sim.Ignited > 0 ? Short(sim.Light) + " light · +" + Short(sim.LightRate) + "/s" + law : universe > 1 ? "Universe " + universe + law : "";
 
             _hint.text = hint ?? "";

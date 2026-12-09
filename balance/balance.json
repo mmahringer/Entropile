@@ -479,6 +479,14 @@
     "up_base": [12, 20, 80, 300], "up_growth": [1.9, 1.85, 2.1, 2.0],
     "brighter": 1.25, "brighter_milestone": 2, "shock_per_level": 0.1, "shock_max": 2.5,
     "constants_exp": 1.3, "constants_div": 4, "constants_bonus": 0.1,
-    "away_speed": 2, "away_step": 0.0333333
+    "away_speed": 2, "away_step": 0.0333333,
+    "_comment_v2": "docs/Outgrow_Ideas_v2.md step 1: the Big Bang (held, strength 0..1), god's finger (gravity well, time touch), gas clouds merging.",
+    "bang_gas_min": 4, "bang_gas_max": 9, "bang_speed_min": 70, "bang_speed_max": 170, "bang_full": 1.5, "bang_default": 0.5,
+    "well_g": 25000, "well_soft": 30, "well_range": 240, "well_core": 45, "well_damp": 2, "hasten_rate": 6,
+    "gas_merge": 0.5, "gas_max_mass": 2.5,
+    "_comment_v2_step2": "the life cycle (docs/Outgrow_Ideas_v2.md section 3): protostars grow planets from metal-rich gas (Z >= 1); light stars end as giants then white dwarfs, heavy ones (nova_mass) as supernovae leaving neutron stars or black holes (black_hole_mass); every death gives back one cloud one generation richer; black holes swallow and evaporate after hole_life.",
+    "proto_seconds": 3, "proto_light": 0.3, "nova_mass": 1.6, "giant_seconds": 5, "giant_light": 1.5,
+    "dwarf_light": 0.25, "neutron_light": 0.5, "neutron_mass": 1.0, "remnant_life": 40, "black_hole_mass": 3.2, "max_black_holes": 1, "hole_life": 45,
+    "hole_horizon": 4, "hole_max_mass": 5, "hole_growth": 0.25, "hole_eat_light": 10, "remnant_gas_speed": 55
   }
 }
