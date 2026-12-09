@@ -18,14 +18,28 @@ namespace Entropile.Core.Outgrow
         public double Radius, Charge, Born, Seed;
         /// <summary>How much gas: clouds that run into each other add up, and a heavier cloud makes a heavier star.</summary>
         public double Mass = 1;
+        /// <summary>Metals: 0 for primordial gas, +1 each time a star's death made it. Stars born from Z ≥ 1 get planets.</summary>
+        public int Z;
     }
+
+    /// <summary>The life of a star (docs/Outgrow_Ideas_v2.md §3).</summary>
+    public enum StarKind { Proto, Main, Giant, WhiteDwarf, Neutron, BlackHole }
 
     public sealed class Star : Body
     {
         public double Age, Life, Mass = 1, Pulse;
-        public double Size(OutgrowParams p) => p.StarSize * Mass;
-        public double AgeFraction => Age / Life;
-        public bool Dying(OutgrowParams p) => Age > Life * p.DyingAt;
+        public StarKind Kind = StarKind.Main;
+        /// <summary>Metals of the gas it was born from; seconds in its current phase.</summary>
+        public int Z;
+        public double PhaseT;
+        public bool Remnant => Kind == StarKind.WhiteDwarf || Kind == StarKind.Neutron || Kind == StarKind.BlackHole;
+        public double Size(OutgrowParams p) => p.StarSize * Mass * SizeFactor;
+        double SizeFactor => Kind switch
+        {
+            StarKind.Proto => 0.7, StarKind.Giant => 2.4, StarKind.WhiteDwarf => 0.5, StarKind.Neutron => 0.4, StarKind.BlackHole => 0.8, _ => 1,
+        };
+        public double AgeFraction => Remnant ? 0 : Age / Life;
+        public bool Dying(OutgrowParams p) => !Remnant && Age > Life * p.DyingAt;
         /// <summary>Seconds this star has been close to another one (for binary / three-body moments).</summary>
         public double Paired, Crowded, Isolated;
     }
@@ -68,7 +82,7 @@ namespace Entropile.Core.Outgrow
     public enum OutgrowEventKind
     {
         Ignite, Nova, StarDied, Merge, Fed, Orbit, Capture, Life, Mind, Buy, Milestone,
-        Binary, ThreeBody, Ejected, Slingshot, CometArrives, LastLight, HeatDeath, BigBang, GasMerged
+        Binary, ThreeBody, Ejected, Slingshot, CometArrives, LastLight, HeatDeath, BigBang, GasMerged, Planets, Giant, WhiteDwarf, BlackHole, Swallowed, Generation, Evaporated
     }
 
     /// <summary>Something the presentation should show or sound. Value: chain length, Light gained, level, ...</summary>

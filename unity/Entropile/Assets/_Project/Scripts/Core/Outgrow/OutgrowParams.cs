@@ -45,6 +45,11 @@ namespace Entropile.Core.Outgrow
         public double WellG = 25000, WellSoft = 30, WellRange = 240, WellCore = 45, WellDamp = 2, HastenRate = 6;
         // gas clouds that overlap by GasMerge of their radii become one heavier cloud
         public double GasMerge = 0.5, GasMaxMass = 2.5;
+        // the life cycle (docs/Outgrow_Ideas_v2.md §3): protostars grow planets from metal-rich gas; light stars end as
+        // giants and white dwarfs, heavy ones as supernovae leaving neutron stars or black holes; every death leaves gas
+        public double ProtoSeconds = 3, ProtoLight = 0.3, NovaMass = 1.6, GiantSeconds = 5, GiantLight = 1.5;
+        public double DwarfLight = 0.25, NeutronLight = 0.5, NeutronMass = 1.0, RemnantLife = 40, BlackHoleMass = 3.2, MaxBlackHoles = 1, HoleLife = 45;
+        public double HoleHorizon = 4, HoleMaxMass = 5, HoleGrowth = 0.25, HoleEatLight = 10, RemnantGasSpeed = 55;
 
         public static OutgrowParams FromJson(JsonObject o)
         {

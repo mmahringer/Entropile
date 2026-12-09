@@ -36,7 +36,9 @@ namespace Entropile.Presentation.Outgrow
         IHaptics _haptics;
         int _fitW = -1, _fitH = -1;
         double _sinceSave, _pausedAt = double.NaN;
-        bool _sound = true, _firstOrbit, _firstLife, _firstThree;
+        bool _sound = true, _firstOrbit, _firstLife, _firstThree, _firstPlanets, _firstHole;
+
+        static string Ordinal(int n) => n switch { 2 => "second", 3 => "third", 4 => "fourth", 5 => "fifth", 6 => "sixth", 7 => "seventh", _ => n + "th" };
 
         /// <summary>The running journey (tests, debug).</summary>
         public OutgrowJourney Journey => _journey;
@@ -177,6 +179,22 @@ namespace Entropile.Presentation.Outgrow
                     _hud.ShowToast("Universe " + _journey.Universe, sim.Law != null ? sim.Law.Name + ". " + sim.Law.Text : e.Value > 0.7 ? "a violent bang: the gas flies far" : e.Value < 0.3 ? "a gentle bang: the gas stays close" : null, 3.2);
                     break;
                 case OutgrowEventKind.GasMerged: _audio.Note(3, 0.2f); break;
+                case OutgrowEventKind.Planets:
+                    _audio.Note(9, 0.35f);
+                    if (!_firstPlanets) { _firstPlanets = true; _hud.ShowToast("planets", "stars born from the ashes of others grow worlds"); }
+                    break;
+                case OutgrowEventKind.Giant: _audio.Note(0, 0.3f); break;
+                case OutgrowEventKind.WhiteDwarf: _audio.Note(6, 0.3f); break;
+                case OutgrowEventKind.BlackHole:
+                    _audio.Boom(8); Buzz(true);
+                    if (!_firstHole) { _firstHole = true; _hud.ShowToast("a black hole", "it eats what comes close, and every meal is light"); }
+                    break;
+                case OutgrowEventKind.Swallowed: if (e.Value > 0.5) { _audio.Note(1, 0.35f); Buzz(false); } break;
+                case OutgrowEventKind.Evaporated: _audio.Note(17, 0.45f); _audio.Note(20, 0.3f); break;
+                case OutgrowEventKind.Generation:
+                    _audio.Note(13, 0.45f);
+                    _hud.ShowToast(Ordinal((int)e.Value) + " generation", "each generation is richer in metals");
+                    break;
                 case OutgrowEventKind.Ignite: _audio.Note(e.Value > 1.5 ? 7 : 4, 0.35f); Buzz(false); break;
                 case OutgrowEventKind.Nova:
                     int chain = (int)e.Value;

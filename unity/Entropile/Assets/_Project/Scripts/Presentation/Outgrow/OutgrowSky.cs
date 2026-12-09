@@ -290,6 +290,16 @@ namespace Entropile.Presentation.Outgrow
                 case OutgrowEventKind.ThreeBody: Float(e.X, e.Y - 28, "three-body tangle", Ice, 1); break;
                 case OutgrowEventKind.Ejected: Burst(e.X, e.Y, Ice, 12); Float(e.X, e.Y - 18, "ejected", Ice, 1); break;
                 case OutgrowEventKind.StarDied: Burst(e.X, e.Y, SkyArt.Hex(0x8a5040), 8); break;
+                case OutgrowEventKind.Planets: Burst(e.X, e.Y, Ice, 12); Float(e.X, e.Y - 24, e.Value > 1 ? "planets form" : "a planet forms", Ice, 1); break;
+                case OutgrowEventKind.Giant: Float(e.X, e.Y - 26, "red giant", SkyArt.Hex(0xff7a55), 0); break;
+                case OutgrowEventKind.WhiteDwarf: Burst(e.X, e.Y, SkyArt.Hex(0xffb090), 22); Float(e.X, e.Y - 20, "white dwarf", Ice, 0); break;
+                case OutgrowEventKind.BlackHole: Float(e.X, e.Y - 40, "black hole", SkyArt.Hex(0xffa060), 2); Shake(10); break;
+                case OutgrowEventKind.Swallowed:
+                    Burst(e.X, e.Y, SkyArt.Hex(0xffa060), e.Value > 0.5 ? 16 : 5);
+                    if (e.Value > 0.5 && double.TryParse(e.Text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var eaten))
+                        Float(e.X, e.Y - 14, "+" + OutgrowHud.Short(eaten), SkyArt.Hex(0xffa060), 1);
+                    break;
+                case OutgrowEventKind.Evaporated: Burst(e.X, e.Y, Color.white, 40); Float(e.X, e.Y - 20, "evaporated", Ice, 1); Shake(6); break;
             }
         }
 
@@ -390,6 +400,68 @@ namespace Entropile.Presentation.Outgrow
             p.BeginPath(); p.Arc(c, r, Angle.Degrees(from), Angle.Degrees(to)); p.Stroke();
         }
 
+        /// <summary>Each phase of a star's life looks like itself (docs/Outgrow_Ideas_v2.md §3).</summary>
+        void DrawStar(Painter2D p, Star s, float t, float k, float fade)
+        {
+            var P = _sim.P;
+            var c = Px(s.X, s.Y);
+            float pulse = 1 + (float)s.Pulse * 0.6f;
+            switch (s.Kind)
+            {
+                case StarKind.Proto:
+                {
+                    // a young red star in its dusty disk
+                    float R = (float)s.Size(P) * pulse * k;
+                    p.strokeColor = new Color(1f, 0.6f, 0.4f, 0.35f * fade); p.lineWidth = 2;
+                    SkyArt.Ellipse(p, c, R * 3.2f, R * 1.1f, (float)s.Id * 0.7f); p.Stroke();
+                    SkyArt.Glow(p, c, R * 3, new Color(1f, 0.45f, 0.3f, 1), 0.3f * fade);
+                    SkyArt.Glow(p, c, R * 1.3f, new Color(1f, 0.85f, 0.7f, 1), fade);
+                    break;
+                }
+                case StarKind.WhiteDwarf:
+                {
+                    float R = (float)s.Size(P) * k, a = fade * Mathf.Clamp01(1 - (float)(s.PhaseT / P.RemnantLife) * 0.7f);
+                    SkyArt.Glow(p, c, R * 4, new Color(0.7f, 0.8f, 1f, 1), 0.25f * a);
+                    SkyArt.Disc(p, c, Mathf.Max(1.5f, R), new Color(0.9f, 0.95f, 1f, a));
+                    break;
+                }
+                case StarKind.Neutron:
+                {
+                    // a pulsar: a tiny hard core and two sweeping beams
+                    float R = (float)s.Size(P) * k, a = fade * Mathf.Clamp01(1 - (float)(s.PhaseT / P.RemnantLife) * 0.7f), ang = t * 5 + s.Id;
+                    var d = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * (36 * k);
+                    p.strokeColor = new Color(0.7f, 0.85f, 1f, 0.45f * a); p.lineWidth = 1.5f;
+                    p.BeginPath(); p.MoveTo(c - d); p.LineTo(c + d); p.Stroke();
+                    SkyArt.Glow(p, c, R * 3, new Color(0.6f, 0.75f, 1f, 1), 0.4f * a);
+                    SkyArt.Disc(p, c, Mathf.Max(1.5f, R), new Color(0.95f, 0.97f, 1f, a));
+                    break;
+                }
+                case StarKind.BlackHole:
+                {
+                    // a black disc inside a spinning ring of hot matter
+                    float h = (float)(P.HoleHorizon * System.Math.Sqrt(s.Mass)) * k, life = Mathf.Clamp01(1 - (float)(s.PhaseT / P.HoleLife));
+                    SkyArt.Glow(p, c, h * 5, new Color(1f, 0.55f, 0.25f, 1), (0.25f + 0.3f * (float)s.Pulse) * fade);
+                    for (int i = 0; i < 3; i++)
+                        Ring(p, c, h * (1.7f + 0.35f * i), new Color(1f, 0.75f - 0.15f * i, 0.4f, (0.7f - 0.2f * i) * fade), 2.5f - 0.6f * i,
+                            t * (90 - 20 * i) + i * 40, t * (90 - 20 * i) + i * 40 + 250);
+                    SkyArt.Disc(p, c, h * 1.4f, new Color(0, 0, 0, 1));
+                    Ring(p, c, h * 1.4f, new Color(1f, 0.9f, 0.7f, 0.5f * life * fade), 1);
+                    break;
+                }
+                default:
+                {
+                    var col = StarColor(s);
+                    bool dying = s.Dying(P), giant = s.Kind == StarKind.Giant;
+                    if (giant) col = new Color(1f, 0.35f, 0.2f, 1);
+                    float R = (float)s.Size(P) * pulse * (dying ? 1 + (giant ? 0.1f : 0.25f) * Mathf.Sin(t * 8) : 1) * k;
+                    SkyArt.Glow(p, c, R * (giant ? 2.4f : 4), col, (giant ? 0.45f : 0.32f) * fade);
+                    SkyArt.Glow(p, c, R * (giant ? 0.9f : 1.6f), giant ? new Color(1f, 0.7f, 0.5f, 1) : new Color(1f, 0.98f, 0.92f, 1), fade);
+                    if (dying) Ring(p, c, R * (giant ? 1.4f : 2.2f), new Color(1f, 0.47f, 0.31f, 0.3f + 0.3f * Mathf.Sin(t * 6)), 1.5f);
+                    break;
+                }
+            }
+        }
+
         void Draw(MeshGenerationContext ctx)
         {
             if (_sim == null) return;
@@ -418,7 +490,10 @@ namespace Entropile.Presentation.Outgrow
                 for (int q = 0; q < 4; q++)
                 {
                     float ox = Mathf.Cos((float)n.Seed + q * 1.7f + t * 0.3f) * r * 0.4f, oy = Mathf.Sin((float)n.Seed + q * 2.3f + t * 0.25f) * r * 0.35f;
-                    var col = q % 2 == 1 ? new Color(120 / 255f, 110 / 255f, 1f, 1) : new Color(1f, 140 / 255f, 200 / 255f, 1);
+                    // primordial gas is violet and pink; gas rich in metals (from dead stars) turns gold
+                    var col = n.Z == 0
+                        ? (q % 2 == 1 ? new Color(120 / 255f, 110 / 255f, 1f, 1) : new Color(1f, 140 / 255f, 200 / 255f, 1))
+                        : (q % 2 == 1 ? new Color(1f, 0.78f, 0.45f, 1) : new Color(1f, 0.6f, 0.5f, 1));
                     SkyArt.Glow(p, Px(n.X + ox, n.Y + oy), r * (1 - ch * 0.45f) * k, col, a * (q % 2 == 1 ? 0.35f : 0.25f));
                 }
                 if (ch > 0)
@@ -437,15 +512,7 @@ namespace Entropile.Presentation.Outgrow
             }
 
             // stars: a warm halo and a white core; a dying star swells, reddens and pulses
-            foreach (var s in _sim.Stars)
-            {
-                var col = StarColor(s);
-                bool dying = s.Dying(P);
-                float R = (float)(s.Size(P) * (1 + s.Pulse * 0.6)) * (dying ? 1 + 0.25f * Mathf.Sin(t * 8) : 1) * k;
-                SkyArt.Glow(p, Px(s.X, s.Y), R * 4, col, 0.32f * fade);
-                SkyArt.Glow(p, Px(s.X, s.Y), R * 1.6f, new Color(1f, 0.98f, 0.92f, 1), fade);
-                if (dying) Ring(p, Px(s.X, s.Y), R * 2.2f, new Color(1f, 0.47f, 0.31f, 0.3f + 0.3f * Mathf.Sin(t * 6)), 1.5f);
-            }
+            foreach (var s in _sim.Stars) DrawStar(p, s, t, k, fade);
 
             // shockwaves
             foreach (var sh in _sim.Shocks)

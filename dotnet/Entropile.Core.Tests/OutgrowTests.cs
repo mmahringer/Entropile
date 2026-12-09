@@ -147,7 +147,9 @@ namespace Entropile.Core.Tests
             for (int i = 0; i < 30; i++) sim.Step(0.05);
             Assert.True(sim.BestChain >= 2);
             Assert.Equal(3, sim.Novae);
-            Assert.Equal(3, sim.WorldsMade);
+            // the life cycle: each supernova leaves a neutron star and a metal-rich cloud (no worlds from ash any more)
+            Assert.Equal(3, sim.Stars.Count(q => q.Kind == StarKind.Neutron));
+            Assert.Equal(3, sim.Nebulae.Count(n => n.Z == 1) + sim.Stars.Count(q => q.Z == 1));   // the other shocks ignite that gas
             var young = Place(sim, 100, 100);
             Assert.False(sim.TapStar(young));
         }
@@ -201,7 +203,7 @@ namespace Entropile.Core.Tests
         }
 
         [Fact]
-        public void Playing_beats_absence_and_never_popping_stars_makes_no_life()
+        public void Playing_beats_absence_and_never_popping_stars_lags_far_behind()
         {
             double good = 0, away = 0;
             foreach (var seed in new long[] { 1, 2 })
@@ -211,7 +213,8 @@ namespace Entropile.Core.Tests
             }
             Assert.True(away < good, $"away {away} should stay below good {good}");
             Assert.True(away > 0.5 * good, "absence is never punished hard");
-            Assert.True(double.IsNegativeInfinity(Autopilot.Play(P, Autopilot.Style.Lazy, 1).LogLives));
+            // heavy stars now go supernova by themselves and comets find the planets, so a lazy universe has some life
+            Assert.True(Autopilot.Play(P, Autopilot.Style.Lazy, 1).LogLives < 0.6 * good / 2, "never touching a star should lag far behind");
         }
 
         [Fact]

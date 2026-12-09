@@ -17,6 +17,7 @@ physics ("like the three-body problem"). Design: `docs/Fun_Redesign.md` option B
 | Guide (one hint at a time) and synthesised sound | `PresentationLogic/OutgrowGuide.cs`, `OutgrowSynth.cs` | guide order and memory; sound bounded |
 | Unity mode: sky (Painter2D), gestures, HUD, Heat Death tally, law pick, return card, menu, save in PlayerPrefs `entropile.outgrow` | `Presentation/Outgrow`, `Resources/UI/Outgrow.uss` | compile-checked against stubs; PlayMode `OutgrowBootsTests` |
 | Big Bang (held singularity, strength sets gas count and spread), god's finger (gravity well on empty sky, time ×6 on a held star), clouds merging into heavier stars (`docs/Outgrow_Ideas_v2.md` step 1) | `OutgrowSim` (Bang, Well, Hasten), `OutgrowSky` gestures | `OutgrowFingerTests` |
+| Star life cycle: protostars (planets only from metal-rich gas), giants and white dwarfs, supernovae leaving neutron stars or black holes (which swallow and evaporate), every death returns a richer cloud, generations (`docs/Outgrow_Ideas_v2.md` step 2) | `OutgrowSim` (Economy phases, Nova, Disk, Swallow), `OutgrowSky.DrawStar` | `OutgrowLifeCycleTests`; pacing: good ~506 s and 10^403–422, away 10^368–408, lazy 10^170–184 (heavy stars now go off by themselves) |
 | Mode switch (classic kept) | `Presentation/GameMode.cs`; classic Settings > GAME; Outgrow menu "Play the classic game" | classic PlayMode tests switch to classic first |
 
 Measured with the C# autopilot (seconds of universe, lives lived as log10): Good ~535 s and 10^420–455;
