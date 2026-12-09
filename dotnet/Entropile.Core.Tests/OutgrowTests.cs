@@ -37,7 +37,7 @@ namespace Entropile.Core.Tests
         {
             Assert.Equal(800, P.Width);
             Assert.Equal(1280, P.Height);
-            Assert.True(P.Wrap > 0);
+            Assert.True(P.Endless > 0);
             Assert.Equal(new[] { 12.0, 20, 80, 300 }, P.UpBase);
             Assert.Equal("fuel_seconds", OutgrowParams.Snake("FuelSeconds"));
             Assert.Throws<FormatException>(() => OutgrowParams.FromJson(JsonReader.ParseObject("{\"no_such_key\": 1}")));

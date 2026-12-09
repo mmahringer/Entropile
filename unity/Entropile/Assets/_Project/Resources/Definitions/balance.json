@@ -461,13 +461,14 @@
   "_comment_q1q2": "journey.tuning_steps (tenths|whole) and journey.inscribe (auto|next_checkin|present_big_bang|queued) are implementation questions Q1/Q2; see docs/Implementation_Concept.md section 13 and docs/Implementation_Status.md. Q2 decided 2026-12-07 (Martin): 'queued' is the game's rule (the player queues the next Invariant; while away only that one is inscribed, once affordable). The other values stay for comparison.",
   "outgrow": {
     "_comment": "Outgrow core (docs/Fun_Redesign.md option B, Martin 2026-12-08). Sky units: the sky is width x height; times are universe seconds. Every key is a field of Core/Outgrow/OutgrowParams.cs (snake_case); missing keys keep the code's defaults.",
-    "width": 800, "height": 1280, "wrap": 1, "comet_life": 24,
-    "fuel": 120, "fuel_seconds": 900, "burn_per_star": 0.0166, "burn_max": 1.5, "last_light": 12, "last_light_rate": 1.4,
+    "width": 800, "height": 1280, "wrap": 0, "comet_life": 24,
+    "endless": 1, "region_w": 400, "region_h": 640, "region_gas_min": 2, "region_gas_max": 4, "region_old_star": 0.35, "region_comet": 0.2, "region_rich_every": 3, "region_rich_max": 2,
+    "fuel": 120, "fuel_seconds": 900, "burn_per_star": 0.009, "burn_max": 1.5, "last_light": 12, "last_light_rate": 1.4,
     "neb_max": 4, "neb_max_cap": 12, "neb_every": 3.2, "neb_every_min": 0.8, "neb_every_per_level": 0.3,
     "hold_ignite": 0.35, "hold_full": 1.25, "hold_rate": 1.6,
     "star_life_min": 26, "star_life_max": 34, "star_size": 8, "star_max_mass": 3.5, "dying_at": 0.5, "chain_at": 0.4,
     "light_per_star": 1, "light_per_orbit": 0.6, "nova_light": 15, "chain_shock_light": 5,
-    "g_star": 20000, "star_soft": 20, "star_friction": 0, "restitution": 0.7, "merge_factor": 0.2, "max_worlds": 40,
+    "g_star": 20000, "star_soft": 20, "star_friction": 0.3, "friction_range": 120, "restitution": 0.7, "merge_factor": 0.2, "max_worlds": 40,
     "g_world": 72000, "world_soft": 10, "capture_range": 130, "max_world_speed": 420,
     "circularize_radial": 1.2, "circularize_tangent": 0.8,
     "gas_pull": 0.03, "gas_range": 200, "gas_drag": 0.6, "comet_pull": 0.3,
@@ -488,6 +489,6 @@
     "proto_seconds": 3, "proto_light": 0.3, "nova_mass": 1.6, "giant_seconds": 5, "giant_light": 1.5,
     "dwarf_light": 0.25, "neutron_light": 0.5, "neutron_mass": 1.0, "remnant_life": 40, "black_hole_mass": 3.2, "max_black_holes": 1, "hole_life": 45,
     "hole_horizon": 4, "hole_max_mass": 5, "hole_growth": 0.25, "hole_eat_light": 10, "remnant_gas_speed": 55, "remnant_gas_calm": 2.5, "remnant_gas_chance": 0.5,
-    "_comment_v2_step3": "a sky without edges (docs/Outgrow_Ideas_v2.md section 2): 2 x 2 screens that wrap around (wrap 1), comets fade after comet_life; the bigger sky holds more stars, so the fuse is longer and each star burns it less."
+    "_comment_v2_step3": "a sky without edges (docs/Outgrow_Ideas_v2.md section 2): 2 x 2 screens that wrap around (wrap 1), comets fade after comet_life; the bigger sky holds more stars, so the fuse is longer and each star burns it less. Since Martin asked for a truly endless universe (2026-12-09): endless 1, no edges and no wrap; width x height is the first sky the Big Bang fills, and every region_w x region_h region the player looks at is made when first seen (region_gas_min..max clouds, an old star near its death with chance region_old_star, a comet with chance region_comet, gas one metal step richer every region_rich_every regions from the start, up to region_rich_max). Without edges stars drifted apart and the sky thinned out, so a lone star now feels a little dust (star_friction 0.3 when no other star is within friction_range: a thrown star coasts to a stop over seconds, binaries and tangles keep their dance) and each star burns the fuse less (burn_per_star 0.009)."
   }
 }
