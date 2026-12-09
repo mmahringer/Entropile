@@ -53,7 +53,8 @@ namespace Entropile.Core.Tests
             var b = OutgrowSim.FromJson(P, JsonReader.ParseObject(JsonWriter.Write(a.ToJson())));
             Assert.True(double.IsNegativeInfinity(b.LogLives));
             Assert.Null(b.Law);
-            Assert.Equal(3, b.Nebulae.Count);
+            Assert.Equal(a.Nebulae.Count, b.Nebulae.Count);
+            Assert.True(b.Banged);
         }
 
         [Fact]

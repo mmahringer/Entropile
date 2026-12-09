@@ -82,14 +82,14 @@ namespace Entropile.Presentation.Outgrow
 
         // ---- fingers --------------------------------------------------------------------------------
 
-        enum Grip { Gas, Star, World, Comet }
+        enum Grip { Gas, Star, World, Comet, Bang, Well }
 
         sealed class Finger
         {
             public Grip Kind;
             public Body Body;
-            public double X0, Y0, X, Y, Vx, Vy, LastT;
-            public bool Drag;
+            public double X0, Y0, X, Y, Vx, Vy, LastT, DownT;
+            public bool Drag, Hastening;
             public int Id;
         }
 
@@ -113,6 +113,12 @@ namespace Entropile.Presentation.Outgrow
             Fit();
             double x = UnitX(e.localPosition), y = UnitY(e.localPosition);
             Finger f = null;
+            if (!_sim.Banged)
+            {
+                _sim.BeginBang();
+                Start(new Finger { Kind = Grip.Bang }, x, y, e.pointerId);
+                return;
+            }
             var cm = Pick(_sim.Comets, x, y, 44);
             var st = Pick(_sim.Stars, x, y, 40);
             if (cm != null) { _sim.Grab(cm); f = new Finger { Kind = Grip.Comet, Body = cm, Drag = true }; }
@@ -124,12 +130,20 @@ namespace Entropile.Presentation.Outgrow
                 if (w != null) { _sim.Grab(w); f = new Finger { Kind = Grip.World, Body = w, Drag = true }; }
                 else if (n != null) { _sim.BeginHold(n); f = new Finger { Kind = Grip.Gas, Body = n }; }
                 else if (st != null) { st.Pulse = 1; f = new Finger { Kind = Grip.Star, Body = st }; }
+                else { _sim.Well(x, y); f = new Finger { Kind = Grip.Well }; }       // empty sky: the finger is a gravity well
             }
-            if (f == null) return;
-            f.X0 = f.X = x; f.Y0 = f.Y = y; f.LastT = _clock; f.Id = e.pointerId;
-            _finger = f;
-            this.CapturePointer(e.pointerId);
+            if (f != null) Start(f, x, y, e.pointerId);
         }
+
+        void Start(Finger f, double x, double y, int id)
+        {
+            f.X0 = f.X = x; f.Y0 = f.Y = y; f.LastT = f.DownT = _clock; f.Id = id;
+            _finger = f;
+            this.CapturePointer(id);
+        }
+
+        /// <summary>A finger held still on a young star: its time starts to run fast.</summary>
+        const double HastenAfter = 0.3;
 
         void OnMove(PointerMoveEvent e)
         {
@@ -140,11 +154,12 @@ namespace Entropile.Presentation.Outgrow
             f.Vx = f.Vx * 0.4 + 0.6 * (x - f.X) / dt;
             f.Vy = f.Vy * 0.4 + 0.6 * (y - f.Y) / dt;
             f.X = x; f.Y = y; f.LastT = _clock;
-            if (f.Kind == Grip.Star && !f.Drag && (x - f.X0) * (x - f.X0) + (y - f.Y0) * (y - f.Y0) > 12 * 12)
+            if (f.Kind == Grip.Star && !f.Drag && !f.Hastening && (x - f.X0) * (x - f.X0) + (y - f.Y0) * (y - f.Y0) > 12 * 12)
             {
                 f.Drag = true;
                 _sim.Grab(f.Body);
             }
+            if (f.Kind == Grip.Well) _sim.Well(x, y);
             if (f.Drag) _sim.MoveHeld(f.Body, x, y);
             if (f.Kind == Grip.Gas && (f.Body.X - x) * (f.Body.X - x) + (f.Body.Y - y) * (f.Body.Y - y) > 70 * 70)
             {
@@ -163,9 +178,12 @@ namespace Entropile.Presentation.Outgrow
             switch (f.Kind)
             {
                 case Grip.Gas: _sim.EndHold(); break;
+                case Grip.Bang: _sim.ReleaseBang(); break;
+                case Grip.Well: _sim.EndWell(); Did?.Invoke("well"); break;
                 case Grip.Star:
-                    if (f.Drag) { _sim.Release(f.Body, vx, vy); Did?.Invoke("throw"); }
-                    else { Float(f.Body.X, f.Body.Y - 14, ((Star)f.Body).AgeFraction > 0.4 ? "almost" : "too young · drag to throw", Dim, 0); TooYoung?.Invoke(); }
+                    if (f.Hastening) { _sim.EndHasten(); Did?.Invoke("hasten"); }
+                    else if (f.Drag) { _sim.Release(f.Body, vx, vy); Did?.Invoke("throw"); }
+                    else { Float(f.Body.X, f.Body.Y - 14, "hold to hurry its time · drag to throw", Dim, 0); TooYoung?.Invoke(); }
                     break;
                 case Grip.World: _sim.Release(f.Body, vx, vy); break;
                 case Grip.Comet:
@@ -190,7 +208,10 @@ namespace Entropile.Presentation.Outgrow
             Let(f);
             if (_sim == null) return;
             if (f.Kind == Grip.Gas) _sim.CancelHold();
-            else if (f.Body.Held) _sim.Release(f.Body, 0, 0);
+            else if (f.Kind == Grip.Well) _sim.EndWell();
+            else if (f.Kind == Grip.Bang) _sim.ReleaseBang();
+            else if (f.Kind == Grip.Star && f.Hastening) _sim.EndHasten();
+            else if (f.Body != null && f.Body.Held) _sim.Release(f.Body, 0, 0);
         }
 
         // ---- effects --------------------------------------------------------------------------------
@@ -240,12 +261,17 @@ namespace Entropile.Presentation.Outgrow
 
         public void Shake(float amount) => _shake = Mathf.Max(_shake, amount);
 
+        float _flash;
+        double _bangAt = -99;
+
         /// <summary>What a sim event looks like on the sky.</summary>
         public void Show(OutgrowEvent e)
         {
             switch (e.Kind)
             {
                 case OutgrowEventKind.Ignite: Burst(e.X, e.Y, Gold, 14); break;
+                case OutgrowEventKind.BigBang: _flash = 1; _bangAt = _clock; Shake(16); Burst(e.X, e.Y, SkyArt.Hex(0xfff4e0), 80); break;
+                case OutgrowEventKind.GasMerged: Burst(e.X, e.Y, SkyArt.Hex(0xb8a8ff), 5); break;
                 case OutgrowEventKind.Nova:
                     int chain = (int)e.Value;
                     Burst(e.X, e.Y, SkyArt.Hex(0xffb070), 24 + chain * 6);
@@ -271,6 +297,15 @@ namespace Entropile.Presentation.Outgrow
         public void Tick(double dt)
         {
             _clock += dt;
+            _flash = Mathf.Max(0, _flash - (float)dt * 1.2f);
+            var hf = _finger;
+            if (hf != null && hf.Kind == Grip.Star && !hf.Drag && !hf.Hastening && _clock - hf.DownT > HastenAfter && _sim != null && _sim.Stars.Contains((Star)hf.Body))
+            {
+                hf.Hastening = true;
+                _sim.Hasten((Star)hf.Body);
+                Float(hf.Body.X, hf.Body.Y - 18, "time ×" + _sim.P.HastenRate.ToString("0"), Ice, 1);
+            }
+            if (hf != null && hf.Kind == Grip.Star && hf.Hastening && _sim != null && _sim.Hastened == null) { hf.Hastening = false; Let(hf); }
             _shake = Mathf.Max(0, _shake - (float)dt * 30);
             for (int i = _particles.Count - 1; i >= 0; i--)
             {
@@ -366,6 +401,16 @@ namespace Entropile.Presentation.Outgrow
             float fade = _sim.Ended ? Mathf.Max(0, 1 - (float)_sim.EndedFor / 3) : 1;
             var P = _sim.P;
 
+            // before the bang: one point of light, brighter while a finger holds it
+            if (!_sim.Banged)
+            {
+                float ch = Mathf.Min(1, (float)(_sim.BangCharge / P.BangFull));
+                var c = Px(_sim.CenterX, _sim.CenterY);
+                SkyArt.Glow(p, c, (18 + 50 * ch + 4 * Mathf.Sin(t * 3)) * k, new Color(1f, 0.95f, 0.85f, 1), 0.5f + 0.4f * ch);
+                SkyArt.Disc(p, c, (3 + 3 * ch) * k, Color.white);
+                if (ch > 0) Ring(p, c, 40 * k, new Color(1f, 0.86f, 0.6f, 0.8f), 2, -90, -90 + 360 * ch);
+            }
+
             // gas: drifting coloured puffs that shrink and brighten while a finger charges them
             foreach (var n in _sim.Nebulae)
             {
@@ -429,6 +474,31 @@ namespace Entropile.Presentation.Outgrow
                 SkyArt.Glow(p, Px(c.X, c.Y), 14 * k, new Color(0.78f, 1f, 0.92f, 1), 1);
             }
 
+            // the bang's light front
+            float since = (float)(_clock - _bangAt);
+            if (since < 2.5f)
+            {
+                float a = 1 - since / 2.5f;
+                Ring(p, Px(_sim.CenterX, _sim.CenterY), since * 420 * k, new Color(1f, 0.93f, 0.8f, a), 6 * a + 1);
+            }
+
+            // god's finger: a well of falling rings; a hurried star wears a clock ring
+            if (_sim.WellOn)
+            {
+                var c = Px(_sim.WellX, _sim.WellY);
+                for (int i = 0; i < 3; i++)
+                {
+                    float ph = ((t * 0.8f + i / 3f) % 1f);
+                    Ring(p, c, (float)P.WellRange * (1 - ph) * k, new Color(0.75f, 0.7f, 1f, 0.25f * ph), 1.5f);
+                }
+                SkyArt.Glow(p, c, 26 * k, new Color(0.7f, 0.65f, 1f, 1), 0.35f);
+            }
+            if (_sim.Hastened != null)
+            {
+                var h = _sim.Hastened;
+                Ring(p, Px(h.X, h.Y), (float)(h.Size(P) * 2.6) * k, new Color(0.75f, 0.85f, 1f, 0.85f), 2, -90, -90 + 360 * Mathf.Clamp01((float)h.AgeFraction));
+            }
+
             foreach (var q in _particles)
                 SkyArt.Disc(p, Px(q.X, q.Y), 1.6f * k, A(q.Col, 1 - (float)(q.T / q.Life)));
 
@@ -449,6 +519,12 @@ namespace Entropile.Presentation.Outgrow
                     }
                     if (best != null) SkyArt.DashedRing(p, Px(best.X, best.Y), (float)Math.Max(26, bd) * k, new Color(0.75f, 0.8f, 1f, 0.7f));
                 }
+            }
+            if (_flash > 0)
+            {
+                p.fillColor = new Color(1f, 0.97f, 0.9f, 0.85f * _flash * _flash);
+                float w = contentRect.width, hh = contentRect.height;
+                p.BeginPath(); p.MoveTo(new Vector2(0, 0)); p.LineTo(new Vector2(w, 0)); p.LineTo(new Vector2(w, hh)); p.LineTo(new Vector2(0, hh)); p.ClosePath(); p.Fill();
             }
             _ox -= sx; _oy -= sy;
         }

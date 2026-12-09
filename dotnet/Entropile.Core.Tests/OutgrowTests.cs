@@ -92,7 +92,7 @@ namespace Entropile.Core.Tests
                     Place(sim, 170, 300);
                     var b = Place(sim, 230, 300 + (three ? 0 : nudge));
                     var c = three ? Place(sim, 200, 350 + nudge) : b;
-                    sim.Step(20);
+                    sim.Step(30);
                     return c.X;
                 }
                 return Math.Abs(Run(0) - Run(1e-3));

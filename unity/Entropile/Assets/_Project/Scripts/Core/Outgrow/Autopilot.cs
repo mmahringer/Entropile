@@ -24,6 +24,7 @@ namespace Entropile.Core.Outgrow
         /// <summary>Acts on the universe if it is time to (call every step with the sim's clock).</summary>
         public void Act(OutgrowSim sim)
         {
+            if (!sim.Banged) { sim.Bang(sim.P.BangDefault); return; }
             if (sim.Ended || sim.T < _next) return;
             _next = sim.T + Every;
             bool away = _style == Style.Away;

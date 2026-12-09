@@ -16,6 +16,7 @@ physics ("like the three-body problem"). Design: `docs/Fun_Redesign.md` option B
 | Journey: Constants, law offer, Big Bang, time away (autopilot at `away_speed`, at most two universes, a short absence waits at the Heat Death) | `Core/Outgrow/OutgrowJourney.cs`, `Autopilot.cs` | booking once, offer stable, away chains and caps |
 | Guide (one hint at a time) and synthesised sound | `PresentationLogic/OutgrowGuide.cs`, `OutgrowSynth.cs` | guide order and memory; sound bounded |
 | Unity mode: sky (Painter2D), gestures, HUD, Heat Death tally, law pick, return card, menu, save in PlayerPrefs `entropile.outgrow` | `Presentation/Outgrow`, `Resources/UI/Outgrow.uss` | compile-checked against stubs; PlayMode `OutgrowBootsTests` |
+| Big Bang (held singularity, strength sets gas count and spread), god's finger (gravity well on empty sky, time ×6 on a held star), clouds merging into heavier stars (`docs/Outgrow_Ideas_v2.md` step 1) | `OutgrowSim` (Bang, Well, Hasten), `OutgrowSky` gestures | `OutgrowFingerTests` |
 | Mode switch (classic kept) | `Presentation/GameMode.cs`; classic Settings > GAME; Outgrow menu "Play the classic game" | classic PlayMode tests switch to classic first |
 
 Measured with the C# autopilot (seconds of universe, lives lived as log10): Good ~535 s and 10^420–455;

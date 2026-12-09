@@ -28,9 +28,10 @@ namespace Entropile.Core.Outgrow
             o["next_id"] = (double)_nextId;
             o["timers"] = new List<object> { _nebT, _cometT, _watchT, double.IsNegativeInfinity(_lastEject) ? -1e9 : _lastEject };
             o["seen"] = new List<object> { _binarySeen, _threeSeen };
+            o["banged"] = Banged; o["bang_charge"] = BangCharge; o["bang_strength"] = BangStrength;
 
             var neb = new List<object>();
-            foreach (var n in Nebulae) { var j = Bod(n); j["r"] = n.Radius; j["born"] = n.Born; j["sd"] = n.Seed; neb.Add(j); }
+            foreach (var n in Nebulae) { var j = Bod(n); j["r"] = n.Radius; j["born"] = n.Born; j["sd"] = n.Seed; j["m"] = n.Mass; neb.Add(j); }
             o["nebulae"] = neb;
             var stars = new List<object>();
             foreach (var s in Stars)
@@ -84,8 +85,9 @@ namespace Entropile.Core.Outgrow
         /// <summary>The universe a <see cref="ToJson"/> wrote.</summary>
         public static OutgrowSim FromJson(OutgrowParams p, JsonObject o)
         {
-            var sim = new OutgrowSim(p, (long)o.Num("seed"), o["law"] is string id ? Law.Find(id) : null, o.Num("bonus", 1));
-            sim.Nebulae.Clear();
+            var sim = new OutgrowSim(p, (long)o.Num("seed"), o["law"] is string id ? Law.Find(id) : null, o.Num("bonus", 1), waitForBang: true);
+            sim.Banged = o.Bool("banged", true);                  // saves from before the Big Bang existed had banged
+            sim.BangCharge = o.Num("bang_charge", 0); sim.BangStrength = o.Num("bang_strength", p.BangDefault);
             sim.T = o.Num("t"); sim.Fuel = o.Num("fuel"); sim.Light = o.Num("light"); sim.Burn = o.Num("burn", 1);
             double ll = o.Num("log_lives");
             sim.LogLives = ll < 0 ? double.NegativeInfinity : ll;
@@ -103,7 +105,7 @@ namespace Entropile.Core.Outgrow
             sim._rng = new PyRandom(sim.Seed * 7919 + (long)(sim.T * 1000));
 
             foreach (JsonObject j in o.Arr("nebulae"))
-                sim.Nebulae.Add(Load(j, new Nebula { Radius = j.Num("r"), Born = j.Num("born"), Seed = j.Num("sd") }));
+                sim.Nebulae.Add(Load(j, new Nebula { Radius = j.Num("r"), Born = j.Num("born"), Seed = j.Num("sd"), Mass = j.Num("m", 1) }));
             foreach (JsonObject j in o.Arr("stars"))
                 sim.Stars.Add(Load(j, new Star { Age = j.Num("age"), Life = j.Num("life"), Mass = j.Num("m"), Paired = j.Num("pair"), Crowded = j.Num("crowd") }));
             foreach (JsonObject j in o.Arr("civs"))

@@ -16,6 +16,8 @@ namespace Entropile.Core.Outgrow
     public sealed class Nebula : Body
     {
         public double Radius, Charge, Born, Seed;
+        /// <summary>How much gas: clouds that run into each other add up, and a heavier cloud makes a heavier star.</summary>
+        public double Mass = 1;
     }
 
     public sealed class Star : Body
@@ -66,7 +68,7 @@ namespace Entropile.Core.Outgrow
     public enum OutgrowEventKind
     {
         Ignite, Nova, StarDied, Merge, Fed, Orbit, Capture, Life, Mind, Buy, Milestone,
-        Binary, ThreeBody, Ejected, Slingshot, CometArrives, LastLight, HeatDeath
+        Binary, ThreeBody, Ejected, Slingshot, CometArrives, LastLight, HeatDeath, BigBang, GasMerged
     }
 
     /// <summary>Something the presentation should show or sound. Value: chain length, Light gained, level, ...</summary>

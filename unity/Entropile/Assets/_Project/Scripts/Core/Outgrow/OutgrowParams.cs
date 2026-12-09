@@ -39,6 +39,12 @@ namespace Entropile.Core.Outgrow
         // heat death and the next Big Bang
         public double ConstantsExp = 1.3, ConstantsDiv = 4, ConstantsBonus = 0.1;
         public double AwaySpeed = 2, AwayStep = 1.0 / 30;
+        // the Big Bang: held for up to BangFull seconds; its strength (0..1) sets how much gas and how far it flies
+        public double BangGasMin = 4, BangGasMax = 9, BangSpeedMin = 70, BangSpeedMax = 170, BangFull = 1.5, BangDefault = 0.5;
+        // god's finger: a gravity well where a finger holds empty sky; a held star's time runs HastenRate times faster
+        public double WellG = 25000, WellSoft = 30, WellRange = 240, WellCore = 45, WellDamp = 2, HastenRate = 6;
+        // gas clouds that overlap by GasMerge of their radii become one heavier cloud
+        public double GasMerge = 0.5, GasMaxMass = 2.5;
 
         public static OutgrowParams FromJson(JsonObject o)
         {

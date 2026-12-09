@@ -46,13 +46,75 @@ namespace Entropile.Core.Outgrow
         /// <summary>The nebula a finger is holding (charging).</summary>
         public Nebula Holding;
 
-        public OutgrowSim(OutgrowParams p, long seed, Law law = null, double bonus = 1)
+        /// <summary>
+        /// A new universe. With <paramref name="waitForBang"/> it is a dark singularity until a finger holds and
+        /// releases it (<see cref="BeginBang"/>, <see cref="ReleaseBang"/>); otherwise it bangs at once at the
+        /// default strength (bots, tests).
+        /// </summary>
+        public OutgrowSim(OutgrowParams p, long seed, Law law = null, double bonus = 1, bool waitForBang = false)
         {
             P = p; Law = law; Bonus = bonus; Seed = seed;
             _rng = new PyRandom(seed);
             Fuel = p.Fuel;
-            for (int i = 0; i < 3; i++) SpawnNebula(true);
+            if (!waitForBang) Bang(p.BangDefault);
         }
+
+        // ---------------- the Big Bang ----------------
+
+        /// <summary>The universe has begun (before that it is one point of light and the fuse does not burn).</summary>
+        public bool Banged;
+        /// <summary>A finger holds the singularity; <see cref="BangCharge"/> grows while it does (seconds).</summary>
+        public bool BangHeld;
+        public double BangCharge, BangStrength;
+        public double CenterX => P.Width / 2;
+        public double CenterY => P.Height / 2;
+
+        public void BeginBang() { if (!Banged) BangHeld = true; }
+
+        /// <summary>The finger lets go: the bang, as strong as the hold was long.</summary>
+        public void ReleaseBang()
+        {
+            if (Banged) return;
+            BangHeld = false;
+            Bang(Math.Min(1, BangCharge / P.BangFull));
+        }
+
+        /// <summary>
+        /// The Big Bang at strength 0..1: primordial gas flies out of the centre. Soft: few clouds, close together.
+        /// Strong: more clouds, flung far apart.
+        /// </summary>
+        public void Bang(double strength)
+        {
+            if (Banged) return;
+            Banged = true; BangHeld = false;
+            BangStrength = Clamp(strength, 0, 1);
+            int n = (int)Math.Round(P.BangGasMin + (P.BangGasMax - P.BangGasMin) * BangStrength);
+            double a0 = _rng.Random() * 2 * Math.PI;
+            for (int i = 0; i < n; i++)
+            {
+                double a = a0 + i * 2 * Math.PI / n + Rnd(-0.3, 0.3);
+                double v = (P.BangSpeedMin + (P.BangSpeedMax - P.BangSpeedMin) * BangStrength) * Rnd(0.7, 1.15);
+                Nebulae.Add(new Nebula
+                {
+                    Id = _nextId++, X = CenterX + Math.Cos(a) * 6, Y = CenterY + Math.Sin(a) * 6,
+                    Vx = Math.Cos(a) * v, Vy = Math.Sin(a) * v, Radius = Rnd(26, 36), Seed = _rng.Random() * 99, Born = T,
+                });
+            }
+            Emit(OutgrowEventKind.BigBang, CenterX, CenterY, BangStrength);
+        }
+
+        // ---------------- god's finger ----------------
+
+        /// <summary>A finger holds empty sky: everything near it falls toward it.</summary>
+        public bool WellOn;
+        public double WellX, WellY;
+        /// <summary>The star whose time a finger is hurrying (it ages HastenRate times faster).</summary>
+        public Star Hastened;
+
+        public void Well(double x, double y) { if (Ended || !Banged) return; WellOn = true; WellX = x; WellY = y; }
+        public void EndWell() => WellOn = false;
+        public void Hasten(Star s) { if (!Ended && Stars.Contains(s)) Hastened = s; }
+        public void EndHasten() => Hastened = null;
 
         bool Has(string id) => Law != null && Law.Id == id;
         double Rnd(double a, double b) => a + _rng.Random() * (b - a);
@@ -120,7 +182,7 @@ namespace Entropile.Core.Outgrow
         {
             if (!Nebulae.Remove(n)) return null;
             if (Holding == n) Holding = null;
-            double mass = 1 + Math.Min(1, n.Charge);
+            double mass = Math.Min(P.StarMaxMass, n.Mass * (1 + Math.Min(1, n.Charge)));
             Star s;
             if (Has("twin"))
             {
@@ -262,13 +324,18 @@ namespace Entropile.Core.Outgrow
 
         void Tick(double dt)
         {
+            if (!Banged)
+            {
+                if (BangHeld) { BangCharge += dt; if (BangCharge >= P.BangFull) ReleaseBang(); }
+                return;
+            }
             T += dt;
             Burn = 1 + Math.Min(P.BurnMax, Stars.Count * P.BurnPerStar);
             if (!Ended)
             {
                 Fuel -= dt * (P.Fuel / P.FuelSeconds) * Burn * (Fuel < 20 ? P.LastLightRate : 1);
                 if (Fuel < P.LastLight && !LastLightShown) { LastLightShown = true; Emit(OutgrowEventKind.LastLight, P.Width / 2, P.Height / 2); }
-                if (Fuel <= 0) { Fuel = 0; Ended = true; CancelHold(); Emit(OutgrowEventKind.HeatDeath, P.Width / 2, P.Height / 2); }
+                if (Fuel <= 0) { Fuel = 0; Ended = true; CancelHold(); WellOn = false; Hastened = null; Emit(OutgrowEventKind.HeatDeath, P.Width / 2, P.Height / 2); }
             }
             else EndedFor += dt;
 
@@ -280,6 +347,7 @@ namespace Entropile.Core.Outgrow
                 if (Holding.Charge >= P.HoldFull) { var h = Holding; Holding = null; h.Held = false; Ignite(h); }
             }
 
+            if (Hastened != null && !Stars.Contains(Hastened)) Hastened = null;
             Physics(dt);
             Watch(dt);
             Lives(dt);
@@ -312,6 +380,13 @@ namespace Entropile.Core.Outgrow
                 Wall(s, 16);
             }
             Collide();
+            if (WellOn)
+            {
+                foreach (var s in Stars) Fall(s, dt);
+                foreach (var w in Worlds) Fall(w, dt);
+                foreach (var n in Nebulae) Fall(n, dt);
+                foreach (var c in Comets) Fall(c, dt);
+            }
 
             // worlds: gameplay gravity, tidal circularization around their host, capture on a close pass
             foreach (var w in Worlds)
@@ -367,6 +442,22 @@ namespace Entropile.Core.Outgrow
                     }
             }
 
+            // clouds that run into each other become one heavier cloud
+            for (int i = 0; i < Nebulae.Count; i++)
+                for (int j = Nebulae.Count - 1; j > i; j--)
+                {
+                    Nebula a = Nebulae[i], b = Nebulae[j];
+                    if (a.Mass + b.Mass > P.GasMaxMass + 1e-9 || Dist(a, b) > (a.Radius + b.Radius) * P.GasMerge) continue;
+                    double m = a.Mass + b.Mass;
+                    a.X = (a.X * a.Mass + b.X * b.Mass) / m; a.Y = (a.Y * a.Mass + b.Y * b.Mass) / m;
+                    a.Vx = (a.Vx * a.Mass + b.Vx * b.Mass) / m; a.Vy = (a.Vy * a.Mass + b.Vy * b.Mass) / m;
+                    a.Radius = Math.Min(60, Math.Sqrt(a.Radius * a.Radius + b.Radius * b.Radius));
+                    a.Mass = m; a.Charge = Math.Max(a.Charge, b.Charge); a.Held |= b.Held;
+                    if (Holding == b) Holding = a;
+                    Nebulae.RemoveAt(j);
+                    Emit(OutgrowEventKind.GasMerged, a.X, a.Y, m);
+                }
+
             // comets bend around stars
             foreach (var c in Comets)
             {
@@ -389,6 +480,17 @@ namespace Entropile.Core.Outgrow
                 double r = Math.Sqrt(r2) + 1e-9, a = g * s.Mass / (r2 + soft * soft);
                 ax += a * dx / r; ay += a * dy / r;
             }
+        }
+
+        /// <summary>The finger's gravity well: a pull toward the finger that falls off as 1/r, with a calm core so things gather.</summary>
+        void Fall(Body o, double dt)
+        {
+            if (o.Held) return;
+            double dx = WellX - o.X, dy = WellY - o.Y, r2 = dx * dx + dy * dy;
+            if (r2 > P.WellRange * P.WellRange) return;
+            double r = Math.Sqrt(r2) + 1e-9, a = P.WellG * r / (r2 + P.WellSoft * P.WellSoft);     // ~1/r: it reaches far, and gently
+            o.Vx += a * dx / r * dt; o.Vy += a * dy / r * dt;
+            if (r < P.WellCore) { double k = Math.Exp(-dt * P.WellDamp); o.Vx *= k; o.Vy *= k; }
         }
 
         Star HostOf(World w)
@@ -515,7 +617,7 @@ namespace Entropile.Core.Outgrow
             for (int i = Stars.Count - 1; i >= 0; i--)
             {
                 var s = Stars[i];
-                s.Age += dt * (Ended ? 6 : 1);
+                s.Age += dt * (Ended ? 6 : s == Hastened ? P.HastenRate : 1);
                 s.Pulse = Math.Max(0, s.Pulse - dt * 2);
                 int orb = 0;
                 foreach (var w in Worlds) if (w.Host == s) orb++;

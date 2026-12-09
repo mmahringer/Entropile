@@ -149,7 +149,7 @@ namespace Entropile.Presentation.Outgrow
             if (sim.Ended) _sky.Drop();
             if (sim.Ended && sim.EndedFor > EndScreenAfter && !_end.Shown && !_return.Shown && !_journey.Booked) ShowEnd();
             _guide.Update(sim, dt);
-            _audio.Charge(sim.Holding != null ? sim.Holding.Charge : -1);
+            _audio.Charge(sim.Holding != null ? sim.Holding.Charge : sim.BangHeld ? sim.BangCharge / sim.P.BangFull * 1.25 : -1);
             _hud.Update(sim, Paused ? null : _guide.Text, _journey.Universe, raw);
             _sky.Tick(Paused ? 0 : dt);
             _end.Tick(raw);
@@ -172,6 +172,11 @@ namespace Entropile.Presentation.Outgrow
             var sim = _journey.Sim;
             switch (e.Kind)
             {
+                case OutgrowEventKind.BigBang:
+                    _audio.Boom(8); _audio.Note(10, 0.6f); _audio.Note(14, 0.4f); Buzz(true);
+                    _hud.ShowToast("Universe " + _journey.Universe, sim.Law != null ? sim.Law.Name + ". " + sim.Law.Text : e.Value > 0.7 ? "a violent bang: the gas flies far" : e.Value < 0.3 ? "a gentle bang: the gas stays close" : null, 3.2);
+                    break;
+                case OutgrowEventKind.GasMerged: _audio.Note(3, 0.2f); break;
                 case OutgrowEventKind.Ignite: _audio.Note(e.Value > 1.5 ? 7 : 4, 0.35f); Buzz(false); break;
                 case OutgrowEventKind.Nova:
                     int chain = (int)e.Value;
@@ -215,9 +220,7 @@ namespace Entropile.Presentation.Outgrow
         {
             _journey.BigBang(law);
             _sky.Sim = _journey.Sim;
-            _audio.Boom(6);
-            _audio.Note(10, 0.5f);
-            if (law != null) _hud.ShowToast("Universe " + _journey.Universe, law.Name + ". " + law.Text, 3.2);
+            _audio.Note(5, 0.4f);
             SaveNow();
         }
 
