@@ -12,9 +12,11 @@ namespace Entropile.Core.Outgrow
     public sealed class OutgrowParams
     {
         // the sky
-        public double Width = 800, Height = 1280, Wrap = 1, CometLife = 24;
+        public double Width = 800, Height = 1280, Wrap = 0, CometLife = 24;
+        /// <summary>An endless sky (Endless 1): no edges and no wrap; regions of RegionW × RegionH are made as the player looks at them.</summary>
+        public double Endless = 1, RegionW = 400, RegionH = 640, RegionGasMin = 2, RegionGasMax = 4, RegionOldStar = 0.35, RegionComet = 0.2, RegionRichEvery = 3, RegionRichMax = 2;
         // the fuse
-        public double Fuel = 120, FuelSeconds = 900, BurnPerStar = 0.0166, BurnMax = 1.5, LastLight = 12, LastLightRate = 1.4;
+        public double Fuel = 120, FuelSeconds = 900, BurnPerStar = 0.009, BurnMax = 1.5, LastLight = 12, LastLightRate = 1.4;
         // gas
         public double NebMax = 4, NebMaxCap = 12, NebEvery = 3.2, NebEveryMin = 0.8, NebEveryPerLevel = 0.3;
         public double HoldIgnite = 0.35, HoldFull = 1.25, HoldRate = 1.6;
@@ -22,7 +24,7 @@ namespace Entropile.Core.Outgrow
         public double StarLifeMin = 26, StarLifeMax = 34, StarSize = 8, StarMaxMass = 3.5, DyingAt = 0.5, ChainAt = 0.4;
         public double LightPerStar = 1, LightPerOrbit = 0.6, NovaLight = 15, ChainShockLight = 5;
         // physics
-        public double GStar = 20000, StarSoft = 20, StarFriction = 0, Restitution = 0.7, MergeFactor = 0.2, MaxWorlds = 40;
+        public double GStar = 20000, StarSoft = 20, StarFriction = 0.3, FrictionRange = 120, Restitution = 0.7, MergeFactor = 0.2, MaxWorlds = 40;
         public double GWorld = 72000, WorldSoft = 10, CaptureRange = 130, MaxWorldSpeed = 420;
         public double CircularizeRadial = 1.2, CircularizeTangent = 0.8;
         public double GasPull = 0.03, GasRange = 200, GasDrag = 0.6, CometPull = 0.3;

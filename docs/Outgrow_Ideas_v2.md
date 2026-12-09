@@ -14,7 +14,7 @@ then the design, then the build order.
 | Idea | Verdict | In one line |
 |---|---|---|
 | Big Bang at the start | **Kept, made playable** | You hold the singularity and let go: the bang's strength decides how the gas spreads |
-| Endless screen | **Changed: a sky without edges, not an infinite one** | The universe wraps around (2 × 2 screens), you pan and zoom, arrows point at what happens off screen |
+| Endless screen | **Kept (after a detour): a truly endless sky** | First built as a 2 × 2 wrap-around; Martin asked for a real endless universe instead. New regions are made as you look at them, so density stays where you are; you pan and zoom, arrows point at what happens off screen |
 | Life cycle | **Kept and made the heart of the economy** | Gas → protostar → star → giant or supernova → white dwarf, neutron star or black hole → enriched gas → stars with planets |
 | God's finger | **Kept, as force and time, never as currency** | Hold empty sky: a gravity well. Hold a star: its time runs fast. Tap a dying star: it goes now |
 
@@ -61,6 +61,29 @@ scroll forever in any direction. It is 2 × 2 screens (800 × 1280 sky units) so
 
 Walls go away entirely (stars, worlds, gas and comets wrap). Comets now leave by fading after a crossing
 instead of flying off screen.
+
+### 2b. Truly endless (Martin, 2026-12-09: "make endless universe not endless scrolling")
+
+The wrap-around was endless scrolling over the same 2 × 2 screens: pan long enough and you are back where
+you started. Martin wants the universe itself to be endless. The density argument above still holds, so the
+endless sky is made *where the player looks*:
+
+- **No edges and no wrap.** The Big Bang fills the first sky (800 × 1280); everything else is open space.
+- **Regions are made when first seen.** The sky is cut into regions of one screen (400 × 640). When the
+  camera comes next to a region that was never seen, it is made: 2–4 clouds, sometimes (35 %) an old star
+  close to its death, sometimes (20 %) a comet passing through. A region is the same for a seed whenever it is
+  found, and the seen regions are saved with the universe.
+- **Farther is richer.** Gas is one metal step richer every 3 regions from the Big Bang (up to Z 2), so
+  exploring finds gas that makes planets at once. Exploring pays: a bot that wanders reaches ~10^670–840
+  lives against ~10^630–710 for one that stays home.
+- **Gas and comets come where you look.** The steady trickle of new gas appears around the camera, and the
+  gas cap counts only gas in view, so the place you look at never runs dry.
+- **A little space dust.** Without walls, stars drifted apart and the sky thinned out (and every far star
+  still burned the fuse). A lone star (no other star within 120) now feels a small friction (0.3/s: a thrown
+  star coasts to a stop over a few seconds); binaries and three-body tangles keep their dance, so the chaos
+  stays. Each star burns the fuse less (0.009). Good play is back at ~10 min.
+- The far starfield moves slower than the sky (depth), and edge arrows point at dying stars, comets and black
+  holes in any direction, so there is always a reason to go somewhere.
 
 ## 3. The life cycle
 
@@ -117,6 +140,6 @@ finger is a **force** and a **clock**, not a multiplier you farm.
 2. **The life cycle.** Metals, protostars and disks, giants, white dwarfs, neutron stars, black holes,
    enriched gas; worlds from disks instead of ash; generation counter. Re-tune pacing.
 3. **The sky without edges.** Torus physics (nearest image), 2 × 2 screens, pan with momentum, pinch zoom,
-   off-screen arrows; re-tune density.
+   off-screen arrows; re-tune density. Then (3b) truly endless: no wrap, regions made where the player looks.
 
 Each step keeps the classic mode untouched and the Outgrow tests deterministic for a seed.

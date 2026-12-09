@@ -56,6 +56,7 @@ namespace Entropile.Core.Outgrow
             P = p; Law = law; Bonus = bonus; Seed = seed;
             _rng = new PyRandom(seed);
             Fuel = p.Fuel;
+            FocusX = CenterX; FocusY = CenterY;
             if (!waitForBang) Bang(p.BangDefault);
         }
 
@@ -68,6 +69,63 @@ namespace Entropile.Core.Outgrow
         public double BangCharge, BangStrength;
         public double CenterX => P.Width / 2;
         public double CenterY => P.Height / 2;
+
+        // ---------------- the endless sky ----------------
+
+        /// <summary>The sky has no edges at all (P.Endless): new regions are made as the player looks at them.</summary>
+        public bool Endless => P.Endless > 0;
+        /// <summary>Where the player looks (the camera's centre). Gas gathers and comets come where they look.</summary>
+        public double FocusX, FocusY;
+        /// <summary>The regions made so far (region coordinates).</summary>
+        public readonly HashSet<(int x, int y)> Regions = new HashSet<(int x, int y)>();
+
+        public void Look(double x, double y)
+        {
+            if (!Endless) return;
+            FocusX = x; FocusY = y;
+            if (Banged) Explore();
+        }
+
+        public (int x, int y) RegionOf(double x, double y) => ((int)Math.Floor(x / P.RegionW), (int)Math.Floor(y / P.RegionH));
+
+        /// <summary>Makes every region next to the one in view that was never seen.</summary>
+        void Explore()
+        {
+            var (cx, cy) = RegionOf(FocusX, FocusY);
+            for (int dy = -1; dy <= 1; dy++)
+                for (int dx = -1; dx <= 1; dx++)
+                    if (Regions.Add((cx + dx, cy + dy))) MakeRegion(cx + dx, cy + dy);
+        }
+
+        /// <summary>
+        /// A new region of the sky, the same for a seed whenever it is found: a few clouds (richer in metals the
+        /// farther it is from the Big Bang), sometimes an old star close to its death, sometimes a comet.
+        /// </summary>
+        void MakeRegion(int rx, int ry)
+        {
+            var r = new PyRandom(Seed * 1_000_003 + rx * 7919L + ry * 104_729L + 17);
+            double R(double a, double b) => a + r.Random() * (b - a);
+            double x0 = rx * P.RegionW, y0 = ry * P.RegionH;
+            var (bx, by) = RegionOf(CenterX, CenterY);
+            int far = Math.Max(Math.Abs(rx - bx), Math.Abs(ry - by));
+            int z = (int)Math.Min(P.RegionRichMax, Math.Floor(far / Math.Max(1, P.RegionRichEvery)));
+            int n = (int)Math.Round(R(P.RegionGasMin, P.RegionGasMax));
+            for (int i = 0; i < n; i++)
+                Nebulae.Add(new Nebula
+                {
+                    Id = _nextId++, X = x0 + R(40, P.RegionW - 40), Y = y0 + R(40, P.RegionH - 40),
+                    Vx = R(-6, 6), Vy = R(-4, 4), Radius = R(26, 36), Seed = r.Random() * 99, Born = T, Z = z,
+                });
+            if (r.Random() < P.RegionOldStar)
+            {
+                var s = NewStar(x0 + R(80, P.RegionW - 80), y0 + R(80, P.RegionH - 80), R(0.9, 1.6), R(-5, 5), R(-5, 5));
+                s.Kind = StarKind.Main; s.Z = z;
+                s.Age = s.Life * R(0.6, 0.85);
+                Stars.Add(s);
+            }
+            if (r.Random() < P.RegionComet)
+                Comets.Add(new Comet { Id = _nextId++, X = x0 + R(0, P.RegionW), Y = y0 + R(0, P.RegionH), Vx = R(-50, 50), Vy = R(-50, 50) });
+        }
 
         public void BeginBang() { if (!Banged) BangHeld = true; }
 
@@ -99,6 +157,12 @@ namespace Entropile.Core.Outgrow
                     Id = _nextId++, X = CenterX + Math.Cos(a) * 6, Y = CenterY + Math.Sin(a) * 6,
                     Vx = Math.Cos(a) * v, Vy = Math.Sin(a) * v, Radius = Rnd(26, 36), Seed = _rng.Random() * 99, Born = T,
                 });
+            }
+            if (Endless)
+            {
+                // the Big Bang fills the first sky; everything around it is made when the player looks there (Look)
+                var (ax, ay) = RegionOf(0, 0); var (bx, by) = RegionOf(P.Width - 1e-6, P.Height - 1e-6);
+                for (int ry = ay; ry <= by; ry++) for (int rx = ax; rx <= bx; rx++) Regions.Add((rx, ry));
             }
             Emit(OutgrowEventKind.BigBang, CenterX, CenterY, BangStrength);
         }
@@ -155,12 +219,22 @@ namespace Entropile.Core.Outgrow
 
         void SpawnNebula(bool force)
         {
-            if (!force && (Fuel < P.LastLight || Nebulae.Count >= NebMax)) return;
+            if (!force && (Fuel < P.LastLight || NebulaeInView() >= NebMax)) return;
+            double ox = Endless ? FocusX - P.Width / 2 : 0, oy = Endless ? FocusY - P.Height / 2 : 0;
             Nebulae.Add(new Nebula
             {
-                Id = _nextId++, X = Rnd(40, P.Width - 40), Y = Rnd(20, P.Height - 20),
+                Id = _nextId++, X = ox + Rnd(40, P.Width - 40), Y = oy + Rnd(20, P.Height - 20),
                 Vx = Rnd(-6, 6), Vy = Rnd(-4, 4), Radius = Rnd(26, 36), Seed = _rng.Random() * 99, Born = T,
             });
+        }
+
+        /// <summary>Gas near where the player looks (on an endless sky only that counts toward the cap).</summary>
+        int NebulaeInView()
+        {
+            if (!Endless) return Nebulae.Count;
+            int k = 0;
+            foreach (var n in Nebulae) if (Math.Abs(n.X - FocusX) < P.Width / 2 && Math.Abs(n.Y - FocusY) < P.Height / 2) k++;
+            return k;
         }
 
         Star NewStar(double x, double y, double mass, double vx, double vy)
@@ -309,6 +383,7 @@ namespace Entropile.Core.Outgrow
         {
             if (!b.Held) return;
             if (Wraps) { b.X = Mod(x, P.Width); b.Y = Mod(y, P.Height); }
+            else if (Endless) { b.X = x; b.Y = y; }
             else { b.X = Clamp(x, 0, P.Width); b.Y = Clamp(y, 0, P.Height); }
         }
 
@@ -431,6 +506,9 @@ namespace Entropile.Core.Outgrow
             // stars: N-body, softened, nearly frictionless
             int ns = Stars.Count;
             var ax = new double[ns]; var ay = new double[ns];
+            var lone = new bool[ns];
+            double fr2 = P.FrictionRange * P.FrictionRange;
+            for (int i = 0; i < ns; i++) lone[i] = true;
             for (int i = 0; i < ns; i++)
                 for (int j = i + 1; j < ns; j++)
                 {
@@ -439,13 +517,16 @@ namespace Entropile.Core.Outgrow
                     double q = r2 + P.StarSoft * P.StarSoft, f = GStar / (q * Math.Sqrt(q));
                     ax[i] += f * b.Mass * dx; ay[i] += f * b.Mass * dy;
                     ax[j] -= f * a.Mass * dx; ay[j] -= f * a.Mass * dy;
+                    if (r2 < fr2) { lone[i] = false; lone[j] = false; }
                 }
+            // space dust slows a lone star drifting off; stars in a binary or a tangle keep their dance
             double fr = Math.Exp(-dt * P.StarFriction);
             for (int i = 0; i < ns; i++)
             {
                 var s = Stars[i];
                 if (s.Held) continue;
-                s.Vx = (s.Vx + ax[i] * dt) * fr; s.Vy = (s.Vy + ay[i] * dt) * fr;
+                double k = lone[i] ? fr : 1;
+                s.Vx = (s.Vx + ax[i] * dt) * k; s.Vy = (s.Vy + ay[i] * dt) * k;
                 s.X += s.Vx * dt; s.Y += s.Vy * dt;
                 Wall(s, 16);
             }
@@ -590,6 +671,7 @@ namespace Entropile.Core.Outgrow
         void Wall(Body o, double m)
         {
             if (Wraps) { o.X = Mod(o.X, P.Width); o.Y = Mod(o.Y, P.Height); return; }
+            if (Endless) return;
             double e = P.Restitution;
             if (o.X < m) { o.X = m; o.Vx = Math.Abs(o.Vx) * e; }
             if (o.X > P.Width - m) { o.X = P.Width - m; o.Vx = -Math.Abs(o.Vx) * e; }
@@ -836,6 +918,7 @@ namespace Entropile.Core.Outgrow
                         Id = _nextId++, X = left ? (Wraps ? Rnd(0, P.Width) : -20) : (Wraps ? Rnd(0, P.Width) : P.Width + 20), Y = Rnd(40, P.Height - 100),
                         Vx = (left ? 1 : -1) * Rnd(40, 60), Vy = Rnd(-10, 10),
                     };
+                    if (Endless) { c.X += FocusX - P.Width / 2; c.Y += FocusY - P.Height / 2; }      // it comes where the player looks
                     Comets.Add(c);
                     Emit(OutgrowEventKind.CometArrives, c.X, c.Y);
                 }
@@ -848,7 +931,7 @@ namespace Entropile.Core.Outgrow
                 World hit = null;
                 foreach (var w in Worlds) if (w.Life == null && Sq(DX(c.X, w.X)) + Sq(DY(c.Y, w.Y)) < 26 * 26) { hit = w; break; }
                 if (hit != null && !(c.Held && hit.Host == null)) { SeedLife(hit); Comets.RemoveAt(i); continue; }
-                bool gone = Wraps ? c.Age > P.CometLife : c.X < -60 || c.X > P.Width + 60 || c.Y < -60 || c.Y > P.Height + 60;
+                bool gone = Wraps || Endless ? c.Age > P.CometLife : c.X < -60 || c.X > P.Width + 60 || c.Y < -60 || c.Y > P.Height + 60;
                 if (!c.Held && gone) Comets.RemoveAt(i);
             }
             for (int i = Worlds.Count - 1; i >= 0; i--)

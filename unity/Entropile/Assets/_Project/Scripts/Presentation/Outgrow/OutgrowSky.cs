@@ -61,14 +61,15 @@ namespace Entropile.Presentation.Outgrow
             get => _sim;
             set
             {
-                bool fresh = value == null || _sim == null || value != _sim && (!value.Banged || value.T < 1);
+                bool other = value != _sim;
                 _sim = value; _finger = null; _pinch = false; _particles.Clear(); foreach (var f in _floats) f.Life = 0;
-                if (fresh && value != null) { _camX = value.CenterX; _camY = value.CenterY; _panVx = _panVy = 0; }
+                if (other && value != null) { _camX = value.FocusX; _camY = value.FocusY; _panVx = _panVy = 0; _flyFor = 0; }      // a new universe starts at its Big Bang, a loaded one where the player looked
             }
         }
 
         // ---- the camera: sky units and pixels ---------------------------------------------------------
-        // The sky has no edges (it wraps around); the screen is a window onto it that the player pans and zooms.
+        // The sky has no edges (it goes on forever, new regions are made as the player looks at them); the screen is
+        // a window onto it that the player pans and zooms.
         // At zoom 1 the screen is 400 sky units wide (one of the 2 × 2 screens of the universe).
 
         public const float ScreenUnits = 400, MinZoom = 0.5f, MaxZoom = 1.4f;
@@ -85,8 +86,9 @@ namespace Entropile.Presentation.Outgrow
 
         double Wx(double d) => _sim == null ? d : _sim.DX(0, d);
         Vector2 Px(double x, double y) => new Vector2(_ox + (float)(_sim == null ? x - _camX : _sim.DX(_camX, x)) * _k, _oy + (float)(_sim == null ? y - _camY : _sim.DY(_camY, y)) * _k);
-        double UnitX(Vector2 p) => Wrap(_camX + (p.x - _ox) / _k, _sim == null ? 1e9 : _sim.P.Width);
-        double UnitY(Vector2 p) => Wrap(_camY + (p.y - _oy) / _k, _sim == null ? 1e9 : _sim.P.Height);
+        double UnitX(Vector2 p) => Wrapped(_camX + (p.x - _ox) / _k, true);
+        double UnitY(Vector2 p) => Wrapped(_camY + (p.y - _oy) / _k, false);
+        double Wrapped(double v, bool x) => _sim == null || !_sim.Wraps ? v : Wrap(v, x ? _sim.P.Width : _sim.P.Height);
         static double Wrap(double v, double size) { v %= size; return v < 0 ? v + size : v; }
 
         /// <summary>A body's place on screen, for overlays (labels, toasts).</summary>
@@ -100,8 +102,8 @@ namespace Entropile.Presentation.Outgrow
         void MoveCamera(double dx, double dy)
         {
             if (_sim == null) return;
-            _camX = Wrap(_camX + dx, _sim.P.Width);
-            _camY = Wrap(_camY + dy, _sim.P.Height);
+            _camX = Wrapped(_camX + dx, true);
+            _camY = Wrapped(_camY + dy, false);
         }
 
         // ---- fingers --------------------------------------------------------------------------------
@@ -349,18 +351,26 @@ namespace Entropile.Presentation.Outgrow
         void DrawDust(Painter2D p)
         {
             if (_sim == null) return;
+            const double Tile = 900, Depth = 0.6;       // far stars: a repeating field that moves slower than the sky (depth)
             if (_dust.Count == 0)
             {
                 var r = new System.Random(17);
-                for (int i = 0; i < 260; i++)
-                    _dust.Add((r.NextDouble() * _sim.P.Width, r.NextDouble() * _sim.P.Height, 0.5f + (float)r.NextDouble() * 1.1f, 0.25f + 0.5f * (float)r.NextDouble()));
+                for (int i = 0; i < 300; i++)
+                    _dust.Add((r.NextDouble() * Tile, r.NextDouble() * Tile, 0.5f + (float)r.NextDouble() * 1.1f, 0.25f + 0.5f * (float)r.NextDouble()));
             }
             float fade = (float)Math.Max(0.2, _sim.Fuel / _sim.P.Fuel);
+            float w = contentRect.width, h = contentRect.height, kd = _k * (float)Depth + (1 - (float)Depth) * w / ScreenUnits;
+            double cx = _camX * Depth, cy = _camY * Depth;
             foreach (var d in _dust)
             {
-                var q = Px(d.x, d.y);
-                if (!OnScreen(q, 4)) continue;
-                SkyArt.Disc(p, q, d.r * Mathf.Max(0.7f, _zoom), new Color(0.86f, 0.84f, 1f, d.a * fade));
+                double dx = Wrap(d.x - cx + Tile / 2, Tile) - Tile / 2, dy = Wrap(d.y - cy + Tile / 2, Tile) - Tile / 2;
+                for (int ix = -1; ix <= 1; ix++)
+                    for (int iy = -1; iy <= 1; iy++)
+                    {
+                        var q = new Vector2(_ox + (float)(dx + ix * Tile) * kd, _oy + (float)(dy + iy * Tile) * kd);
+                        if (!OnScreen(q, 4)) continue;
+                        SkyArt.Disc(p, q, d.r * Mathf.Max(0.7f, _zoom), new Color(0.86f, 0.84f, 1f, d.a * fade));
+                    }
             }
         }
 
@@ -477,6 +487,7 @@ namespace Entropile.Presentation.Outgrow
                 _panVx *= damp; _panVy *= damp;
                 if (Math.Abs(_panVx) + Math.Abs(_panVy) < 2) _panVx = _panVy = 0;
             }
+            _sim?.Look(_camX, _camY);
             Markers();
             if (hf != null && hf.Kind == Grip.Star && !hf.Drag && !hf.Hastening && _clock - hf.DownT > HastenAfter && _sim != null && _sim.Stars.Contains((Star)hf.Body))
             {

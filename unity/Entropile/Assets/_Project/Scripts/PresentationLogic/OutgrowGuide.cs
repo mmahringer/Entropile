@@ -31,7 +31,7 @@ namespace Entropile.PresentationLogic
                 case "orbit": return "Drag the new world next to a star";
                 case "comet": return "Throw the comet at a world in orbit";
                 case "throw": return "Drag a young star and throw it. Gravity does the rest.";
-                case "look": return "Drag empty sky to look around · pinch to zoom";
+                case "look": return "Drag empty sky to explore: the universe goes on · pinch to zoom";
                 case "well": return "Hold empty sky: your finger pulls like gravity";
                 case "hasten": return "Hold a young star to hurry its time";
                 default: return null;

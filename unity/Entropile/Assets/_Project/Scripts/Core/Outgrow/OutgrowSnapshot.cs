@@ -30,6 +30,10 @@ namespace Entropile.Core.Outgrow
             o["seen"] = new List<object> { _binarySeen, _threeSeen };
             o["generation"] = (double)Generation;
             o["banged"] = Banged; o["bang_charge"] = BangCharge; o["bang_strength"] = BangStrength;
+            o["focus"] = new List<object> { FocusX, FocusY };
+            var regions = new List<object>();
+            foreach (var (rx, ry) in SortedRegions()) { regions.Add((double)rx); regions.Add((double)ry); }
+            o["regions"] = regions;
 
             var neb = new List<object>();
             foreach (var n in Nebulae) { var j = Bod(n); j["r"] = n.Radius; j["born"] = n.Born; j["sd"] = n.Seed; j["m"] = n.Mass; j["z"] = (double)n.Z; neb.Add(j); }
@@ -63,8 +67,11 @@ namespace Entropile.Core.Outgrow
             var shocks = new List<object>();
             foreach (var sh in Shocks)
             {
+                var ids = new List<int>();
+                foreach (var b in sh.Hit) if (Alive(b)) ids.Add(b.Id);     // a body that is gone needs no memory of the shock
+                ids.Sort();                                     // a set has no order of its own: sorted, a save reads the same after a load
                 var hit = new List<object>();
-                foreach (var b in sh.Hit) hit.Add((double)b.Id);
+                foreach (var id in ids) hit.Add((double)id);
                 shocks.Add(new JsonObject { ["x"] = sh.X, ["y"] = sh.Y, ["r"] = sh.R, ["max"] = sh.Max, ["chain"] = (double)sh.Chain, ["hit"] = hit });
             }
             o["shocks"] = shocks;
@@ -80,6 +87,15 @@ namespace Entropile.Core.Outgrow
         {
             b.Id = j.Int("id"); b.X = j.Num("x"); b.Y = j.Num("y"); b.Vx = j.Num("vx"); b.Vy = j.Num("vy");
             return b;
+        }
+
+        bool Alive(Body b) => b is Star s ? Stars.Contains(s) : b is Nebula n ? Nebulae.Contains(n) : b is World w ? Worlds.Contains(w) : b is Comet c && Comets.Contains(c);
+
+        List<(int x, int y)> SortedRegions()
+        {
+            var l = new List<(int x, int y)>(Regions);
+            l.Sort((a, b) => a.y != b.y ? a.y.CompareTo(b.y) : a.x.CompareTo(b.x));
+            return l;
         }
 
         static double At(List<object> a, int i) => Convert.ToDouble(a[i], System.Globalization.CultureInfo.InvariantCulture);
@@ -105,6 +121,15 @@ namespace Entropile.Core.Outgrow
             sim._nebT = At(tm, 0); sim._cometT = At(tm, 1); sim._watchT = At(tm, 2); sim._lastEject = At(tm, 3);
             var seen = o.Arr("seen");
             sim._binarySeen = (bool)seen[0]; sim._threeSeen = (bool)seen[1];
+            if (o.Has("focus") && o["focus"] is List<object> fo) { sim.FocusX = At(fo, 0); sim.FocusY = At(fo, 1); }
+            else { sim.FocusX = sim.CenterX; sim.FocusY = sim.CenterY; }
+            if (o.Has("regions") && o["regions"] is List<object> rg) for (int i = 0; i + 1 < rg.Count; i += 2) sim.Regions.Add(((int)At(rg, i), (int)At(rg, i + 1)));
+            else if (sim.Endless && sim.Banged)
+            {
+                // a save from the sky with edges: its whole sky counts as seen
+                var (ax, ay) = sim.RegionOf(0, 0); var (bx, by) = sim.RegionOf(p.Width - 1e-6, p.Height - 1e-6);
+                for (int ry = ay; ry <= by; ry++) for (int rx = ax; rx <= bx; rx++) sim.Regions.Add((rx, ry));
+            }
             sim._rng = new PyRandom(sim.Seed * 7919 + (long)(sim.T * 1000));
 
             foreach (JsonObject j in o.Arr("nebulae"))
